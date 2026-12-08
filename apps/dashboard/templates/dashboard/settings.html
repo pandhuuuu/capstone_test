@@ -1,0 +1,441 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Pengaturan & Master Data — PUSDALOPS BNPB{% endblock %}
+
+{% block content %}
+<main class="flex-1 px-4 sm:px-6 py-5 max-w-[1560px] mx-auto w-full space-y-5">
+
+  <!-- HEADER -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+    <div class="flex items-start gap-3.5">
+      <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-12 h-14 object-contain shrink-0 mt-0.5">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0B192C] text-white font-mono">
+            <span class="material-symbols-outlined text-[14px] text-amber-400">tune</span>
+            MENU 4
+          </span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-mono">
+            Pusdalops BNPB Operational Command
+          </span>
+        </div>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight font-display">
+          Pengaturan &amp; Master Data Kedinasan
+        </h1>
+        <p class="text-xs text-slate-600 max-w-3xl">
+          Kelola referensi resmi Master Wilayah Kemendagri (38 Provinsi &amp; 514 Kab/Kota), klasifikasi 3 kategori bencana UU No. 24/2007, dan rotasi personel regu piket 24 jam secara ramah pengguna tanpa akses teknis database.
+        </p>
+      </div>
+    </div>
+
+    <!-- Active Cycle Badge -->
+    <div class="flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-xs">
+      <span class="material-symbols-outlined text-orange-600 text-[20px]">calendar_clock</span>
+      <div class="text-left font-mono">
+        <div class="text-[10px] text-slate-400 uppercase font-semibold">Siklus Aktif:</div>
+        <div class="text-xs font-bold text-slate-900">{{ current_cycle.kode_siklus }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLASH MESSAGES -->
+  {% if messages %}
+  <div class="space-y-2">
+    {% for msg in messages %}
+    <div class="p-3 rounded-lg text-xs font-semibold flex items-center gap-2 {% if msg.tags == 'success' %}bg-emerald-50 text-emerald-800 border border-emerald-200{% else %}bg-rose-50 text-rose-800 border border-rose-200{% endif %}">
+      <span class="material-symbols-outlined text-[16px]">{% if msg.tags == 'success' %}check_circle{% else %}error{% endif %}</span>
+      <span>{{ msg }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- TAB NAVIGATION (4 HUMAN-FRIENDLY TABS) -->
+  <div class="border-b border-slate-200 bg-white rounded-t-xl px-4 pt-2 shadow-xs">
+    <nav class="flex space-x-2 sm:space-x-6 text-xs font-semibold">
+      <button onclick="switchTab('tab-wilayah')" id="btn-tab-wilayah" class="tab-btn py-3 px-2 border-b-2 border-[#EA580C] text-[#EA580C] flex items-center gap-2 font-bold cursor-pointer">
+        <span class="material-symbols-outlined text-[17px]">map</span>
+        <span>1. Master Wilayah (Kemendagri)</span>
+      </button>
+      <button onclick="switchTab('tab-bencana')" id="btn-tab-bencana" class="tab-btn py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined text-[17px]">warning</span>
+        <span>2. Kategori Bencana (UU 24/2007)</span>
+      </button>
+      <button onclick="switchTab('tab-roster')" id="btn-tab-roster" class="tab-btn py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined text-[17px]">badge</span>
+        <span>3. Personel &amp; Regu Piket (8 Orang)</span>
+      </button>
+      <button onclick="switchTab('tab-instansi')" id="btn-tab-instansi" class="tab-btn py-3 px-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined text-[17px]">business</span>
+        <span>4. Profil Pusdalops &amp; Siklus</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- TAB CONTENT 1: MASTER WILAYAH -->
+  <section id="tab-wilayah" class="tab-content space-y-4">
+    <!-- Telemetry Badges -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">Provinsi Terdaftar</span>
+          <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ total_prov }} Provinsi</div>
+          <span class="text-[10px] text-emerald-600 font-semibold">100% Seluruh Indonesia</span>
+        </div>
+        <span class="material-symbols-outlined text-[28px] text-blue-600 bg-blue-50 p-2.5 rounded-xl">location_city</span>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">Kabupaten / Kota</span>
+          <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ total_kab }} Kab/Kota</div>
+          <span class="text-[10px] text-slate-400">Kodefikasi Kemendagri Baku</span>
+        </div>
+        <span class="material-symbols-outlined text-[28px] text-orange-600 bg-orange-50 p-2.5 rounded-xl">domain</span>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-mono">Kecamatan Aktif</span>
+          <div class="text-2xl font-black text-slate-900 font-mono mt-1">{{ total_kec }} Kecamatan</div>
+          <span class="text-[10px] text-slate-400">Mendukung Penambahan Mandiri</span>
+        </div>
+        <span class="material-symbols-outlined text-[28px] text-purple-600 bg-purple-50 p-2.5 rounded-xl">signpost</span>
+      </div>
+    </div>
+
+    <!-- Filter & Search Wilayah -->
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <form method="GET" action="{% url 'settings' %}" class="flex items-center gap-2.5 w-full sm:w-auto flex-1">
+        <div class="relative flex-1 max-w-md">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-slate-400">
+            <span class="material-symbols-outlined text-[16px]">search</span>
+          </span>
+          <input type="text" name="q_wilayah" value="{{ q_wilayah }}" placeholder="Cari nama provinsi, kabupaten, atau kecamatan..." class="w-full bg-slate-50 border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:ring-1 focus:ring-orange-500"/>
+        </div>
+        <button type="submit" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold cursor-pointer">
+          Cari
+        </button>
+        {% if q_wilayah %}
+        <a href="{% url 'settings' %}" class="text-xs text-slate-500 hover:text-slate-800 underline">Reset</a>
+        {% endif %}
+      </form>
+
+      <!-- Tombol Tambah Wilayah Modal/Trigger -->
+      <button onclick="toggleAddWilayahForm()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EA580C] hover:bg-[#C2410C] text-white rounded-lg text-xs font-bold transition-colors shadow-xs cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">add_location_alt</span>
+        <span>Tambah Wilayah Baru</span>
+      </button>
+    </div>
+
+    <!-- Form Tambah Wilayah (Collapsible) -->
+    <div id="boxAddWilayah" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-300 shadow-xs">
+      <h3 class="text-xs font-bold uppercase text-slate-800 mb-3 flex items-center gap-1.5">
+        <span class="material-symbols-outlined text-orange-600 text-[18px]">add_circle</span>
+        Formulir Penambahan Entitas Wilayah Kemendagri
+      </h3>
+      <form method="POST" action="{% url 'add_custom_wilayah' %}" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+        {% csrf_token %}
+        <div>
+          <label class="block text-slate-600 font-semibold mb-1">Kode Wilayah *</label>
+          <input type="text" name="id_wilayah" required placeholder="Contoh: 32.04.28" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-mono"/>
+        </div>
+        <div>
+          <label class="block text-slate-600 font-semibold mb-1">Nama Wilayah *</label>
+          <input type="text" name="nama_wilayah" required placeholder="Contoh: Dayeuhkolot Baru" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5"/>
+        </div>
+        <div>
+          <label class="block text-slate-600 font-semibold mb-1">Tingkat Hirarki</label>
+          <select name="level" class="w-full bg-white border border-slate-300 rounded px-2 py-1.5">
+            <option value="KECAMATAN">Kecamatan</option>
+            <option value="KAB_KOTA">Kabupaten / Kota</option>
+            <option value="PROVINSI">Provinsi</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-600 font-semibold mb-1">Kode Induk (Parent)</label>
+          <input type="text" name="parent_id" placeholder="Kode Kab/Prov induk (misal: 32.04)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 font-mono"/>
+        </div>
+        <div class="sm:col-span-4 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="toggleAddWilayahForm()" class="px-3 py-1.5 bg-slate-200 text-slate-700 rounded text-xs font-semibold">Batal</button>
+          <button type="submit" class="px-4 py-1.5 bg-slate-900 text-white rounded text-xs font-bold">Simpan Wilayah</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Data Table Wilayah -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs">
+        <span class="font-bold font-mono text-slate-700 uppercase">Daftar Sampel Wilayah Kemendagri Terdaftar</span>
+        <span class="text-slate-500 font-mono">Menampilkan 40 data teratas</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-mono text-[10px] uppercase">
+              <th class="py-2.5 px-3 w-32">Kode Kemendagri</th>
+              <th class="py-2.5 px-3 w-48">Nama Wilayah</th>
+              <th class="py-2.5 px-3 w-28 text-center">Tingkat</th>
+              <th class="py-2.5 px-3">Hirarki Lengkap (Breadcrumb)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-sans">
+            {% for wil in wilayah_sample %}
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2 px-3 font-mono font-bold text-slate-800">{{ wil.id_wilayah }}</td>
+              <td class="py-2 px-3 font-semibold text-slate-900">{{ wil.nama_wilayah }}</td>
+              <td class="py-2 px-3 text-center">
+                <span class="inline-block px-2 py-0.5 rounded font-mono text-[9px] font-bold {% if wil.level == 'PROVINSI' %}bg-blue-100 text-blue-800{% elif wil.level == 'KAB_KOTA' %}bg-orange-100 text-orange-800{% else %}bg-purple-100 text-purple-800{% endif %}">
+                  {{ wil.level }}
+                </span>
+              </td>
+              <td class="py-2 px-3 text-slate-600 font-mono text-[11px]">{{ wil.hierarchy_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="4" class="py-6 text-center text-slate-400 italic">Tidak ada wilayah ditemukan untuk kriteria pencarian ini.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB CONTENT 2: KLASIFIKASI BENCANA (UU 24/2007) -->
+  <section id="tab-bencana" class="tab-content hidden space-y-4">
+    <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2.5">
+      <span class="material-symbols-outlined text-[20px] text-blue-700 shrink-0 mt-0.5">verified</span>
+      <div>
+        <strong>Landasan Yuridis Resmi:</strong> Klasifikasi bencana diselaraskan secara resmi dengan <strong>Undang-Undang Nomor 24 Tahun 2007 tentang Penanggulangan Bencana</strong>, dibagi menjadi 3 Kategori Utama: Bencana Alam, Bencana Nonalam, dan Bencana Sosial.
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Kategori 1: Bencana Alam -->
+      <div class="bg-white p-4 rounded-xl border border-orange-200 shadow-xs space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-orange-100">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-orange-600"></span>
+            <h3 class="font-bold text-sm text-slate-900 uppercase font-display">1. Bencana Alam</h3>
+          </div>
+          <span class="font-mono text-[10px] bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded">9 Sub-Jenis</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug">
+          Bencana yang diakibatkan oleh peristiwa atau serangkaian peristiwa yang disebabkan oleh fenomena alam (geologi, vulkanologi, hidrometeorologi).
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-800 font-medium">
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">water_damage</span><span>Banjir dan Banjir Bandang</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">vibration</span><span>Gempa Bumi</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">landslide</span><span>Tanah Longsor</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">air</span><span>Angin Puting Beliung</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">volcano</span><span>Letusan Gunung Api</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">local_fire_department</span><span>Kebakaran Hutan &amp; Lahan</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">sunny</span><span>Kekeringan</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">tsunami</span><span>Tsunami</span></li>
+          <li class="flex items-center gap-2 p-1.5 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-orange-600">waves</span><span>Gelombang Pasang dan Abrasi</span></li>
+        </ul>
+      </div>
+
+      <!-- Kategori 2: Bencana Nonalam -->
+      <div class="bg-white p-4 rounded-xl border border-sky-200 shadow-xs space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-sky-100">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-sky-600"></span>
+            <h3 class="font-bold text-sm text-slate-900 uppercase font-display">2. Bencana Nonalam</h3>
+          </div>
+          <span class="font-mono text-[10px] bg-sky-100 text-sky-800 font-bold px-2 py-0.5 rounded">3 Sub-Jenis</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug">
+          Bencana yang diakibatkan oleh peristiwa nonalam antara lain berupa gagal teknologi, gagal modernisasi, epidemi, dan wabah penyakit.
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-800 font-medium">
+          <li class="flex items-center gap-2 p-2 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-sky-600">precision_manufacturing</span><span>Gagal Teknologi (Industri/Nuklir)</span></li>
+          <li class="flex items-center gap-2 p-2 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-sky-600">construction</span><span>Gagal Modernisasi</span></li>
+          <li class="flex items-center gap-2 p-2 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-sky-600">coronavirus</span><span>Epidemi dan Wabah Penyakit</span></li>
+        </ul>
+      </div>
+
+      <!-- Kategori 3: Bencana Sosial -->
+      <div class="bg-white p-4 rounded-xl border border-amber-200 shadow-xs space-y-3">
+        <div class="flex items-center justify-between pb-2 border-b border-amber-100">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-amber-600"></span>
+            <h3 class="font-bold text-sm text-slate-900 uppercase font-display">3. Bencana Sosial</h3>
+          </div>
+          <span class="font-mono text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded">2 Sub-Jenis</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug">
+          Bencana yang diakibatkan oleh peristiwa atau serangkaian peristiwa yang diakibatkan oleh manusia yang meliputi konflik sosial antarkelompok atau antarkomunitas masyarakat, dan teror.
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-800 font-medium">
+          <li class="flex items-center gap-2 p-2 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-amber-600">groups</span><span>Konflik Sosial Antarkelompok</span></li>
+          <li class="flex items-center gap-2 p-2 rounded bg-slate-50"><span class="material-symbols-outlined text-[15px] text-amber-600">crisis_alert</span><span>Teror dan Kerusuhan Sosial</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB CONTENT 3: PERSONEL & REGU PIKET (8 ORANG) -->
+  <section id="tab-roster" class="tab-content hidden space-y-4">
+    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 uppercase font-display flex items-center gap-2">
+            <span class="material-symbols-outlined text-orange-600 text-[18px]">badge</span>
+            Manajemen Regu Piket Meja Komando 24 Jam
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Nama 8 personel ini otomatis disematkan pada lembar pengesahan tanda tangan dokumen resmi Logbook dan Laporan Harian.
+          </p>
+        </div>
+
+        <!-- 1-Click Roster Presets -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-bold text-slate-600 font-mono mr-1">Muat Cepat:</span>
+          <button type="button" onclick="loadRosterPreset('1')" class="px-2.5 py-1 text-xs font-bold rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors cursor-pointer">
+            Regu 1 (Fuji S.)
+          </button>
+          <button type="button" onclick="loadRosterPreset('2')" class="px-2.5 py-1 text-xs font-bold rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors cursor-pointer">
+            Regu 2 (Budi P.)
+          </button>
+          <button type="button" onclick="loadRosterPreset('3')" class="px-2.5 py-1 text-xs font-bold rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors cursor-pointer">
+            Regu 3 (Dwi C.)
+          </button>
+          <button type="button" onclick="loadRosterPreset('4')" class="px-2.5 py-1 text-xs font-bold rounded bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors cursor-pointer">
+            Regu 4 (Rian H.)
+          </button>
+        </div>
+      </div>
+
+      <form method="POST" action="{% url 'save_roster_preset' %}" id="formRoster" class="space-y-4">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+          {% for pet in current_roster %}
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg">
+            <label class="block text-[10px] font-bold uppercase text-slate-500 font-mono mb-1">
+              Petugas {{ forloop.counter }} {% if forloop.first %}(Ketua Tim / Shift Lead){% endif %}
+            </label>
+            <input type="text" id="roster_petugas_{{ forloop.counter }}" name="petugas_{{ forloop.counter }}" value="{{ pet }}" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:ring-1 focus:ring-orange-500"/>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="submit" class="px-5 py-2 bg-[#0B192C] hover:bg-black text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">save</span>
+            <span>Simpan Personel Regu Piket Aktif</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- TAB CONTENT 4: PROFIL PUSDALOPS & SIKLUS -->
+  <section id="tab-instansi" class="tab-content hidden space-y-4">
+    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs space-y-4">
+      <h2 class="text-sm font-bold text-slate-900 uppercase font-display flex items-center gap-2 pb-2 border-b border-slate-200">
+        <span class="material-symbols-outlined text-orange-600 text-[18px]">domain</span>
+        Profil Instansi &amp; Parameter Siklus Operasional
+      </h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+        <div class="space-y-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Instansi Resmi</label>
+            <input type="text" readonly value="Pusat Pengendalian Operasi Penanggulangan Bencana (PUSDALOPS-PB) BNPB" class="w-full bg-slate-100 border border-slate-300 rounded px-3 py-2 text-slate-800 font-medium"/>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat Gedung Komando</label>
+            <input type="text" readonly value="Gedung Graha BNPB, Jl. Pramuka Kav. 38, Jakarta Timur 13120" class="w-full bg-slate-100 border border-slate-300 rounded px-3 py-2 text-slate-800"/>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kontak Darurat Resmi</label>
+            <input type="text" readonly value="Call Center 117 • WhatsApp: 0812-123-7575 • Email: pusdalops@bnpb.go.id" class="w-full bg-slate-100 border border-slate-300 rounded px-3 py-2 text-slate-800 font-mono"/>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Aturan Jam Cut-off Siklus Dinas</label>
+            <div class="p-3 bg-amber-50 border border-amber-200 rounded text-amber-900 leading-relaxed">
+              <strong>Siklus 24 Jam Pukul 07.00 - 07.00 WIB:</strong> Seluruh kejadian yang terjadi antara pukul 00.01 - 06.59 WIB dini hari secara otomatis dihitung ke dalam siklus tanggal hari sebelumnya sesuai SOP Pusdalops BNPB.
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Pejabat Kasubdit Pengesah Dokumen</label>
+            <input type="text" readonly value="Drs. H. Sutaryo, M.Si (Kasubdit Pengendalian Operasi / Kasatgas)" class="w-full bg-slate-100 border border-slate-300 rounded px-3 py-2 font-semibold text-slate-800"/>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUPERADMIN TECHNICAL SHORTCUT (SUBTLE FOOTER) -->
+  <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 flex items-center justify-between text-xs text-slate-500">
+    <div class="flex items-center gap-2">
+      <span class="material-symbols-outlined text-[16px]">admin_panel_settings</span>
+      <span>Akses Darurat Pemeliharaan Basis Data Tingkat Rendah (Superadmin IT):</span>
+    </div>
+    <a href="/admin/" target="_blank" class="px-3 py-1 bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 rounded font-mono text-[11px] font-semibold transition-colors">
+      Buka Django Admin &rarr;
+    </a>
+  </div>
+
+</main>
+
+<script>
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('border-[#EA580C]', 'text-[#EA580C]', 'font-bold');
+      btn.classList.add('border-transparent', 'text-slate-500');
+    });
+
+    const activeContent = document.getElementById(tabId);
+    if (activeContent) activeContent.classList.remove('hidden');
+
+    const activeBtn = document.getElementById(`btn-${tabId}`);
+    if (activeBtn) {
+      activeBtn.classList.remove('border-transparent', 'text-slate-500');
+      activeBtn.classList.add('border-[#EA580C]', 'text-[#EA580C]', 'font-bold');
+    }
+  }
+
+  function toggleAddWilayahForm() {
+    const box = document.getElementById('boxAddWilayah');
+    if (box) box.classList.toggle('hidden');
+  }
+
+  const PRESETS = {
+    '1': [
+      "Fuji Setiawan (Katim)", "Rahmat Suganda", "Haris Ariwibowo", "Ade Wahyudin",
+      "Johan Maliki", "M. Yudha E.P.", "Iala Setiawan", "Teddy Darmawan"
+    ],
+    '2': [
+      "Budi Prasetyo (Katim)", "Agus Hermawan", "Dedi Supriadi", "Eko Wahyudi",
+      "Fajar Nugraha", "Gilang Ramadhan", "Hendra Gunawan", "Imam Santoso"
+    ],
+    '3': [
+      "Dwi Cahyono (Katim)", "Joko Susilo", "Kurniawan Saputra", "Lukman Hakim",
+      "Mustofa Kamal", "Nanang Qosim", "Oki Setiawan", "Pandu Wicaksono"
+    ],
+    '4': [
+      "Rian Hidayat (Katim)", "Sigit Purnomo", "Taufik Ismail", "Untung Surapati",
+      "Vicky Prasetya", "Wahyu Hidayat", "Yusuf Mansur", "Zainal Abidin"
+    ]
+  };
+
+  function loadRosterPreset(reguId) {
+    const roster = PRESETS[reguId];
+    if (!roster) return;
+    for (let i = 1; i <= 8; i++) {
+      const input = document.getElementById(`roster_petugas_${i}`);
+      if (input && roster[i-1]) {
+        input.value = roster[i-1];
+      }
+    }
+  }
+</script>
+{% endblock %}

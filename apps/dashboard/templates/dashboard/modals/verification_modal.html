@@ -1,21 +1,21 @@
 <div id="modalVerifikasi" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-900/60 backdrop-blur-sm">
-  <div class="relative w-full max-w-[768px] my-auto bg-white rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-200">
-    <!-- Modal Header -->
-    <header class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+  <div class="relative w-full max-w-[880px] my-auto bg-white rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-200">
+    <!-- Modal Header (Clean Command Center) -->
+    <header class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
       <div class="flex flex-col gap-1 min-w-0">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded font-mono text-[11px] bg-orange-100 text-orange-800 font-bold" id="vModalBadgeCode">
-            FORM VERIFIKASI
+            FORM VERIFIKASI #BNPB
           </span>
           <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 uppercase font-semibold">
-            PRIORITAS TINGGI
+            STANDAR PUSDALOPS BNPB
           </span>
         </div>
         <h2 class="text-base font-bold text-slate-900 font-display">
-          Verifikasi Lapangan &amp; Koreksi Metadata Kejadian
+          Verifikasi Lapangan Detail &amp; Validasi Fakta Dampak
         </h2>
       </div>
-      <button onclick="closeVerificationModal()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors cursor-pointer" type="button">
+      <button onclick="closeVerificationModal()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors cursor-pointer" type="button" title="Tutup (Esc)">
         <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
     </header>
@@ -24,151 +24,374 @@
     <form id="verificationForm" method="POST" action="" class="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
       {% csrf_token %}
 
-      <!-- REFERENCE BANNER -->
+      <!-- RUJUKAN BERITA SIBER -->
       <section class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 flex items-start gap-3">
         <div class="w-8 h-8 rounded bg-slate-200 flex items-center justify-center shrink-0 text-slate-600">
-          <span class="material-symbols-outlined text-[18px]">feed</span>
+          <span class="material-symbols-outlined text-[18px]">newspaper</span>
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-2 flex-wrap mb-1">
             <span class="font-mono text-[10px] uppercase text-slate-500 font-semibold">Rujukan Berita Siber Awal</span>
-            <span class="font-mono text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700" id="vLeadPortal">Detikcom</span>
+            <span class="font-mono text-[10px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700 font-medium" id="vLeadPortal">Portal Berita</span>
           </div>
           <p class="font-semibold text-slate-900 text-xs leading-snug line-clamp-2 mb-1" id="vLeadJudul">Memuat rujukan berita...</p>
-          <a id="vLeadLink" href="#" target="_blank" class="inline-flex items-center gap-1 font-mono text-[11px] text-blue-600 hover:underline">
-            <span>Buka Berita Asli</span>
-            <span class="material-symbols-outlined text-[13px]">open_in_new</span>
-          </a>
+          <div class="flex items-center gap-3">
+            <a id="vLeadLink" href="#" target="_blank" class="inline-flex items-center gap-1 font-mono text-[11px] text-blue-600 hover:underline">
+              <span>Buka Berita Asli</span>
+              <span class="material-symbols-outlined text-[13px]">open_in_new</span>
+            </a>
+            <span id="vAiDetectSnippet" class="hidden text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+              ↳ Terdeteksi otomatis dari teks berita
+            </span>
+          </div>
         </div>
       </section>
 
-      <!-- BLOK 1: WILAYAH ADMINISTRATIF KEMENDAGRI -->
-      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
-        <div class="flex items-center justify-between">
+      <!-- BLOK 1: WILAYAH ADMINISTRATIF KEMENDAGRI (4 TINGKAT BERJENJANG / CASCADING) -->
+      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
           <legend class="font-bold text-slate-900 uppercase font-display flex items-center gap-1.5 text-xs">
             <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] flex items-center justify-center">1</span>
-            <span>Wilayah Administratif Kemendagri</span>
+            <span>Wilayah Administratif Kemendagri (Hirarki 4 Tingkat)</span>
           </legend>
-          <span class="font-mono text-[11px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700 font-semibold" id="vKodeKemendagri">
-            Kode: -
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="triggerDetectWilayah()" id="btnDetectWilayah" class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-300 rounded-md transition-colors cursor-pointer shadow-2xs" title="Deteksi otomatis wilayah dari rujukan berita via AI/NLP Pusdalops">
+              <span class="material-symbols-outlined text-[14px]">bolt</span>
+              <span>Deteksi Ulang AI</span>
+            </button>
+            <span class="font-mono text-[11px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700 font-semibold" id="vKodeKemendagri">
+              Kode: -
+            </span>
+          </div>
+        </div>
+
+        <!-- Breadcrumb Status Wilayah -->
+        <div id="vHierarchyDisplay" class="p-2 bg-blue-50/70 border border-blue-200 rounded-md text-[11px] font-medium text-blue-900 flex items-center justify-between">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0">location_on</span>
+            <span id="vHierarchyText" class="truncate font-semibold">Wilayah Nasional</span>
+          </div>
+          <span id="vAutoDetectBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold shrink-0 ml-2">
+            ✓ Terdeteksi Otomatis
           </span>
         </div>
+
+        <!-- Grid 4 Kolom Input Berjenjang -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+          <!-- 1. Provinsi -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">1. Provinsi *</label>
+            <select name="id_provinsi" id="vSelectProvinsi" onchange="onProvinsiChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+              <option value="">-- Pilih Provinsi (38) --</option>
+            </select>
+          </div>
+
+          <!-- 2. Kabupaten / Kota -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">2. Kabupaten / Kota *</label>
+            <select name="id_kab_kota" id="vSelectKabKota" onchange="onKabKotaChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+              <option value="">-- Pilih Kab/Kota (514) --</option>
+            </select>
+          </div>
+
+          <!-- 3. Kecamatan (Input Manual) -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">3. Kecamatan</label>
+            <input type="text" name="kecamatan_kustom" id="vInputKecamatan" oninput="updateHierarchySummary()" placeholder="Ketik nama kecamatan..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500"/>
+          </div>
+
+          <!-- 4. Kelurahan / Desa (Input Manual) -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">4. Kelurahan / Desa</label>
+            <input type="text" name="desa_kustom" id="vInputDesa" oninput="updateHierarchySummary()" placeholder="Nama Desa / Kelurahan..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500"/>
+          </div>
+        </div>
+
+        <!-- Titik / Alamat Spesifik Lapangan -->
         <div>
-          <label class="block text-slate-600 font-semibold mb-1">Sesuaikan Wilayah Kecamatan / Kabupaten Kemendagri:</label>
-          <select name="id_wilayah" id="vSelectWilayah" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
-            {% for kec in kecamatans %}
-            <option value="{{ kec.id_wilayah }}">{{ kec.id_wilayah }} - {{ kec.hierarchy_display }}</option>
-            {% endfor %}
-          </select>
+          <label class="block text-slate-600 font-semibold mb-1">Alamat Spesifik / Dusun / Titik Lokasi Lapangan:</label>
+          <input type="text" name="alamat_detail" id="vInputAlamat" placeholder="Contoh: Dusun Karanganyar RT 03/RW 04, Km 12 Lintas Barat..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500"/>
         </div>
       </fieldset>
 
-      <!-- BLOK 2: WAKTU KEJADIAN RIIL -->
-      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+      <!-- BLOK 2: WAKTU KEJADIAN RIIL & KLASIFIKASI BENCANA RESMI (UU 24/2007) -->
+      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-3">
         <legend class="font-bold text-slate-900 uppercase font-display flex items-center gap-1.5 text-xs">
           <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] flex items-center justify-center">2</span>
-          <span>Waktu Kejadian Riil (Tervalidasi)</span>
+          <span>Waktu Kejadian &amp; Klasifikasi Bencana (UU No. 24/2007)</span>
         </legend>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-slate-600 font-semibold mb-1">Tanggal Kejadian Faktual</label>
+            <label class="block text-slate-600 font-semibold mb-1">Tanggal Kejadian Faktual *</label>
             <input name="incident_date" id="vDate" type="date" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-orange-500"/>
           </div>
           <div>
-            <label class="block text-slate-600 font-semibold mb-1">Pukul Riil Kejadian (WIB)</label>
+            <label class="block text-slate-600 font-semibold mb-1">Pukul Kejadian (WIB) *</label>
             <input name="incident_time" id="vTime" type="text" placeholder="13:45 WIB" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-mono focus:ring-1 focus:ring-orange-500"/>
           </div>
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">Jenis Bencana (3 Kategori Resmi) *</label>
+            <select name="jenis_bencana" id="vSelectJenisBencana" onchange="onJenisBencanaChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 font-semibold focus:ring-1 focus:ring-orange-500">
+              <optgroup label="BENCANA ALAM">
+                <option value="Banjir dan Banjir Bandang">Banjir dan Banjir Bandang</option>
+                <option value="Gempa Bumi">Gempa Bumi</option>
+                <option value="Tanah Longsor">Tanah Longsor</option>
+                <option value="Angin Puting Beliung">Angin Puting Beliung</option>
+                <option value="Letusan Gunung Api">Letusan Gunung Api</option>
+                <option value="Kebakaran Hutan dan Lahan">Kebakaran Hutan dan Lahan</option>
+                <option value="Kekeringan">Kekeringan</option>
+                <option value="Tsunami">Tsunami</option>
+                <option value="Gelombang Pasang dan Abrasi">Gelombang Pasang dan Abrasi</option>
+              </optgroup>
+              <optgroup label="BENCANA NONALAM">
+                <option value="Gagal Teknologi">Gagal Teknologi</option>
+                <option value="Gagal Modernisasi">Gagal Modernisasi</option>
+                <option value="Epidemi dan Wabah Penyakit">Epidemi dan Wabah Penyakit</option>
+              </optgroup>
+              <optgroup label="BENCANA SOSIAL">
+                <option value="Konflik Sosial Antarkelompok">Konflik Sosial Antarkelompok</option>
+                <option value="Teror dan Kerusuhan Sosial">Teror dan Kerusuhan Sosial</option>
+              </optgroup>
+            </select>
+          </div>
+        </div>
+
+        <!-- SMART DYNAMIC FIELDS (Spesifik per Karakteristik Bencana) -->
+        <div id="vDynamicGempaBox" class="hidden p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] text-amber-900 font-bold">Magnitudo (M)</label>
+            <input type="text" name="magnitudo" id="vMagnitudo" placeholder="Contoh: 5.6 M" class="w-full bg-white border border-amber-300 rounded px-2 py-1 text-xs font-mono"/>
+          </div>
+          <div>
+            <label class="block text-[10px] text-amber-900 font-bold">Kedalaman Gempa (km)</label>
+            <input type="text" name="kedalaman_km" id="vKedalamanKm" placeholder="Contoh: 10 km" class="w-full bg-white border border-amber-300 rounded px-2 py-1 text-xs font-mono"/>
+          </div>
+          <div>
+            <label class="block text-[10px] text-amber-900 font-bold">Skala MMI Terasa</label>
+            <input type="text" name="skala_mmi" id="vSkalaMmi" placeholder="Contoh: IV - V MMI" class="w-full bg-white border border-amber-300 rounded px-2 py-1 text-xs font-mono"/>
+          </div>
+        </div>
+
+        <div id="vDynamicErupsiBox" class="hidden p-2.5 bg-red-50/70 border border-red-200 rounded-lg grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-red-900 font-bold">Nama Gunung Api</label>
+            <input type="text" name="nama_gunung" id="vNamaGunung" placeholder="Contoh: G. Lewotobi Laki-laki / G. Semeru" class="w-full bg-white border border-red-300 rounded px-2 py-1 text-xs"/>
+          </div>
+          <div>
+            <label class="block text-[10px] text-red-900 font-bold">Status Aktivitas PVMBG</label>
+            <select name="status_gunung" id="vStatusGunung" class="w-full bg-white border border-red-300 rounded px-2 py-1 text-xs">
+              <option value="Level IV (Awas)">Level IV (Awas)</option>
+              <option value="Level III (Siaga)">Level III (Siaga)</option>
+              <option value="Level II (Waspada)">Level II (Waspada)</option>
+              <option value="Level I (Normal)">Level I (Normal)</option>
+            </select>
+          </div>
         </div>
       </fieldset>
 
-      <!-- BLOK 3: FAKTA DAMPAK LAPANGAN FAKTUAL -->
-      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+      <!-- BLOK 3: FAKTA DAMPAK LAPANGAN DETAIL (SUB-BLOK A, B, C) -->
+      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-3.5">
         <legend class="font-bold text-slate-900 uppercase font-display flex items-center gap-1.5 text-xs">
           <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] flex items-center justify-center">3</span>
-          <span>Fakta Dampak Lapangan</span>
+          <span>Fakta Dampak Lapangan Detail (5 Blok Granular)</span>
         </legend>
-        <div>
-          <span class="block font-mono text-[10px] text-slate-500 uppercase font-bold tracking-wider mb-1.5">Korban Manusia:</span>
+
+        <!-- SUB-BLOK 3.1: KORBAN JIWA -->
+        <div class="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+            <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-rose-600">emergency</span>
+              3.1 Korban Jiwa (Manusia)
+            </span>
+            <span class="text-[10px] text-slate-400 font-mono">Satuan: Jiwa Terkonfirmasi</span>
+          </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div class="bg-white p-2 rounded border border-slate-200">
-              <label class="block text-[10px] text-slate-500 font-semibold">Meninggal</label>
-              <input name="korban_meninggal" id="vMeninggal" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-1.5 py-0.5 mt-0.5 border-0 focus:ring-1 focus:ring-orange-500"/>
+            <div class="bg-rose-50/60 p-2 rounded border border-rose-200">
+              <label class="block text-[10px] text-rose-800 font-bold">Meninggal Dunia</label>
+              <input name="korban_meninggal" id="vMeninggal" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-rose-200 focus:ring-1 focus:ring-rose-500 text-rose-900"/>
             </div>
-            <div class="bg-white p-2 rounded border border-slate-200">
-              <label class="block text-[10px] text-slate-500 font-semibold">Luka-Luka</label>
-              <input name="korban_luka" id="vLuka" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-1.5 py-0.5 mt-0.5 border-0 focus:ring-1 focus:ring-orange-500"/>
+            <div class="bg-amber-50/60 p-2 rounded border border-amber-200">
+              <label class="block text-[10px] text-amber-800 font-bold">Luka Berat (Rawat Inap)</label>
+              <input name="korban_luka_berat" id="vLukaBerat" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-amber-200 focus:ring-1 focus:ring-amber-500 text-amber-900"/>
             </div>
-            <div class="bg-white p-2 rounded border border-slate-200">
-              <label class="block text-[10px] text-slate-500 font-semibold">Hilang</label>
-              <input name="korban_hilang" id="vHilang" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-1.5 py-0.5 mt-0.5 border-0 focus:ring-1 focus:ring-orange-500"/>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <label class="block text-[10px] text-slate-600 font-semibold">Luka Ringan (Posko/Jalan)</label>
+              <input name="korban_luka_ringan" id="vLukaRingan" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-slate-300 focus:ring-1 focus:ring-orange-500"/>
             </div>
-            <div class="bg-orange-50 p-2 rounded border border-orange-200">
-              <label class="block text-[10px] text-orange-800 font-bold">Mengungsi</label>
-              <input name="korban_mengungsi" id="vMengungsi" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border-0 focus:ring-1 focus:ring-orange-500 text-orange-900"/>
+            <div class="bg-purple-50/60 p-2 rounded border border-purple-200">
+              <label class="block text-[10px] text-purple-800 font-bold">Hilang (Pencarian SAR)</label>
+              <input name="korban_hilang" id="vHilang" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-purple-200 focus:ring-1 focus:ring-purple-500 text-purple-900"/>
+            </div>
+          </div>
+          <!-- Pengungsi Detail -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block text-[10px] text-blue-800 font-bold">Mengungsi (Jiwa)</label>
+              <input name="korban_mengungsi" id="vMengungsi" type="number" min="0" value="0" class="w-full bg-blue-50/40 border border-blue-200 rounded px-2 py-1 text-xs font-bold text-blue-900"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Pengungsi (KK)</label>
+              <input name="pengungsi_kk" id="vPengungsiKK" type="number" min="0" value="0" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Nama / Titik Posko Pengungsian</label>
+              <input name="lokasi_pengungsi" id="vLokasiPengungsi" type="text" placeholder="Balai Desa, Tenda Lapangan..." class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"/>
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <div>
-            <label class="block text-[10px] text-slate-600 font-semibold mb-1">Rumah Terendam / Rusak (Unit)</label>
-            <input name="rumah_terendam" id="vRumah" type="number" min="0" value="0" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono"/>
+
+        <!-- SUB-BLOK 3.2: KERUSAKAN PEMUKIMAN (RUMAH WARGA) -->
+        <div class="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+            <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-amber-600">home</span>
+              3.2 Kerusakan Pemukiman (Rumah Penduduk)
+            </span>
+            <span class="text-[10px] text-slate-400 font-mono">Satuan: Unit</span>
           </div>
-          <div>
-            <label class="block text-[10px] text-slate-600 font-semibold mb-1">Luas Terdampak (Ha)</label>
-            <input name="luas_terdampak" id="vLuas" type="number" min="0" value="0" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono"/>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div class="bg-rose-50/50 p-2 rounded border border-rose-200">
+              <label class="block text-[10px] text-rose-800 font-bold">Rusak Berat (RB)</label>
+              <input name="rumah_rb" id="vRumahRB" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-rose-200 text-rose-900"/>
+            </div>
+            <div class="bg-amber-50/50 p-2 rounded border border-amber-200">
+              <label class="block text-[10px] text-amber-800 font-semibold">Rusak Sedang (RS)</label>
+              <input name="rumah_rs" id="vRumahRS" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-amber-200 text-amber-900"/>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <label class="block text-[10px] text-slate-600 font-semibold">Rusak Ringan (RR)</label>
+              <input name="rumah_rr" id="vRumahRR" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-slate-300"/>
+            </div>
+            <div class="bg-blue-50/50 p-2 rounded border border-blue-200">
+              <label class="block text-[10px] text-blue-800 font-bold">Rumah Terendam</label>
+              <input name="rumah_terendam" id="vRumahTerendam" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-blue-200 text-blue-900"/>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200" id="vBoxTma">
+              <label class="block text-[10px] text-slate-600 font-semibold">Tinggi Air (cm)</label>
+              <input name="tma_cm" id="vTmaCm" type="number" min="0" value="0" placeholder="cm" class="w-full font-bold text-sm bg-white rounded px-1.5 py-0.5 mt-0.5 border border-slate-300"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUB-BLOK 3.3: FASILITAS UMUM & INFRASTRUKTUR -->
+        <div class="space-y-2 bg-white p-3 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-1">
+            <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px] text-purple-600">domain</span>
+              3.3 Fasilitas Umum (Fasum/Fasos) &amp; Sarana Prasarana
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Sekolah / Pendidikan (Unit)</label>
+              <input name="fasum_sekolah" id="vFasumSekolah" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Tempat Ibadah (Unit)</label>
+              <input name="fasum_ibadah" id="vFasumIbadah" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Faskes / RS / Pusk (Unit)</label>
+              <input name="fasum_kesehatan" id="vFasumKesehatan" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Gedung / Kantor (Unit)</label>
+              <input name="fasum_kantor" id="vFasumKantor" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Jembatan Putus/Rusak (Unit)</label>
+              <input name="jembatan_rusak" id="vJembatanRusak" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Jalan Terputus (Meter)</label>
+              <input name="jalan_rusak_m" id="vJalanRusakM" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Luas Lahan Terdampak (Ha)</label>
+              <input name="luas_terdampak" id="vLuas" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
           </div>
         </div>
       </fieldset>
 
-      <!-- BLOK 4: UPAYA TRC & KONDISI MUTAKHIR -->
+      <!-- BLOK 4: KEBUTUHAN MENDESAK, UPAYA TRC & CATATAN KHUSUS VERIFIKATOR -->
       <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
         <legend class="font-bold text-slate-900 uppercase font-display flex items-center gap-1.5 text-xs">
           <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] flex items-center justify-center">4</span>
-          <span>Upaya TRC &amp; Kondisi Mutakhir</span>
+          <span>Upaya TRC, Kondisi Terkini &amp; Catatan Khusus Verifikator</span>
         </legend>
         <div>
-          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Upaya Penanganan TRC / BPBD:</label>
+          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Kebutuhan Mendesak Logistik Lapangan:</label>
+          <input name="sarpras_keterangan" id="vKebutuhanMendesak" type="text" placeholder="Perahu karet, tenda pengungsi, makanan siap saji, selimut, air bersih, dll." class="w-full p-2 bg-white border border-slate-300 rounded text-xs leading-relaxed focus:ring-1 focus:ring-orange-500"/>
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Upaya Penanganan TRC / BPBD Lapangan:</label>
           <textarea name="upaya_trc" id="vUpaya" rows="2" class="w-full p-2 bg-white border border-slate-300 rounded text-xs leading-relaxed focus:ring-1 focus:ring-orange-500"></textarea>
         </div>
         <div>
-          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Kondisi Terkini di Lapangan:</label>
+          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Kondisi Mutakhir Lapangan:</label>
           <textarea name="kondisi_lapangan" id="vKondisi" rows="2" class="w-full p-2 bg-white border border-slate-300 rounded text-xs leading-relaxed focus:ring-1 focus:ring-orange-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-700 font-bold mb-1">Catatan Khusus Operasional Verifikator (Internal Meja Piket):</label>
+          <textarea name="catatan_verifikator" id="vCatatanVerifikator" rows="2" placeholder="Tuliskan catatan khusus kronologis / konfirmasi satgas daerah..." class="w-full p-2 bg-white border border-slate-300 rounded text-xs leading-relaxed focus:ring-1 focus:ring-orange-500"></textarea>
         </div>
       </fieldset>
 
-      <!-- BLOK 5: STATUS VERIFIKASI & AUDIT PETUGAS -->
-      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-2.5">
+      <!-- BLOK 5: STATUS VERIFIKASI & SELEKSI LAPORAN HARIAN -->
+      <fieldset class="bg-slate-50 p-3.5 rounded-lg border border-slate-200 space-y-3">
         <legend class="font-bold text-slate-900 uppercase font-display flex items-center gap-1.5 text-xs">
           <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] flex items-center justify-center">5</span>
-          <span>Status Verifikasi &amp; Audit Petugas</span>
+          <span>Status Verifikasi &amp; Seleksi Laporan Harian Bencana</span>
         </legend>
+
+        <!-- Keputusan Status -->
         <div>
-          <label class="block text-[10px] text-slate-600 font-semibold mb-1.5">Tentukan Keputusan Verifikasi:</label>
+          <label class="block text-[10px] text-slate-600 font-semibold mb-1.5">Tentukan Keputusan Status Verifikasi:</label>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded flex items-center gap-2 hover:bg-slate-100">
+            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded-lg flex items-center gap-2 hover:bg-slate-100">
               <input type="radio" name="verification_status" value="PENDING" id="radio-pending" class="accent-[#EA580C]"/>
               <span class="font-semibold text-xs text-amber-800">Pending / Antrean</span>
             </label>
-            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded flex items-center gap-2 hover:bg-slate-100">
+            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded-lg flex items-center gap-2 hover:bg-slate-100">
               <input type="radio" name="verification_status" value="TERVERIFIKASI" id="radio-verified" class="accent-[#EA580C]"/>
               <span class="font-bold text-xs text-emerald-800">Terverifikasi Resmi</span>
             </label>
-            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded flex items-center gap-2 hover:bg-slate-100">
+            <label class="cursor-pointer bg-white border border-slate-200 p-2.5 rounded-lg flex items-center gap-2 hover:bg-slate-100">
               <input type="radio" name="verification_status" value="HOAKS" id="radio-hoax" class="accent-[#EA580C]"/>
               <span class="font-semibold text-xs text-red-800">Hoaks / Ditolak</span>
             </label>
           </div>
         </div>
-        <div>
-          <label class="block text-[10px] text-slate-600 font-semibold mb-1">Personel Satgas / Kontak Dikonfirmasi:</label>
-          <input name="petugas_validasi" id="vPetugas" type="text" placeholder="Budi Santoso (TRC BPBD Kab. Bandung)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-orange-500"/>
+
+        <!-- Seleksi Masuk Laporan Harian -->
+        <div class="bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 flex items-start gap-2.5">
+          <input type="checkbox" name="masuk_laporan_harian" id="vMasukSitrep" class="mt-0.5 h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer"/>
+          <label for="vMasukSitrep" class="cursor-pointer">
+            <span class="font-bold text-emerald-900 block text-xs">Tampilkan dalam Laporan Harian Bencana (Kejadian Menonjol Pimpinan)</span>
+            <span class="text-[10px] text-emerald-700 block">Centang ini agar kejadian ini dipilih masuk ke dokumen Laporan Harian pimpinan. Seluruh kejadian tetap otomatis tercatat 100% di Logbook 24 Jam.</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[10px] text-slate-600 font-semibold mb-1">Personel Satgas / Kontak Dikonfirmasi:</label>
+            <input name="petugas_validasi" id="vPetugas" type="text" placeholder="Budi Santoso (TRC BPBD Kab. Bandung)" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-orange-500"/>
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-600 font-semibold mb-1">Catatan Audit Verifikasi:</label>
+            <input name="catatan_verifikasi" id="vCatatan" type="text" placeholder="Dikonfirmasi valid via radio satgas jam 14.30" class="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs focus:ring-1 focus:ring-orange-500"/>
+          </div>
         </div>
       </fieldset>
 
       <!-- Modal Footer -->
-      <footer class="pt-3 flex items-center justify-between border-t border-slate-200">
+      <footer class="pt-3 flex items-center justify-between border-t border-slate-200 shrink-0">
         <div class="font-mono text-[10px] text-slate-500">
-          Operator: <strong>Shift 1 (Budi)</strong> • PUSDALOPS PB
+          Petugas: <strong>{{ user.first_name|default:user.username|default:"Operator Meja Piket" }}</strong> • PUSDALOPS BNPB
+          <span class="hidden sm:inline text-slate-400 ml-2">(Pintasan: Esc untuk tutup, Ctrl+Enter untuk simpan)</span>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeVerificationModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer">
@@ -183,3 +406,361 @@
     </form>
   </div>
 </div>
+
+<script>
+  let currentModalEventId = null;
+  window.WILAYAH_CACHE = null;
+
+  function getModalCsrfToken() {
+    const inputToken = document.querySelector('#verificationForm [name=csrfmiddlewaretoken]');
+    if (inputToken && inputToken.value) return inputToken.value;
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, 10) === 'csrftoken=') {
+          cookieValue = decodeURIComponent(cookie.substring(10));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  // Pre-load data 38 Provinsi & 514 Kab/Kota in-memory (0ms latency)
+  function initWilayahPreload() {
+    if (window.WILAYAH_CACHE) return Promise.resolve(window.WILAYAH_CACHE);
+    return fetch('/api/wilayah/cascading/')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          window.WILAYAH_CACHE = data;
+          populateProvinsiSelect(data.provinces);
+        }
+        return window.WILAYAH_CACHE;
+      })
+      .catch(err => console.error("Error preloading wilayah:", err));
+  }
+
+  function populateProvinsiSelect(provinces) {
+    const sel = document.getElementById('vSelectProvinsi');
+    if (!sel) return;
+    const currentVal = sel.value;
+    sel.innerHTML = '<option value="">-- Pilih Provinsi (38) --</option>';
+    provinces.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id_wilayah;
+      opt.textContent = `${p.id_wilayah} - ${p.nama_wilayah}`;
+      sel.appendChild(opt);
+    });
+    if (currentVal) sel.value = currentVal;
+  }
+
+  function onProvinsiChange(provId) {
+    const selKab = document.getElementById('vSelectKabKota');
+    if (!selKab) return;
+
+    selKab.innerHTML = '<option value="">-- Pilih Kab/Kota (514) --</option>';
+
+    if (!provId || !window.WILAYAH_CACHE) {
+      updateHierarchySummary();
+      return;
+    }
+
+    const kabList = (window.WILAYAH_CACHE.kab_by_prov || {})[provId] || [];
+    kabList.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k.id;
+      opt.textContent = `${k.id} - ${k.name}`;
+      selKab.appendChild(opt);
+    });
+    updateHierarchySummary();
+  }
+
+  function onKabKotaChange(kabId) {
+    updateHierarchySummary();
+  }
+
+  function updateHierarchySummary() {
+    const selProv = document.getElementById('vSelectProvinsi');
+    const selKab = document.getElementById('vSelectKabKota');
+    const inputKec = document.getElementById('vInputKecamatan');
+    const inputDesa = document.getElementById('vInputDesa');
+    const kodeSpan = document.getElementById('vKodeKemendagri');
+    const hText = document.getElementById('vHierarchyText');
+
+    let activeId = '';
+    let parts = [];
+
+    if (selProv && selProv.value) {
+      activeId = selProv.value;
+      parts.push(selProv.options[selProv.selectedIndex].text.split(' - ')[1] || selProv.options[selProv.selectedIndex].text);
+    }
+    if (selKab && selKab.value) {
+      activeId = selKab.value;
+      parts.push(selKab.options[selKab.selectedIndex].text.split(' - ')[1] || selKab.options[selKab.selectedIndex].text);
+    }
+    if (inputKec && inputKec.value.trim()) {
+      parts.push('Kec. ' + inputKec.value.trim());
+    }
+    if (inputDesa && inputDesa.value.trim()) {
+      parts.push('Desa ' + inputDesa.value.trim());
+    }
+
+    if (kodeSpan) kodeSpan.innerText = `Kode: ${activeId || '-'}`;
+    if (hText) hText.innerText = parts.length > 0 ? parts.join(' > ') : 'Wilayah Nasional';
+  }
+
+  function onJenisBencanaChange(val) {
+    const boxGempa = document.getElementById('vDynamicGempaBox');
+    const boxErupsi = document.getElementById('vDynamicErupsiBox');
+    const boxTma = document.getElementById('vBoxTma');
+
+    const vLower = (val || '').toLowerCase();
+
+    if (boxGempa) {
+      if (vLower.includes('gempa')) boxGempa.classList.remove('hidden');
+      else boxGempa.classList.add('hidden');
+    }
+
+    if (boxErupsi) {
+      if (vLower.includes('gunung') || vLower.includes('erupsi')) boxErupsi.classList.remove('hidden');
+      else boxErupsi.classList.add('hidden');
+    }
+
+    if (boxTma) {
+      if (vLower.includes('banjir')) {
+        boxTma.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50');
+      } else {
+        boxTma.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50');
+      }
+    }
+  }
+
+  function triggerDetectWilayah() {
+    if (!currentModalEventId) return;
+    const btn = document.getElementById('btnDetectWilayah');
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('opacity-50');
+      btn.innerHTML = `<span class="material-symbols-outlined text-[14px] animate-spin">refresh</span><span>Mendeteksi...</span>`;
+    }
+
+    fetch(`/api/event/${currentModalEventId}/detect-wilayah/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getModalCsrfToken(),
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50');
+        btn.innerHTML = `<span class="material-symbols-outlined text-[14px]">bolt</span><span>Deteksi Ulang AI</span>`;
+      }
+      if (data.status === 'success' && data.detected && data.wilayah) {
+        applyDetectedWilayah(data.wilayah);
+        if (typeof showToast === 'function') {
+          showToast(`✓ ${data.message}`, 'success');
+        } else {
+          alert(`✓ ${data.message}`);
+        }
+      } else {
+        if (typeof showToast === 'function') {
+          showToast(data.message || 'Wilayah belum terdeteksi dari teks rujukan.', 'info');
+        } else {
+          alert(data.message || 'Wilayah belum terdeteksi dari teks rujukan.');
+        }
+      }
+    })
+    .catch(err => {
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50');
+        btn.innerHTML = `<span class="material-symbols-outlined text-[14px]">bolt</span><span>Deteksi Ulang AI</span>`;
+      }
+      console.error(err);
+    });
+  }
+
+  function applyDetectedWilayah(wil) {
+    const badge = document.getElementById('vAutoDetectBadge');
+    const snippet = document.getElementById('vAiDetectSnippet');
+    if (badge) badge.classList.remove('hidden');
+    if (snippet) {
+      snippet.classList.remove('hidden');
+      if (wil.matched_name) {
+        snippet.innerText = `↳ Terdeteksi otomatis dari teks: "${wil.matched_name}"`;
+      }
+    }
+
+    const selProv = document.getElementById('vSelectProvinsi');
+    const selKab = document.getElementById('vSelectKabKota');
+    const inputKec = document.getElementById('vInputKecamatan');
+    const provId = wil.provinsi_id || (wil.id_wilayah && wil.id_wilayah.length >= 2 ? wil.id_wilayah.substring(0, 2) : '');
+    const kabId = wil.kab_kota_id || (wil.id_wilayah && wil.id_wilayah.length >= 5 ? wil.id_wilayah.substring(0, 5) : (wil.id_wilayah || ''));
+
+    if (inputKec) {
+      if (wil.level === 'KECAMATAN') inputKec.value = wil.nama_wilayah;
+      else if (wil.nama_kecamatan) inputKec.value = wil.nama_kecamatan;
+    }
+
+    if (selProv && provId) {
+      selProv.value = provId;
+      onProvinsiChange(provId);
+      if (selKab && kabId) {
+        setTimeout(() => {
+          selKab.value = kabId;
+          onKabKotaChange(kabId);
+        }, 50);
+      }
+    }
+  }
+
+  function openVerificationModal(pk) {
+    currentModalEventId = pk;
+    const modal = document.getElementById('modalVerifikasi');
+    if (modal) modal.classList.remove('hidden');
+
+    const form = document.getElementById('verificationForm');
+    if (form) form.action = `/event/${pk}/update/`;
+
+    const safeSet = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = (val !== null && val !== undefined) ? val : '';
+    };
+    const safeText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.innerText = (text !== null && text !== undefined) ? text : '';
+    };
+
+    initWilayahPreload().then(() => {
+      fetch(`/api/event/${pk}/`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success' && data.event) {
+          const ev = data.event;
+          safeText('vModalBadgeCode', `FORM VERIFIKASI #${ev.kode_kejadian}`);
+          safeText('vLeadPortal', ev.lead_portal || 'Pusdalops BNPB');
+          safeText('vLeadJudul', ev.lead_judul || 'Verifikasi Kejadian');
+          const linkEl = document.getElementById('vLeadLink');
+          if (linkEl) linkEl.href = ev.lead_url || '#';
+
+          // Apply Wilayah Berjenjang
+          if (ev.wilayah && ev.wilayah.id_wilayah) {
+            applyDetectedWilayah(ev.wilayah);
+          } else {
+            safeText('vHierarchyText', 'Wilayah Nasional');
+            safeText('vKodeKemendagri', 'Kode: -');
+            const badge = document.getElementById('vAutoDetectBadge');
+            const snippet = document.getElementById('vAiDetectSnippet');
+            if (badge) badge.classList.add('hidden');
+            if (snippet) snippet.classList.add('hidden');
+          }
+
+          // Waktu
+          safeSet('vDate', ev.waktu_kejadian_riil || '');
+          safeSet('vTime', ev.waktu_kejadian_jam ? `${ev.waktu_kejadian_jam} WIB` : '');
+
+          // Jenis Bencana & Dynamic Fields
+          const selJenis = document.getElementById('vSelectJenisBencana');
+          if (selJenis && ev.jenis_bencana) {
+            selJenis.value = ev.jenis_bencana;
+            onJenisBencanaChange(ev.jenis_bencana);
+          }
+
+          // Dynamic Box values
+          const meta = ev.metadata_bencana || {};
+          safeSet('vMagnitudo', meta.magnitudo || '');
+          safeSet('vKedalamanKm', meta.kedalaman_km || '');
+          safeSet('vSkalaMmi', meta.skala_mmi || '');
+          safeSet('vNamaGunung', meta.nama_gunung || '');
+          safeSet('vStatusGunung', meta.status_gunung || 'Level IV (Awas)');
+          safeSet('vInputKecamatan', meta.kecamatan_kustom || (ev.wilayah && ev.wilayah.level === 'KECAMATAN' ? ev.wilayah.nama_wilayah : ''));
+          safeSet('vInputDesa', meta.desa_kustom || '');
+          safeSet('vInputAlamat', meta.alamat_detail || '');
+
+          // 3.1 Korban Jiwa
+          const kor = ev.dampak_korban || {};
+          safeSet('vMeninggal', kor.meninggal || 0);
+          safeSet('vLukaBerat', kor.luka_berat || 0);
+          safeSet('vLukaRingan', kor.luka_ringan || (kor.luka || 0));
+          safeSet('vHilang', kor.hilang || 0);
+          safeSet('vMengungsi', kor.mengungsi || 0);
+          safeSet('vPengungsiKK', kor.pengungsi_kk || 0);
+          safeSet('vLokasiPengungsi', kor.lokasi_pengungsi || '');
+
+          // 3.2 Kerusakan Pemukiman
+          const dmg = ev.dampak_kerusakan || {};
+          safeSet('vRumahRB', dmg.rumah_rb || 0);
+          safeSet('vRumahRS', dmg.rumah_rs || 0);
+          safeSet('vRumahRR', dmg.rumah_rr || 0);
+          safeSet('vRumahTerendam', dmg.rumah_terendam || 0);
+          safeSet('vTmaCm', dmg.tma_cm || 0);
+
+          // 3.3 Fasum
+          safeSet('vFasumSekolah', dmg.fasum_sekolah || 0);
+          safeSet('vFasumIbadah', dmg.fasum_ibadah || 0);
+          safeSet('vFasumKesehatan', dmg.fasum_kesehatan || 0);
+          safeSet('vFasumKantor', dmg.fasum_kantor || 0);
+          safeSet('vJembatanRusak', dmg.jembatan_rusak || 0);
+          safeSet('vJalanRusakM', dmg.jalan_rusak_m || 0);
+          safeSet('vLuas', dmg.luas_ha || 0);
+
+          // 4. Upaya & Catatan Khusus
+          safeSet('vKebutuhanMendesak', dmg.sarpras_keterangan || '');
+          safeSet('vUpaya', ev.upaya || '');
+          safeSet('vKondisi', ev.kondisi_mutakhir || '');
+          safeSet('vCatatanVerifikator', ev.catatan_verifikator || '');
+
+          // 5. Status Verifikasi & Sitrep
+          const rVer = document.getElementById('radio-verified');
+          const rHoax = document.getElementById('radio-hoax');
+          const rPend = document.getElementById('radio-pending');
+          if (ev.status_verifikasi === 'TERVERIFIKASI' && rVer) {
+            rVer.checked = true;
+          } else if (ev.status_verifikasi === 'HOAKS' && rHoax) {
+            rHoax.checked = true;
+          } else if (rPend) {
+            rPend.checked = true;
+          }
+
+          const chkSitrep = document.getElementById('vMasukSitrep');
+          if (chkSitrep) {
+            chkSitrep.checked = !!ev.masuk_laporan_harian;
+          }
+        }
+      })
+      .catch(err => {
+        console.error("Error loading event detail:", err);
+      });
+    });
+  }
+
+  function closeVerificationModal() {
+    const modal = document.getElementById('modalVerifikasi');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  // Keyboard Shortcuts: Esc to close, Ctrl+Enter to submit
+  document.addEventListener('keydown', function(e) {
+    const modal = document.getElementById('modalVerifikasi');
+    if (modal && !modal.classList.contains('hidden')) {
+      if (e.key === 'Escape') {
+        closeVerificationModal();
+      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        const form = document.getElementById('verificationForm');
+        if (form) form.submit();
+      }
+    }
+  });
+
+  // Preload on initial page load
+  document.addEventListener('DOMContentLoaded', function() {
+    initWilayahPreload();
+  });
+</script>

@@ -1,6 +1,7 @@
 {% extends 'dashboard/base.html' %}
+{% load static %}
 
-{% block title %}Pusat Ekspor Laporan Situasi (Sitrep Bagian A) — Pusdalops BNPB{% endblock %}
+{% block title %}Laporan Harian Bencana 24 Jam — Pusdalops BNPB{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -173,19 +174,24 @@
   <!-- Studio Breadcrumb & Live Mode Bar -->
   <div class="max-w-[1440px] mx-auto mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
     <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-lg bg-[#0B192C] flex items-center justify-center text-white shadow-sm ring-1 ring-slate-800">
-        <span class="material-symbols-outlined text-[22px] text-[#EA580C]">description</span>
-      </div>
+      <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-10 h-10 object-contain shrink-0">
       <div>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Pusdalops PB &bull; Studio Dokumen</span>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-[#0B192C] text-white font-mono">
+            <span class="material-symbols-outlined text-[13px] text-amber-400">description</span>
+            MENU 3
+          </span>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Laporan Harian Bencana</span>
           <span class="text-xs font-mono bg-white text-slate-700 px-2 py-0.5 rounded border border-slate-300 shadow-2xs font-bold">
             {{ current_cycle.kode_siklus }}
           </span>
         </div>
         <h1 class="text-xl font-bold text-[#0B192C] tracking-tight">
-          Pusat Ekspor &amp; Finalisasi Naskah Situasi Bencana (SITREP Bagian A)
+          Laporan Harian Situasi Bencana 24 Jam
         </h1>
+        <p class="text-xs text-slate-500 mt-0.5">
+          Menampilkan <strong>{{ stats.total_kejadian }}</strong> kejadian terpilih dari total <strong>{{ total_logbook_verified }}</strong> kejadian terverifikasi di Logbook. <a href="{% url 'logbook' %}?siklus={{ current_cycle.kode_siklus }}" class="text-blue-600 font-bold hover:underline">Kelola di Logbook &rarr;</a>
+        </p>
       </div>
     </div>
 
@@ -271,40 +277,43 @@
           </button>
         </div>
 
-        <!-- Lock / Unlock Action Section -->
+        <!-- Penyelesaian & Pengarsipan Shift Piket 24 Jam -->
         <div class="mt-5 pt-4 border-t border-slate-100">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Otorisasi Kasubdit / Supervisor:</div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-2 flex items-center justify-between">
+            <span>Otorisasi &amp; Pengarsipan Shift:</span>
+            <span class="text-[10px] font-mono text-slate-400">Pusdalops BNPB</span>
+          </div>
           
           {% if current_cycle.is_locked %}
-            <div class="bg-rose-50 border border-rose-200 rounded-lg p-3.5 mb-3">
+            <div class="bg-slate-100 border border-slate-300 rounded-lg p-3.5 mb-3">
               <div class="flex items-start gap-2.5">
-                <span class="material-symbols-outlined text-[20px] text-rose-700 mt-0.5">lock</span>
+                <span class="material-symbols-outlined text-[20px] text-emerald-700 mt-0.5">verified_user</span>
                 <div>
-                  <div class="text-xs font-bold text-rose-900">Siklus Sedang Terkunci Resmi</div>
-                  <div class="text-[11px] text-rose-700 mt-0.5 leading-snug">
-                    Diverifikasi oleh <strong>{{ current_cycle.locked_by|default:"Supervisor" }}</strong> pada {{ current_cycle.locked_at|date:"d M Y H:i" }} WIB.
+                  <div class="text-xs font-bold text-slate-900">Buku Piket Telah Resmi Diarsipkan</div>
+                  <div class="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                    Ditutup oleh <strong>{{ current_cycle.locked_by|default:"Supervisor" }}</strong> pada {{ current_cycle.locked_at|date:"d M Y, H:i" }} WIB. Dokumen berada dalam status permanen (Read-Only).
                   </div>
                 </div>
               </div>
             </div>
             <button onclick="openUnlockModal()" 
-                    class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">lock_open</span>
-              <span>Buka Kunci Darurat (Emergency Unlock)</span>
+                    class="w-full bg-slate-700 hover:bg-slate-800 text-white font-semibold text-xs px-4 py-2 rounded-lg shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[16px]">lock_open</span>
+              <span>Buka Kembali Arsip (Koreksi Data)</span>
             </button>
           {% else %}
-            <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
               <div class="flex items-start gap-2">
-                <span class="material-symbols-outlined text-[18px] text-amber-700 mt-0.5">info</span>
-                <div class="text-[11px] text-amber-800 leading-snug">
-                  Kunci siklus sebelum naskah laporan dikirimkan ke Kepala BNPB untuk mencegah perubahan data.
+                <span class="material-symbols-outlined text-[18px] text-blue-700 mt-0.5">assignment_turned_in</span>
+                <div class="text-[11px] text-blue-900 leading-snug">
+                  Gunakan tombol di bawah ini saat pergantian regu piket (07.00 WIB) untuk mengunci arsip hari ini dan menyiapkan lembar kerja baru.
                 </div>
               </div>
             </div>
             <button onclick="openLockModal()" 
-                    class="w-full bg-[#EA580C] hover:bg-orange-600 text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-colors">
-              <span class="material-symbols-outlined text-[18px]">lock</span>
-              <span>Kunci Siklus (Lock Snapshot)</span>
+                    class="w-full bg-[#0B192C] hover:bg-black text-white font-bold text-xs px-4 py-2.5 rounded-lg shadow-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-amber-400">task_alt</span>
+              <span>Tutup Buku &amp; Arsipkan Siklus Piket</span>
             </button>
           {% endif %}
         </div>
@@ -442,32 +451,20 @@
         <!-- 1. KOP SURAT RESMI KEDINASAN BNPB -->
         <header id="kopDoc" class="relative z-10">
           <div class="flex items-center gap-5 pb-2">
-            <!-- Official BNPB Vector Emblem -->
-            <div class="w-20 h-20 shrink-0 flex items-center justify-center">
-              <svg viewBox="0 0 100 100" class="w-20 h-20 drop-shadow-xs">
-                <!-- Outer Gold Shield / Border -->
-                <polygon points="50,4 94,22 94,62 50,96 6,62 6,22" fill="#0B192C" stroke="#EA580C" stroke-width="4"/>
-                <!-- Inner Orange Triangle (Rescue Emblem) -->
-                <polygon points="50,20 82,72 18,72" fill="#EA580C"/>
-                <polygon points="50,28 75,68 25,68" fill="#FFFFFF"/>
-                <polygon points="50,38 68,65 32,65" fill="#0B192C"/>
-                <text x="50" y="58" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="12" fill="#FFFFFF" text-anchor="middle">BNPB</text>
-              </svg>
+            <!-- Official BNPB Logo Emblem -->
+            <div class="w-20 h-24 shrink-0 flex items-center justify-center">
+              <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-20 h-24 object-contain">
             </div>
 
-            <!-- Header Titles -->
+            <!-- Header Titles (Sesuai Dokumen Resmi Pusdalops BNPB) -->
             <div class="flex-1 text-center pr-4">
-              <h1 class="font-extrabold text-[#0B192C] tracking-wide text-base leading-tight uppercase font-display" style="font-size: 13.5pt;">
+              <h1 class="font-extrabold text-[#002060] tracking-wide text-base leading-tight uppercase font-display" style="font-size: 13pt;">
                 BADAN NASIONAL PENANGGULANGAN BENCANA
               </h1>
-              <h2 class="font-bold text-[#EA580C] tracking-wider text-sm mt-0.5 uppercase font-display" style="font-size: 11.5pt;">
-                PUSAT PENGENDALIAN OPERASI PENANGGULANGAN BENCANA (PUSDALOPS PB)
-              </h2>
-              <p class="text-[8.5pt] text-slate-600 mt-1 leading-snug">
-                Gedung Graha BNPB, Jl. Pramuka Kav. 38, Jakarta Timur 13120 &bull; Telp. (021) 29827793 &bull; Call Center: 117
-              </p>
-              <p class="text-[8pt] text-slate-500 font-mono">
-                Situs Web: www.bnpb.go.id &bull; Pos-el: pusdalops@bnpb.go.id
+              <p class="text-[8.5pt] text-slate-700 mt-1 leading-snug">
+                Gedung GRAHA BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120<br>
+                Pusdalops BNPB: 117, Whatsapp: 0812-123-7575<br>
+                E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id
               </p>
             </div>
           </div>
@@ -479,10 +476,10 @@
         <!-- 2. DOCUMENT TITLE & METADATA BLOCK -->
         <section class="text-center mb-6 relative z-10">
           <div class="font-mono text-[9pt] font-semibold text-slate-600 mb-1">
-            NOMOR: SITREP-{{ current_cycle.kode_siklus }}/OPS/{{ now_wib|date:"m/Y" }}
+            NOMOR: LAP-{{ current_cycle.kode_siklus }}/OPS/{{ now_wib|date:"m/Y" }}
           </div>
           <h2 class="font-extrabold text-[12.5pt] text-[#0B192C] uppercase tracking-wide underline underline-offset-4 font-display">
-            LAPORAN HARIAN SITUASI BENCANA (SITREP BAGIAN A)
+            LAPORAN HARIAN SITUASI BENCANA 24 JAM
           </h2>
           <div class="mt-2 inline-flex items-center gap-2 bg-slate-100 px-3.5 py-1 rounded border border-slate-300 font-mono text-[8.5pt] font-bold text-slate-800">
             <span class="material-symbols-outlined text-[14px] text-amber-700">schedule</span>

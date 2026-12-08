@@ -1,9 +1,11 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
   <title>{% block title %}PUSDALOPS BNPB - Dasbor Pemantauan Kebencanaan 24 Jam{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{% static 'images/logo_bnpb.png' %}"/>
   
   <!-- Google Fonts: Plus Jakarta Sans, IBM Plex Sans, Space Grotesk, JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -18,11 +20,18 @@
   
   <style>
     @layer base {
-      html, body {
+      html {
+        font-size: 13.5px;
+        scroll-behavior: smooth;
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
         margin: 0;
         padding: 0;
         background-color: #F8FAFC;
         font-family: 'Plus Jakarta Sans', 'IBM Plex Sans', sans-serif;
+        zoom: 0.90; /* Mode Command Center 90% Zoom Out Nyaman */
+        transition: zoom 0.15s ease-in-out;
       }
     }
     .font-mono {
@@ -53,45 +62,61 @@
 
   <!-- 1. TOP NAVIGATION BAR (Deep Navy Slate #0B192C, Height 64px, px-6, text-white) -->
   <header class="bg-[#0B192C] text-white h-16 px-6 flex items-center justify-between border-b border-slate-800 shrink-0 sticky top-0 z-40 select-none shadow-md">
-    <!-- Left: Official BNPB Rescue Triangle Emblem Badge -->
+    <!-- Left: Official BNPB Rescue Emblem (No white background, pure logo) -->
     <a href="{% url 'index' %}" class="flex items-center gap-3 shrink-0 group">
-      <div class="w-9 h-9 rounded bg-[#EA580C] flex items-center justify-center text-white shadow-sm ring-1 ring-white/20 group-hover:bg-[#C2410C] transition-colors">
-        <span class="material-symbols-outlined text-[24px]">change_history</span>
-      </div>
+      <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-10 h-10 object-contain shrink-0 group-hover:scale-105 transition-transform">
       <div class="flex flex-col">
         <span class="font-bold text-base text-white tracking-tight leading-tight font-display">PUSDALOPS BNPB</span>
         <span class="text-xs text-slate-400 font-mono leading-tight">Sistem Pemantauan Kebencanaan 24 Jam</span>
       </div>
     </a>
 
-    <!-- Center Navigation (EXACTLY 4 MENUS ONLY) -->
+    <!-- Center Navigation (EXACTLY 4 MENUS) -->
     <nav class="hidden md:flex items-center space-x-1 h-full">
       <a class="{% if active_menu == 'dashboard' or not active_menu %}text-white font-semibold border-b-2 border-[#EA580C]{% else %}text-slate-300 hover:text-white font-medium{% endif %} h-full flex items-center px-3.5 text-sm transition-colors" href="{% url 'index' %}">
         Dasbor Pemantauan
       </a>
-      <a class="text-slate-300 hover:text-white px-3.5 h-full flex items-center font-medium text-sm transition-colors" href="#" onclick="showToast('Modul Riwayat Bencana: Arsip siklus lampau siap diakses.')">
-        Riwayat Bencana
+      <a class="{% if active_menu == 'logbook' %}text-white font-semibold border-b-2 border-[#EA580C]{% else %}text-slate-300 hover:text-white font-medium{% endif %} h-full flex items-center px-3.5 text-sm transition-colors" href="{% url 'logbook' %}">
+        Logbook Bencana
       </a>
       <a class="{% if active_menu == 'export_center' %}text-white font-semibold border-b-2 border-[#EA580C]{% else %}text-slate-300 hover:text-white font-medium{% endif %} px-3.5 h-full flex items-center text-sm transition-colors" href="{% url 'export_center' %}">
-        Pusat Ekspor
+        Laporan Harian Bencana
       </a>
-      <a class="text-slate-300 hover:text-white px-3.5 h-full flex items-center font-medium text-sm transition-colors" href="/admin/" target="_blank">
+      <a class="{% if active_menu == 'settings' %}text-white font-semibold border-b-2 border-[#EA580C]{% else %}text-slate-300 hover:text-white font-medium{% endif %} px-3.5 h-full flex items-center text-sm transition-colors" href="{% url 'settings' %}">
         Pengaturan &amp; Master Data
       </a>
     </nav>
 
     <!-- Right Controls -->
     <div class="flex items-center gap-3 shrink-0">
-      <!-- Operator Badge -->
-      <div class="bg-slate-800 border border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-200 flex items-center gap-1.5 shadow-xs">
-        <span class="material-symbols-outlined text-[15px] text-slate-400">person</span>
-        <span>Operator: <strong class="text-white font-medium">Budi (Shift 1)</strong></span>
+      <!-- Operator / User Badge -->
+      {% if user.is_authenticated %}
+      <div class="border rounded-md px-2.5 py-1 text-xs flex items-center gap-1.5 shadow-xs {{ role_badge_class }}">
+        <span class="material-symbols-outlined text-[15px]">{{ role_icon }}</span>
+        <span>{{ user.first_name|default:user.username }} <strong class="font-bold">({{ role_label }})</strong></span>
+        <a href="{% url 'logout' %}" class="ml-1 text-slate-400 hover:text-rose-400 font-mono text-[10px]" title="Keluar / Ganti Akun">
+          [Keluar]
+        </a>
       </div>
+      {% else %}
+      <a href="{% url 'login' %}" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-md px-2.5 py-1 text-xs text-slate-200 flex items-center gap-1.5 transition-colors shadow-xs">
+        <span class="material-symbols-outlined text-[15px] text-amber-400">login</span>
+        <span>Masuk Petugas</span>
+      </a>
+      {% endif %}
 
       <!-- Live WIB Clock Badge -->
       <div class="bg-slate-800/90 border border-slate-700 rounded-md px-2.5 py-1.5 text-xs text-amber-400 font-mono font-bold flex items-center gap-1.5 shadow-xs">
         <span class="material-symbols-outlined text-[15px] text-amber-400">schedule</span>
         <span id="liveWibClock">--:--:-- WIB</span>
+      </div>
+
+      <!-- Zoom Out / Skala Tampilan Quick Switcher -->
+      <div class="hidden sm:flex items-center bg-slate-800/90 border border-slate-700 rounded-md p-0.5 text-[11px] font-mono text-slate-300 shadow-xs" title="Skala Zoom Tampilan Web">
+        <span class="material-symbols-outlined text-[13px] px-1 text-slate-400">zoom_in</span>
+        <button type="button" onclick="setAppZoom(0.80)" id="btnZoom80" class="px-1.5 py-0.5 rounded hover:text-white transition-colors text-slate-300 cursor-pointer">80%</button>
+        <button type="button" onclick="setAppZoom(0.90)" id="btnZoom90" class="px-1.5 py-0.5 rounded bg-[#EA580C] text-white font-bold transition-colors cursor-pointer">90%</button>
+        <button type="button" onclick="setAppZoom(1.00)" id="btnZoom100" class="px-1.5 py-0.5 rounded hover:text-white transition-colors text-slate-300 cursor-pointer">100%</button>
       </div>
 
       <!-- Primary Sync Button -->
@@ -269,6 +294,33 @@
       });
     }
     const copyWaReport = copyWhatsAppSummary;
+
+    // Global Zoom / Scaling Controller
+    function setAppZoom(scale) {
+      document.body.style.zoom = scale;
+      try {
+        localStorage.setItem('bnpb_app_zoom', scale);
+      } catch(e) {}
+      ['80', '90', '100'].forEach(z => {
+        const btn = document.getElementById(`btnZoom${z}`);
+        if (btn) {
+          const isMatch = (scale == 0.80 && z === '80') || (scale == 0.90 && z === '90') || (scale == 1.00 && z === '100');
+          if (isMatch) {
+            btn.className = "px-1.5 py-0.5 rounded bg-[#EA580C] text-white font-bold transition-colors cursor-pointer";
+          } else {
+            btn.className = "px-1.5 py-0.5 rounded hover:text-white transition-colors text-slate-300 cursor-pointer";
+          }
+        }
+      });
+    }
+
+    // Auto-restore zoom level on load
+    (function() {
+      try {
+        const savedZoom = localStorage.getItem('bnpb_app_zoom') || '0.90';
+        setAppZoom(parseFloat(savedZoom));
+      } catch(e) {}
+    })();
   </script>
   {% block extra_scripts %}{% endblock %}
 </body>

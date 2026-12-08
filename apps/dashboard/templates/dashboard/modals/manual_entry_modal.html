@@ -1,10 +1,10 @@
 <div id="modalTambahManual" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto bg-slate-900/60 backdrop-blur-sm">
-  <div class="relative w-full max-w-[760px] my-auto bg-white rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-200">
+  <div class="relative w-full max-w-[880px] my-auto bg-white rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-200">
     <!-- Top Accent Bar (Rescue Orange #EA580C) -->
     <div class="h-1.5 w-full bg-[#EA580C]"></div>
 
     <!-- Modal Header -->
-    <div class="px-6 pt-5 pb-3 flex items-start justify-between border-b border-slate-100">
+    <header class="px-6 pt-5 pb-3 flex items-start justify-between border-b border-slate-100">
       <div class="flex flex-col gap-1 pr-4">
         <div class="flex items-center gap-2">
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-bold tracking-wider uppercase flex items-center gap-1">
@@ -12,44 +12,59 @@
             AD-HOC INCIDENT ENTRY
           </span>
           <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 uppercase font-semibold">
-            FORM: DI-01/BNPB
+            FORM: DI-01/BNPB (DETAIL)
           </span>
         </div>
         <h2 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight font-display">
           Tambah Laporan Kejadian Manual (Ad-Hoc Entry)
         </h2>
         <p class="text-xs text-slate-500">
-          Input cepat laporan kejadian mendesak via telepon satgas darurat atau radio HF daerah ke basis data nasional.
+          Input laporan kejadian mendesak via telepon satgas darurat, radio komunikasi, atau laporan tertulis langsung BPBD dengan hirarki wilayah berjenjang dan rincian dampak standar BNPB.
         </p>
       </div>
-      <button onclick="closeManualModal()" class="shrink-0 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" type="button">
+      <button onclick="closeManualModal()" class="shrink-0 p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer" type="button" title="Tutup (Esc)">
         <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
-    </div>
+    </header>
 
     <!-- Modal Form Body -->
     <form method="POST" action="{% url 'create_manual_event' %}" id="manualIncidentForm" class="flex-1 overflow-y-auto px-6 py-4 space-y-4 text-xs">
       {% csrf_token %}
 
-      <!-- SECTION 1: INFORMASI AWAL & KLASIFIKASI -->
-      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
+      <!-- SECTION 1: INFORMASI AWAL & KLASIFIKASI BENCANA RESMI (UU NO. 24/2007) -->
+      <fieldset class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
         <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-          <div class="flex items-center gap-1.5">
+          <legend class="flex items-center gap-1.5 font-bold text-slate-900 uppercase tracking-tight text-xs font-display">
             <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">1</span>
-            <h3 class="font-bold text-slate-900 uppercase tracking-tight text-xs font-display">Informasi Awal &amp; Klasifikasi</h3>
-          </div>
+            <span>Informasi Awal &amp; Klasifikasi Bencana (UU No. 24/2007)</span>
+          </legend>
           <span class="text-[10px] font-mono text-orange-600 font-semibold uppercase">Mandatori *</span>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Jenis Kejadian Bencana *</label>
-            <select name="jenis_bencana" required class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
-              <option value="Banjir">Banjir / Banjir Bandang</option>
-              <option value="Tanah Longsor">Tanah Longsor (Geologi)</option>
-              <option value="Gempa Bumi / Tsunami">Gempa Bumi Tektonik</option>
-              <option value="Karhutla">Kebakaran Hutan &amp; Lahan</option>
-              <option value="Cuaca Ekstrem">Cuaca Ekstrem / Angin Puting Beliung</option>
-              <option value="Erupsi Gunung Api">Erupsi Gunung Api</option>
+            <select name="jenis_bencana" id="mSelectJenisBencana" required onchange="onManualJenisBencanaChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:ring-1 focus:ring-orange-500">
+              <optgroup label="1. BENCANA ALAM">
+                <option value="Banjir dan Banjir Bandang" selected>Banjir dan Banjir Bandang</option>
+                <option value="Gempa Bumi">Gempa Bumi</option>
+                <option value="Tanah Longsor">Tanah Longsor</option>
+                <option value="Angin Puting Beliung">Angin Puting Beliung</option>
+                <option value="Letusan Gunung Api">Letusan Gunung Api</option>
+                <option value="Kebakaran Hutan dan Lahan">Kebakaran Hutan dan Lahan</option>
+                <option value="Kekeringan">Kekeringan</option>
+                <option value="Tsunami">Tsunami</option>
+                <option value="Gelombang Pasang dan Abrasi">Gelombang Pasang dan Abrasi</option>
+              </optgroup>
+              <optgroup label="2. BENCANA NONALAM">
+                <option value="Gagal Teknologi">Gagal Teknologi</option>
+                <option value="Gagal Modernisasi">Gagal Modernisasi</option>
+                <option value="Epidemi dan Wabah Penyakit">Epidemi dan Wabah Penyakit</option>
+              </optgroup>
+              <optgroup label="3. BENCANA SOSIAL">
+                <option value="Konflik Sosial Antarkelompok">Konflik Sosial Antarkelompok</option>
+                <option value="Teror dan Kerusuhan Sosial">Teror dan Kerusuhan Sosial</option>
+              </optgroup>
             </select>
           </div>
           <div>
@@ -57,42 +72,127 @@
             <input type="text" readonly value="{{ current_cycle.kode_siklus }} [Berjalan]" class="w-full bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-600 font-mono"/>
           </div>
         </div>
+
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Sumber Informasi / Saluran Masuk</label>
-          <input name="saluran_masuk" type="text" value="Panggilan Telepon Pusdalops BPBD (Radio HF Kanal 2)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500"/>
+          <input name="saluran_masuk" type="text" value="Panggilan Telepon Pusdalops BPBD (Radio HF Satgas)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Panggilan radio satgas, laporan BPBD provinsi, WhatsApp call center..."/>
         </div>
-      </div>
 
-      <!-- SECTION 2: WILAYAH ADMINISTRATIF KEMENDAGRI -->
-      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
-        <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-          <div class="flex items-center gap-1.5">
-            <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">2</span>
-            <h3 class="font-bold text-slate-900 uppercase tracking-tight text-xs font-display">Wilayah Administratif Kemendagri</h3>
+        <!-- DYNAMIC SMART FIELDS MANUAL: GEMPA BUMI -->
+        <div id="mDynamicGempaBox" class="hidden p-3 bg-purple-50/80 border border-purple-200 rounded-lg space-y-2">
+          <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs font-mono">
+            <span class="material-symbols-outlined text-[16px]">waves</span>
+            <span>PARAMETER TEKTONIK GEMPA BUMI (BMKG)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-purple-800 font-semibold mb-0.5">Magnitudo (M)</label>
+              <input type="text" name="magnitudo" id="mMagnitudo" placeholder="Contoh: 5.4 SR" class="w-full bg-white border border-purple-200 rounded px-2 py-1 text-xs font-mono text-purple-900 focus:ring-1 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="block text-purple-800 font-semibold mb-0.5">Kedalaman (Km)</label>
+              <input type="text" name="kedalaman_km" id="mKedalamanKm" placeholder="Contoh: 10 km (Dangkal)" class="w-full bg-white border border-purple-200 rounded px-2 py-1 text-xs font-mono text-purple-900 focus:ring-1 focus:ring-purple-500">
+            </div>
+            <div>
+              <label class="block text-purple-800 font-semibold mb-0.5">Skala MMI Dirasakan</label>
+              <input type="text" name="skala_mmi" id="mSkalaMmi" placeholder="Contoh: III - IV MMI" class="w-full bg-white border border-purple-200 rounded px-2 py-1 text-xs font-mono text-purple-900 focus:ring-1 focus:ring-purple-500">
+            </div>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+        <!-- DYNAMIC SMART FIELDS MANUAL: ERUPSI GUNUNG API -->
+        <div id="mDynamicErupsiBox" class="hidden p-3 bg-rose-50/80 border border-rose-200 rounded-lg space-y-2">
+          <div class="flex items-center gap-1.5 text-rose-900 font-bold text-xs font-mono">
+            <span class="material-symbols-outlined text-[16px]">volcano</span>
+            <span>PARAMETER VULKANOLOGI ERUPSI (PVMBG)</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-rose-800 font-semibold mb-0.5">Nama Gunung Api</label>
+              <input type="text" name="nama_gunung" id="mNamaGunung" placeholder="Contoh: Gunung Marapi" class="w-full bg-white border border-rose-200 rounded px-2 py-1 text-xs text-rose-900 focus:ring-1 focus:ring-rose-500">
+            </div>
+            <div>
+              <label class="block text-rose-800 font-semibold mb-0.5">Status Aktivitas Vulkanik</label>
+              <select name="status_gunung" id="mStatusGunung" class="w-full bg-white border border-rose-200 rounded px-2 py-1 text-xs text-rose-900 focus:ring-1 focus:ring-rose-500">
+                <option value="Level I (Normal)">Level I (Normal)</option>
+                <option value="Level II (Waspada)">Level II (Waspada)</option>
+                <option value="Level III (Siaga)">Level III (Siaga)</option>
+                <option value="Level IV (Awas)" selected>Level IV (Awas)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-rose-800 font-semibold mb-0.5">Radius Bahaya (Km)</label>
+              <input type="text" name="radius_bahaya_km" placeholder="Contoh: 4.5 km dari kawah" class="w-full bg-white border border-rose-200 rounded px-2 py-1 text-xs text-rose-900 focus:ring-1 focus:ring-rose-500">
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- SECTION 2: WILAYAH ADMINISTRATIF KEMENDAGRI (HIRARKI 4 TINGKAT BERJENJANG / CASCADING) -->
+      <fieldset class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
+          <legend class="flex items-center gap-1.5 font-bold text-slate-900 uppercase tracking-tight text-xs font-display">
+            <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">2</span>
+            <span>Wilayah Administratif Kemendagri (Hirarki 4 Tingkat)</span>
+          </legend>
+          <span class="font-mono text-[11px] bg-white border border-slate-200 px-2 py-0.5 rounded text-slate-700 font-semibold" id="mKodeKemendagri">
+            Kode: -
+          </span>
+        </div>
+
+        <!-- Breadcrumb Hirarki Wilayah Manual -->
+        <div id="mHierarchyDisplay" class="p-2 bg-blue-50/70 border border-blue-200 rounded-md text-[11px] font-medium text-blue-900 flex items-center justify-between">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="material-symbols-outlined text-[16px] text-blue-600 shrink-0">location_on</span>
+            <span id="mHierarchyText" class="truncate font-semibold">Wilayah Nasional (Pilih Provinsi &amp; Kab/Kota)</span>
+          </div>
+        </div>
+
+        <!-- Grid 4 Kolom Input Berjenjang -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5">
+          <!-- 1. Provinsi -->
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Pilih Wilayah Terdaftar</label>
-            <select name="id_wilayah" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
-              <option value="">-- Pilih Wilayah Kemendagri --</option>
-              {% for kec in kecamatans %}
-              <option value="{{ kec.id_wilayah }}">{{ kec.id_wilayah }} - {{ kec.hierarchy_display }}</option>
-              {% endfor %}
+            <label class="block text-slate-600 font-semibold mb-1">1. Provinsi *</label>
+            <select name="id_provinsi" id="mSelectProvinsi" onchange="onManualProvinsiChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+              <option value="">-- Pilih Provinsi (38) --</option>
             </select>
           </div>
-          <div class="md:col-span-2">
-            <label class="block font-semibold text-slate-700 mb-1">Lokasi Spesifik / Landmark Lapangan</label>
-            <input name="landmark" type="text" placeholder="Nama jorong / dusun / kilometer jalan lintas..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500"/>
+
+          <!-- 2. Kabupaten / Kota -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">2. Kabupaten / Kota *</label>
+            <select name="id_kab_kota" id="mSelectKabKota" onchange="onManualKabKotaChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+              <option value="">-- Pilih Kab/Kota (514) --</option>
+            </select>
+          </div>
+
+          <!-- 3. Kecamatan (Input Manual) -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">3. Kecamatan</label>
+            <input type="text" name="kecamatan_kustom" id="mInputKecamatan" oninput="updateManualHierarchySummary()" placeholder="Nama kecamatan..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+          </div>
+
+          <!-- 4. Kelurahan / Desa -->
+          <div>
+            <label class="block text-slate-600 font-semibold mb-1">4. Desa / Kelurahan</label>
+            <input type="text" name="desa_kustom" id="mInputDesa" oninput="updateManualHierarchySummary()" placeholder="Nama desa/kampung..." class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
           </div>
         </div>
-      </div>
+
+        <!-- 5. Detail Alamat / Titik Koordinat -->
+        <div>
+          <label class="block text-slate-600 font-semibold mb-1">Detail Alamat / Titik Lapangan / Landmark</label>
+          <input type="text" name="alamat_detail" id="mInputAlamat" placeholder="Contoh: Dusun Sukamaju RT 03/RW 04, dekat jembatan gantung (Lat: -6.9821, Long: 107.6231)..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500">
+        </div>
+      </fieldset>
 
       <!-- SECTION 3: WAKTU & KRONOLOGI KEJADIAN -->
-      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
+      <fieldset class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
         <div class="flex items-center gap-1.5 pb-1 border-b border-slate-200/60">
-          <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">3</span>
-          <h3 class="font-bold text-slate-900 uppercase tracking-tight text-xs font-display">Waktu &amp; Kronologi Kejadian</h3>
+          <legend class="flex items-center gap-1.5 font-bold text-slate-900 uppercase tracking-tight text-xs font-display">
+            <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">3</span>
+            <span>Waktu &amp; Kronologi Kejadian</span>
+          </legend>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -106,53 +206,154 @@
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Kronologi Ringkas Kejadian</label>
-          <textarea name="kronologi" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Uraikan kronologi singkat kejadian..."></textarea>
+          <textarea name="kronologi" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Uraikan kronologi singkat kejadian (penyebab cuaca, waktu awal luapan, dll)..."></textarea>
         </div>
-      </div>
+      </fieldset>
 
-      <!-- SECTION 4: DAMPAK FAKTUAL LAPANGAN -->
-      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
+      <!-- SECTION 4: DAMPAK FAKTUAL LAPANGAN DETAIL -->
+      <fieldset class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3.5">
         <div class="flex items-center justify-between pb-1 border-b border-slate-200/60">
-          <div class="flex items-center gap-1.5">
+          <legend class="flex items-center gap-1.5 font-bold text-slate-900 uppercase tracking-tight text-xs font-display">
             <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">4</span>
-            <h3 class="font-bold text-slate-900 uppercase tracking-tight text-xs font-display">Dampak Faktual Lapangan</h3>
-          </div>
-          <span class="text-[10px] text-slate-500 font-mono">Satuan: Jiwa Terkonfirmasi</span>
+            <span>Fakta Dampak Lapangan Detail</span>
+          </legend>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          <div class="bg-white p-2 rounded-lg border border-slate-200">
-            <span class="block text-[10px] text-slate-500 uppercase font-semibold">Meninggal</span>
-            <input name="meninggal" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-2 py-1 mt-1 border-0 focus:ring-1 focus:ring-orange-500"/>
-          </div>
-          <div class="bg-white p-2 rounded-lg border border-slate-200">
-            <span class="block text-[10px] text-slate-500 uppercase font-semibold">Luka-Luka</span>
-            <input name="luka" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-2 py-1 mt-1 border-0 focus:ring-1 focus:ring-orange-500"/>
-          </div>
-          <div class="bg-white p-2 rounded-lg border border-slate-200">
-            <span class="block text-[10px] text-slate-500 uppercase font-semibold">Hilang</span>
-            <input name="hilang" type="number" min="0" value="0" class="w-full font-bold text-sm bg-slate-50 rounded px-2 py-1 mt-1 border-0 focus:ring-1 focus:ring-orange-500"/>
-          </div>
-          <div class="bg-orange-50 p-2 rounded-lg border border-orange-200">
-            <span class="block text-[10px] text-orange-800 uppercase font-bold">Mengungsi</span>
-            <input name="mengungsi" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-2 py-1 mt-1 border-0 focus:ring-1 focus:ring-orange-500 text-orange-900"/>
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Kerusakan Fisik &amp; Sarana Prasarana</label>
-          <textarea name="sarpras" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Rumah rusak, jembatan putus, fasilitas umum terendam..."></textarea>
-        </div>
-      </div>
 
-      <!-- SECTION 5: PENANGANAN TRC & STATUS AWAL -->
-      <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
-        <div class="flex items-center gap-1.5 pb-1 border-b border-slate-200/60">
-          <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">5</span>
-          <h3 class="font-bold text-slate-900 uppercase tracking-tight text-xs font-display">Penanganan TRC &amp; Status Awal</h3>
+        <!-- 4.1 Korban Jiwa -->
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+          <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1">
+            <span class="material-symbols-outlined text-[14px] text-rose-600">emergency</span>
+            <span>4.1 Korban Manusia</span>
+          </span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="bg-rose-50/60 p-2 rounded border border-rose-200">
+              <span class="block text-[10px] text-rose-800 font-bold uppercase">Meninggal</span>
+              <input name="meninggal" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-2 py-1 mt-1 border border-rose-200 text-rose-900 focus:ring-1 focus:ring-rose-500"/>
+            </div>
+            <div class="bg-amber-50/60 p-2 rounded border border-amber-200">
+              <span class="block text-[10px] text-amber-800 font-bold uppercase">Luka Berat</span>
+              <input name="luka_berat" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-2 py-1 mt-1 border border-amber-200 text-amber-900 focus:ring-1 focus:ring-amber-500"/>
+            </div>
+            <div class="bg-slate-50 p-2 rounded border border-slate-200">
+              <span class="block text-[10px] text-slate-600 font-semibold uppercase">Luka Ringan</span>
+              <input name="luka_ringan" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-2 py-1 mt-1 border border-slate-300 focus:ring-1 focus:ring-orange-500"/>
+            </div>
+            <div class="bg-purple-50/60 p-2 rounded border border-purple-200">
+              <span class="block text-[10px] text-purple-800 font-bold uppercase">Hilang</span>
+              <input name="hilang" type="number" min="0" value="0" class="w-full font-bold text-sm bg-white rounded px-2 py-1 mt-1 border border-purple-200 text-purple-900 focus:ring-1 focus:ring-purple-500"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block text-[10px] text-blue-800 font-bold">Mengungsi (Jiwa)</label>
+              <input name="mengungsi" type="number" min="0" value="0" class="w-full bg-blue-50/40 border border-blue-200 rounded px-2 py-1 text-xs font-bold text-blue-900"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Pengungsi (KK)</label>
+              <input name="pengungsi_kk" type="number" min="0" value="0" class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Lokasi / Titik Pengungsian</label>
+              <input name="lokasi_pengungsi" type="text" placeholder="Gedung serbaguna, tenda pengungsi..." class="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+          </div>
         </div>
+
+        <!-- 4.2 Kerusakan Pemukiman -->
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+          <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1">
+            <span class="material-symbols-outlined text-[14px] text-amber-600">home</span>
+            <span>4.2 Kerusakan Pemukiman (Rumah Warga)</span>
+          </span>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div>
+              <label class="block text-[10px] text-rose-800 font-bold">Rusak Berat (RB)</label>
+              <input name="rumah_rb" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs font-bold text-rose-900"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-amber-800 font-semibold">Rusak Sedang (RS)</label>
+              <input name="rumah_rs" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Rusak Ringan (RR)</label>
+              <input name="rumah_rr" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-blue-800 font-bold">Rumah Terendam</label>
+              <input name="rumah_terendam" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs font-bold text-blue-900"/>
+            </div>
+            <div id="mBoxTma">
+              <label class="block text-[10px] text-slate-600 font-semibold">Tinggi Air (cm)</label>
+              <input name="tma_cm" id="mTmaCm" type="number" min="0" value="0" placeholder="cm" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.3 Fasilitas Publik & Sarpras -->
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+          <span class="font-mono text-[10px] text-slate-700 uppercase font-bold tracking-wider flex items-center gap-1 border-b border-slate-100 pb-1">
+            <span class="material-symbols-outlined text-[14px] text-purple-600">domain</span>
+            <span>4.3 Fasum &amp; Infrastruktur</span>
+          </span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Sekolah (Unit)</label>
+              <input name="fasum_sekolah" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Tempat Ibadah (Unit)</label>
+              <input name="fasum_ibadah" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Faskes / RS (Unit)</label>
+              <input name="fasum_kesehatan" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Kantor (Unit)</label>
+              <input name="fasum_kantor" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Jembatan Putus (Unit)</label>
+              <input name="jembatan_rusak" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Jalan Rusak (m)</label>
+              <input name="jalan_rusak_m" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-600 font-semibold">Luas Terdampak (Ha)</label>
+              <input name="luas_ha" type="number" min="0" value="0" class="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1 text-xs"/>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Kebutuhan Mendesak Logistik Lapangan</label>
+          <input name="sarpras" type="text" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Perahu karet, makanan siap saji, selimut, terpal posko..."/>
+        </div>
+      </fieldset>
+
+      <!-- SECTION 5: PENANGANAN TRC, CATATAN KHUSUS & STATUS AWAL -->
+      <fieldset class="p-3.5 rounded-lg bg-slate-50 border border-slate-200/80 space-y-3">
+        <div class="flex items-center gap-1.5 pb-1 border-b border-slate-200/60">
+          <legend class="flex items-center gap-1.5 font-bold text-slate-900 uppercase tracking-tight text-xs font-display">
+            <span class="w-5 h-5 rounded-full bg-[#0B192C] text-white font-mono text-[11px] font-bold flex items-center justify-center">5</span>
+            <span>Penanganan TRC, Catatan Khusus &amp; Status Awal</span>
+          </legend>
+        </div>
+
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Upaya Penanganan TRC Daerah Saat Ini</label>
-          <textarea name="upaya" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2.5 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="TRC BPBD setempat bersama TNI/Polri di lokasi..."></textarea>
+          <textarea name="upaya" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="TRC BPBD setempat bersama TNI/Polri/Basarnas melakukan evakuasi..."></textarea>
         </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Catatan Khusus Petugas / Verifikator Lapangan</label>
+          <textarea name="catatan_verifikator" id="mCatatanVerifikator" rows="2" class="w-full bg-white border border-slate-300 rounded-lg p-2 text-xs text-slate-800 focus:ring-1 focus:ring-orange-500" placeholder="Catatan internal piket: nomor kontak satgas, kendala akses jalan, atau verifikasi sekunder..."></textarea>
+        </div>
+
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Klasifikasi Validasi Awal</label>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -172,13 +373,22 @@
             </label>
           </div>
         </div>
-      </div>
+
+        <!-- Seleksi Laporan Harian (Tanpa Kata Sitrep) -->
+        <div class="bg-emerald-50/70 p-3 rounded-lg border border-emerald-200 flex items-start gap-2.5">
+          <input type="checkbox" name="masuk_laporan_harian" id="mMasukLaporanHarian" checked class="mt-0.5 h-4 w-4 rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600 cursor-pointer"/>
+          <label for="mMasukLaporanHarian" class="cursor-pointer">
+            <span class="font-bold text-emerald-900 block text-xs">Tampilkan dalam Laporan Harian Bencana 24 Jam</span>
+            <span class="text-[10px] text-emerald-700 block">Langsung sertakan kejadian ini pada dokumen eksekutif Kepala BNPB dan rekap dinas.</span>
+          </label>
+        </div>
+      </fieldset>
 
       <!-- Modal Footer Action -->
-      <div class="pt-3 flex items-center justify-between border-t border-slate-200">
+      <footer class="pt-3 flex items-center justify-between border-t border-slate-200">
         <div class="flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
           <span class="w-2 h-2 rounded-full bg-[#EA580C]"></span>
-          <span>Pencatat: <strong>Shift 1 (Budi)</strong></span>
+          <span>Pencatat: <strong>{{ user.first_name|default:user.username|default:"Operator Meja Piket" }}</strong></span>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="closeManualModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition-colors cursor-pointer">
@@ -189,7 +399,139 @@
             <span>Simpan Kejadian Baru</span>
           </button>
         </div>
-      </div>
+      </footer>
     </form>
   </div>
 </div>
+
+<script>
+  function openManualModal() {
+    const modal = document.getElementById('modalTambahManual');
+    if (modal) {
+      modal.classList.remove('hidden');
+      initManualWilayahPreload();
+    }
+  }
+
+  function closeManualModal() {
+    const modal = document.getElementById('modalTambahManual');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function initManualWilayahPreload() {
+    if (window.WILAYAH_CACHE) {
+      populateManualProvinsiSelect(window.WILAYAH_CACHE.provinces);
+      return;
+    }
+    fetch('/api/wilayah/cascading/')
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'success') {
+          window.WILAYAH_CACHE = data;
+          populateManualProvinsiSelect(data.provinces);
+        }
+      })
+      .catch(err => console.error("Error preloading wilayah for manual entry:", err));
+  }
+
+  function populateManualProvinsiSelect(provinces) {
+    const sel = document.getElementById('mSelectProvinsi');
+    if (!sel || sel.options.length > 1) return;
+    sel.innerHTML = '<option value="">-- Pilih Provinsi (38) --</option>';
+    (provinces || []).forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id_wilayah;
+      opt.textContent = `${p.id_wilayah} - ${p.nama_wilayah}`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function onManualProvinsiChange(provId) {
+    const selKab = document.getElementById('mSelectKabKota');
+    if (!selKab) return;
+
+    selKab.innerHTML = '<option value="">-- Pilih Kab/Kota (514) --</option>';
+
+    if (!provId || !window.WILAYAH_CACHE) {
+      updateManualHierarchySummary();
+      return;
+    }
+
+    const kabList = (window.WILAYAH_CACHE.kab_by_prov || {})[provId] || [];
+    kabList.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k.id;
+      opt.textContent = `${k.id} - ${k.name}`;
+      selKab.appendChild(opt);
+    });
+    updateManualHierarchySummary();
+  }
+
+  function onManualKabKotaChange(kabId) {
+    updateManualHierarchySummary();
+  }
+
+  function updateManualHierarchySummary() {
+    const selProv = document.getElementById('mSelectProvinsi');
+    const selKab = document.getElementById('mSelectKabKota');
+    const inputKec = document.getElementById('mInputKecamatan');
+    const inputDesa = document.getElementById('mInputDesa');
+    const kodeSpan = document.getElementById('mKodeKemendagri');
+    const hText = document.getElementById('mHierarchyText');
+
+    let activeId = '';
+    let parts = [];
+
+    if (selProv && selProv.value) {
+      activeId = selProv.value;
+      parts.push(selProv.options[selProv.selectedIndex].text.split(' - ')[1] || selProv.options[selProv.selectedIndex].text);
+    }
+    if (selKab && selKab.value) {
+      activeId = selKab.value;
+      parts.push(selKab.options[selKab.selectedIndex].text.split(' - ')[1] || selKab.options[selKab.selectedIndex].text);
+    }
+    if (inputKec && inputKec.value.trim()) {
+      parts.push('Kec. ' + inputKec.value.trim());
+    }
+    if (inputDesa && inputDesa.value.trim()) {
+      parts.push('Desa ' + inputDesa.value.trim());
+    }
+
+    if (kodeSpan) kodeSpan.innerText = `Kode: ${activeId || '-'}`;
+    if (hText) hText.innerText = parts.length > 0 ? parts.join(' > ') : 'Wilayah Nasional (Pilih Provinsi & Kab/Kota)';
+  }
+
+  function onManualJenisBencanaChange(val) {
+    const boxGempa = document.getElementById('mDynamicGempaBox');
+    const boxErupsi = document.getElementById('mDynamicErupsiBox');
+    const boxTma = document.getElementById('mBoxTma');
+
+    const vLower = (val || '').toLowerCase();
+
+    if (boxGempa) {
+      if (vLower.includes('gempa')) boxGempa.classList.remove('hidden');
+      else boxGempa.classList.add('hidden');
+    }
+
+    if (boxErupsi) {
+      if (vLower.includes('gunung') || vLower.includes('erupsi')) boxErupsi.classList.remove('hidden');
+      else boxErupsi.classList.add('hidden');
+    }
+
+    if (boxTma) {
+      if (vLower.includes('banjir')) {
+        boxTma.classList.add('ring-2', 'ring-blue-400', 'bg-blue-50');
+      } else {
+        boxTma.classList.remove('ring-2', 'ring-blue-400', 'bg-blue-50');
+      }
+    }
+  }
+
+  // Keyboard shortcut: Esc to close manual modal
+  document.addEventListener('keydown', function(e) {
+    const modal = document.getElementById('modalTambahManual');
+    if (modal && !modal.classList.contains('hidden') && e.key === 'Escape') {
+      closeManualModal();
+    }
+  });
+</script>

@@ -52,6 +52,12 @@
 
   <!-- Right: Top-Level Action Buttons -->
   <div class="flex items-center flex-wrap gap-2.5">
+    <!-- Buka Logbook 24 Jam -->
+    <a href="{% url 'logbook' %}" class="bg-[#0B192C] hover:bg-slate-800 text-white font-semibold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer">
+      <span class="material-symbols-outlined text-[16px] text-amber-400">history_edu</span>
+      <span>Logbook 24 Jam</span>
+    </a>
+
     <!-- Tambah Kejadian Manual -->
     <button onclick="openManualModal()" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-semibold text-xs px-3.5 py-2 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" type="button">
       <span class="material-symbols-outlined text-[16px] text-slate-600">add</span>
@@ -94,13 +100,29 @@
       {% endfor %}
     </select>
 
-    <!-- Dropdown 2: Jenis Bencana -->
+    <!-- Dropdown 2: Jenis Bencana (3 Kategori UU 24/2007) -->
     <select name="bencana" onchange="this.form.submit()" class="bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-orange-500 cursor-pointer shadow-xs">
-      <option value="">Semua Jenis Bencana</option>
-      <option value="Banjir" {% if bencana_filter == 'Banjir' %}selected{% endif %}>Banjir</option>
-      <option value="Karhutla" {% if bencana_filter == 'Karhutla' %}selected{% endif %}>Karhutla</option>
-      <option value="Tanah Longsor" {% if bencana_filter == 'Tanah Longsor' %}selected{% endif %}>Tanah Longsor</option>
-      <option value="Gempa Bumi / Tsunami" {% if bencana_filter == 'Gempa Bumi / Tsunami' %}selected{% endif %}>Gempa Bumi / Tsunami</option>
+      <option value="">Semua Jenis Bencana (UU 24/2007)</option>
+      <optgroup label="BENCANA ALAM">
+        <option value="Banjir" {% if bencana_filter == 'Banjir' %}selected{% endif %}>Banjir dan Banjir Bandang</option>
+        <option value="Gempa" {% if bencana_filter == 'Gempa' %}selected{% endif %}>Gempa Bumi</option>
+        <option value="Longsor" {% if bencana_filter == 'Longsor' %}selected{% endif %}>Tanah Longsor</option>
+        <option value="Puting Beliung" {% if bencana_filter == 'Puting Beliung' %}selected{% endif %}>Angin Puting Beliung</option>
+        <option value="Gunung" {% if bencana_filter == 'Gunung' %}selected{% endif %}>Letusan Gunung Api</option>
+        <option value="Karhutla" {% if bencana_filter == 'Karhutla' or bencana_filter == 'Kebakaran Hutan' %}selected{% endif %}>Kebakaran Hutan &amp; Lahan</option>
+        <option value="Kekeringan" {% if bencana_filter == 'Kekeringan' %}selected{% endif %}>Kekeringan</option>
+        <option value="Tsunami" {% if bencana_filter == 'Tsunami' %}selected{% endif %}>Tsunami</option>
+        <option value="Gelombang Pasang" {% if bencana_filter == 'Gelombang Pasang' %}selected{% endif %}>Gelombang Pasang &amp; Abrasi</option>
+      </optgroup>
+      <optgroup label="BENCANA NONALAM">
+        <option value="Teknologi" {% if bencana_filter == 'Teknologi' %}selected{% endif %}>Gagal Teknologi</option>
+        <option value="Modernisasi" {% if bencana_filter == 'Modernisasi' %}selected{% endif %}>Gagal Modernisasi</option>
+        <option value="Epidemi" {% if bencana_filter == 'Epidemi' %}selected{% endif %}>Epidemi &amp; Wabah Penyakit</option>
+      </optgroup>
+      <optgroup label="BENCANA SOSIAL">
+        <option value="Konflik" {% if bencana_filter == 'Konflik' %}selected{% endif %}>Konflik Sosial Antarkelompok</option>
+        <option value="Teror" {% if bencana_filter == 'Teror' %}selected{% endif %}>Teror &amp; Kerusuhan Sosial</option>
+      </optgroup>
     </select>
 
     <!-- Auto-refresh Badge -->
@@ -115,109 +137,125 @@
 <div class="px-6 pb-6 flex-1">
   <div class="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden shadow-xs">
     <div class="overflow-x-auto w-full">
-      <table class="w-full text-left border-collapse min-w-[1200px]">
-        <!-- Table Header -->
-        <thead>
+      <table class="w-full text-left border-collapse">
+        <!-- Table Header (Sticky) -->
+        <thead class="sticky top-0 z-20 bg-[#F1F5F9] shadow-2xs">
           <tr class="bg-[#F1F5F9] border-b border-slate-200 text-slate-600 font-mono text-[11px] uppercase tracking-wider">
-            <th class="py-3 px-4 w-36 font-semibold" scope="col">WAKTU (WIB)</th>
-            <th class="py-3 px-4 w-56 font-semibold" scope="col">WILAYAH KEMENDAGRI</th>
-            <th class="py-3 px-4 w-44 font-semibold" scope="col">JENIS BENCANA</th>
-            <th class="py-3 px-4 font-semibold" scope="col">RINGKASAN &amp; RUJUKAN MEDIA</th>
-            <th class="py-3 px-4 w-36 font-semibold" scope="col">STATUS</th>
-            <th class="py-3 px-4 w-48 font-semibold text-right" scope="col">AKSI</th>
+            <th class="py-2.5 px-3 w-28 font-semibold" scope="col">WAKTU (WIB)</th>
+            <th class="py-2.5 px-3 w-44 font-semibold" scope="col">WILAYAH KEMENDAGRI</th>
+            <th class="py-2.5 px-3 w-32 font-semibold" scope="col">JENIS BENCANA</th>
+            <th class="py-2.5 px-3 max-w-sm font-semibold" scope="col">RINGKASAN &amp; RUJUKAN MEDIA</th>
+            <th class="py-2.5 px-3 w-28 font-semibold" scope="col">STATUS</th>
+            <th class="py-2.5 px-3 w-40 font-semibold text-right" scope="col">AKSI</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 text-xs">
           {% for ev in events %}
           <tr class="hover:bg-slate-50/80 transition-colors" id="row-{{ ev.id_kejadian }}">
             <!-- Col 1: WAKTU -->
-            <td class="py-3 px-4 align-top">
+            <td class="py-2.5 px-3 align-top">
               <div class="flex flex-col font-mono">
                 <span class="font-bold text-slate-900 text-xs">{{ ev.waktu_kejadian_riil|date:"d/m/Y"|default:"09/10/2026" }}</span>
                 <span class="text-slate-600 text-[11px]">{{ ev.waktu_kejadian_riil|date:"H:i"|default:"13:45" }} WIB</span>
-                <span class="mt-1 inline-block text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded w-fit">
+                <span class="mt-0.5 inline-block text-[9px] bg-slate-100 text-slate-600 px-1 py-0.5 rounded w-fit">
                   {{ ev.relative_time }}
                 </span>
               </div>
             </td>
 
             <!-- Col 2: WILAYAH KEMENDAGRI -->
-            <td class="py-3 px-4 align-top">
-              <div class="flex flex-col gap-1">
+            <td class="py-2.5 px-3 align-top">
+              <div class="flex flex-col gap-0.5">
                 <div class="flex items-center gap-1 font-mono text-[10px] text-slate-500">
-                  <span>Kode Kemendagri:</span>
-                  <span class="font-bold text-slate-700 bg-slate-100 px-1 py-0.5 rounded">{{ ev.wilayah.id_wilayah|default:"-" }}</span>
+                  <span>Kode:</span>
+                  <span class="font-bold text-slate-700 bg-slate-100 px-1 py-0.5 rounded text-[10px]">{{ ev.wilayah.id_wilayah|default:"-" }}</span>
                 </div>
-                <div class="text-xs text-slate-700 leading-relaxed font-medium">
-                  {{ ev.wilayah.hierarchy_display|default:"Dalam Verifikasi Lapangan" }}
+                <div class="text-xs text-slate-700 leading-snug font-medium line-clamp-2" title="{{ ev.lokasi_lengkap_display }}">
+                  {{ ev.lokasi_lengkap_display }}
                 </div>
               </div>
             </td>
 
-            <!-- Col 3: JENIS BENCANA -->
-            <td class="py-3 px-4 align-top">
-              {% if 'BANJIR' in ev.jenis_bencana|upper %}
-              <span class="bg-blue-100 text-blue-800 border border-blue-200 font-bold text-xs px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">water_drop</span>
-                <span>{{ ev.jenis_bencana|upper }}</span>
-              </span>
-              {% elif 'KARHUTLA' in ev.jenis_bencana|upper %}
-              <span class="bg-orange-100 text-orange-800 border border-orange-200 font-bold text-xs px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">local_fire_department</span>
-                <span>{{ ev.jenis_bencana|upper }}</span>
-              </span>
-              {% elif 'LONGSOR' in ev.jenis_bencana|upper %}
-              <span class="bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">landslide</span>
-                <span>{{ ev.jenis_bencana|upper }}</span>
-              </span>
-              {% else %}
-              <span class="bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-                <span class="material-symbols-outlined text-[14px]">waves</span>
-                <span>{{ ev.jenis_bencana|upper }}</span>
-              </span>
-              {% endif %}
+            <!-- Col 3: JENIS BENCANA & KLASIFIKASI UU 24/2007 -->
+            <td class="py-2.5 px-3 align-top">
+              <div class="flex flex-col gap-1 items-start">
+                <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded border font-bold uppercase tracking-wider {{ ev.kategori_badge_info.class }}">
+                  {{ ev.kategori_badge_info.label }}
+                </span>
+                <span class="font-bold text-slate-800 text-xs inline-flex items-center gap-1">
+                  {% if 'BANJIR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-blue-600">water_drop</span>
+                  {% elif 'KEBAKARAN' in ev.jenis_bencana|upper or 'KARHUTLA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-orange-600">local_fire_department</span>
+                  {% elif 'LONGSOR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-amber-600">landslide</span>
+                  {% elif 'GEMPA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-purple-600">waves</span>
+                  {% elif 'GUNUNG' in ev.jenis_bencana|upper or 'ERUPSI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-red-600">volcano</span>
+                  {% elif 'PUTING' in ev.jenis_bencana|upper or 'ANGIN' in ev.jenis_bencana|upper or 'CUACA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-cyan-600">cyclone</span>
+                  {% elif 'KEKERINGAN' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-amber-700">water_loss</span>
+                  {% elif 'TSUNAMI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-indigo-600">tsunami</span>
+                  {% elif 'KONFLIK' in ev.jenis_bencana|upper or 'TEROR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-rose-700">groups</span>
+                  {% elif 'TEKNOLOGI' in ev.jenis_bencana|upper or 'MODERNISASI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-slate-700">precision_manufacturing</span>
+                  {% elif 'EPIDEMI' in ev.jenis_bencana|upper or 'WABAH' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-emerald-700">coronavirus</span>
+                  {% else %}
+                    <span class="material-symbols-outlined text-[14px] text-slate-600">emergency</span>
+                  {% endif %}
+                  <span>{{ ev.jenis_bencana }}</span>
+                </span>
+              </div>
             </td>
 
-            <!-- Col 4: RINGKASAN & RUJUKAN MEDIA -->
-            <td class="py-3 px-4 align-top">
-              <div class="flex flex-col gap-1">
+            <!-- Col 4: RINGKASAN & RUJUKAN MEDIA (Dibuat Kompak & Terkontrol) -->
+            <td class="py-2.5 px-3 align-top max-w-sm">
+              <div class="flex flex-col gap-0.5">
                 <div class="flex items-center flex-wrap gap-1 mb-0.5">
                   {% if ev.is_isu_bantuan %}
-                  <span class="bg-[#DC2626] text-white text-[11px] font-bold px-2 py-0.5 rounded mr-1">
-                    🚨 ISU BANTUAN
+                  <span class="bg-[#DC2626] text-white text-[10px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px]">priority_high</span>
+                    <span>ISU BANTUAN</span>
                   </span>
                   {% elif ev.status_verifikasi == 'HOAKS' %}
-                  <span class="bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold px-2 py-0.5 rounded mr-1">
-                    🚨 DISINFORMASI PUBLIK
+                  <span class="bg-red-100 text-red-700 border border-red-200 text-[10px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px]">cancel</span>
+                    <span>HOAKS</span>
                   </span>
                   {% endif %}
 
-                  <a href="javascript:void(0)" onclick="openVerificationModal({{ ev.id_kejadian }})" class="text-[#2563EB] font-semibold hover:underline text-sm leading-snug">
+                  <a href="javascript:void(0)" onclick="openVerificationModal({{ ev.id_kejadian }})"
+                     title="{{ ev.lead_article.judul|default:ev.jenis_bencana }}"
+                     class="text-[#2563EB] font-semibold hover:underline text-xs leading-snug line-clamp-2 break-words">
                     {{ ev.lead_article.judul|default:ev.jenis_bencana }}
                   </a>
                 </div>
 
-                <p class="text-slate-600 text-xs line-clamp-2 leading-relaxed">
+                <p class="text-slate-500 text-[11px] line-clamp-1 leading-tight" title="{{ ev.lead_article.isi_ringkas|default:ev.kondisi_mutakhir }}">
                   {{ ev.lead_article.isi_ringkas|default:ev.kondisi_mutakhir }}
                 </p>
 
-                <div class="flex items-center gap-2 mt-1">
-                  <span class="bg-slate-100 text-slate-700 border border-slate-200 font-medium text-[11px] px-2 py-0.5 rounded inline-flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[13px] text-slate-500">newspaper</span>
-                    <span>{{ ev.lead_article.nama_portal|default:"Pusdalops BNPB" }} (Lead)</span>
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="bg-slate-100 text-slate-700 border border-slate-200 font-medium text-[10px] px-1.5 py-0.5 rounded inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[12px] text-slate-500">newspaper</span>
+                    <span class="truncate max-w-[140px]">{{ ev.lead_article.nama_portal|default:"Pusdalops BNPB" }}</span>
                   </span>
                   {% if ev.additional_sources_count > 0 %}
-                  <span class="text-slate-500 text-[11px] font-medium">+{{ ev.additional_sources_count }} Portal</span>
+                  <span class="text-slate-500 text-[10px] font-medium">+{{ ev.additional_sources_count }} Portal</span>
                   {% endif %}
                 </div>
               </div>
             </td>
 
-            <!-- Col 5: STATUS (Dropdown Dinamis Berubah Warna) -->
-            <td class="py-3 px-4 align-top">
+            <!-- Col 5: STATUS (Dropdown Dinamis) -->
+            <td class="py-2.5 px-3 align-top">
               <select id="status-select-{{ ev.id_kejadian }}" onchange="quickUpdateStatus({{ ev.id_kejadian }}, this.value)"
-                      class="{% if ev.status_verifikasi == 'PENDING' %}bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]{% elif ev.status_verifikasi == 'TERVERIFIKASI' %}bg-[#D1FAE5] text-[#047857] border-[#A7F3D0]{% else %}bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]{% endif %} border rounded-md font-semibold text-xs py-1 px-2.5 cursor-pointer focus:outline-none shadow-xs">
+                      class="{% if ev.status_verifikasi == 'PENDING' %}bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]{% elif ev.status_verifikasi == 'TERVERIFIKASI' %}bg-[#D1FAE5] text-[#047857] border-[#A7F3D0]{% else %}bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]{% endif %} border rounded font-semibold text-[11px] py-1 px-2 cursor-pointer focus:outline-none shadow-xs w-full">
                 <option value="PENDING" {% if ev.status_verifikasi == 'PENDING' %}selected{% endif %}>Pending ▼</option>
                 <option value="TERVERIFIKASI" {% if ev.status_verifikasi == 'TERVERIFIKASI' %}selected{% endif %}>Terverifikasi</option>
                 <option value="HOAKS" {% if ev.status_verifikasi == 'HOAKS' %}selected{% endif %}>Hoaks</option>
@@ -225,14 +263,19 @@
             </td>
 
             <!-- Col 6: AKSI -->
-            <td class="py-3 px-4 align-top text-right">
-              <div class="flex items-center justify-end gap-1.5">
-                <button onclick="openMergeModal({{ ev.id_kejadian }}, '{{ ev.lead_article.judul|escapejs }}')" class="border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-xs px-2.5 py-1.5 rounded font-medium shadow-xs transition-colors cursor-pointer" type="button" title="Gabungkan berita susulan">
-                  🔗 Merge
+            <td class="py-2.5 px-3 align-top text-right">
+              <div class="flex items-center justify-end gap-1">
+                <button onclick="openMergeModal({{ ev.id_kejadian }}, '{{ ev.lead_article.judul|escapejs }}')"
+                        class="border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 text-[11px] px-2 py-1 rounded font-medium shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1"
+                        type="button" title="Gabungkan berita susulan">
+                  <span class="material-symbols-outlined text-[13px] text-purple-600">merge_type</span>
+                  <span>Gabung</span>
                 </button>
-                <button onclick="openVerificationModal({{ ev.id_kejadian }})" class="bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs px-3 py-1.5 rounded font-semibold flex items-center gap-1 shadow-xs transition-colors cursor-pointer" type="button">
-                  <span class="material-symbols-outlined text-[14px]">edit_note</span>
-                  <span>Edit &amp; Verifikasi</span>
+                <button onclick="openVerificationModal({{ ev.id_kejadian }})"
+                        class="bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11px] px-2.5 py-1 rounded font-semibold flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
+                        type="button" title="Verifikasi 5 blok">
+                  <span class="material-symbols-outlined text-[13px]">edit_note</span>
+                  <span>Verifikasi</span>
                 </button>
               </div>
             </td>
@@ -266,70 +309,6 @@
 {% block extra_scripts %}
 <script>
   // Modal Handlers
-  function openManualModal() {
-    document.getElementById('modalTambahManual').classList.remove('hidden');
-  }
-  function closeManualModal() {
-    document.getElementById('modalTambahManual').classList.add('hidden');
-  }
-
-  function openVerificationModal(pk) {
-    const form = document.getElementById('verificationForm');
-    form.action = `/event/${pk}/update/`;
-
-    // Fetch data from API
-    fetch(`/api/event/${pk}/`)
-    .then(res => res.json())
-    .then(data => {
-      if (data.status === 'success') {
-        const ev = data.event;
-        document.getElementById('vModalBadgeCode').innerText = `FORM VERIFIKASI #${ev.kode_kejadian}`;
-        document.getElementById('vLeadPortal').innerText = ev.lead_portal || 'Pusdalops';
-        document.getElementById('vLeadJudul').innerText = ev.lead_judul;
-        document.getElementById('vLeadLink').href = ev.lead_url || '#';
-        document.getElementById('vKodeKemendagri').innerText = `Kode: ${ev.wilayah.id_wilayah || '-'}`;
-        
-        if (ev.wilayah.id_wilayah) {
-          const sel = document.getElementById('vSelectWilayah');
-          sel.value = ev.wilayah.id_wilayah;
-        }
-
-        document.getElementById('vDate').value = ev.waktu_kejadian_riil || '';
-        document.getElementById('vTime').value = ev.waktu_kejadian_jam ? `${ev.waktu_kejadian_jam} WIB` : '';
-
-        // Casualties
-        const kor = ev.dampak_korban || {};
-        document.getElementById('vMeninggal').value = kor.meninggal || 0;
-        document.getElementById('vLuka').value = (kor.luka_ringan || 0) + (kor.luka_berat || 0);
-        document.getElementById('vHilang').value = kor.hilang || 0;
-        document.getElementById('vMengungsi').value = kor.mengungsi || 0;
-
-        // Damage
-        const dmg = ev.dampak_kerusakan || {};
-        document.getElementById('vRumah').value = dmg.rumah_terendam || 0;
-        document.getElementById('vLuas').value = dmg.luas_ha || 0;
-
-        document.getElementById('vUpaya').value = ev.upaya || '';
-        document.getElementById('vKondisi').value = ev.kondisi_mutakhir || '';
-
-        // Status radio
-        if (ev.status_verifikasi === 'TERVERIFIKASI') {
-          document.getElementById('radio-verified').checked = true;
-        } else if (ev.status_verifikasi === 'HOAKS') {
-          document.getElementById('radio-hoax').checked = true;
-        } else {
-          document.getElementById('radio-pending').checked = true;
-        }
-
-        document.getElementById('modalVerifikasi').classList.remove('hidden');
-      }
-    });
-  }
-
-  function closeVerificationModal() {
-    document.getElementById('modalVerifikasi').classList.add('hidden');
-  }
-
   function openMergeModal(pk, title) {
     document.getElementById('mergeSourceId').value = pk;
     document.getElementById('mergeSourceTitle').innerText = title;

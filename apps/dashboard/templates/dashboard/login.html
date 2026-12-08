@@ -1,0 +1,139 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Login - PUSDALOPS BNPB Sistem Pemantauan Kebencanaan 24 Jam</title>
+  <link rel="icon" type="image/png" href="{% static 'images/logo_bnpb.png' %}"/>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
+</head>
+<body class="bg-[#0B192C] text-slate-100 min-h-screen flex items-center justify-center p-4 relative overflow-hidden selection:bg-[#EA580C] selection:text-white">
+
+  <!-- Background decorative grid -->
+  <div class="absolute inset-0 bg-[linear-gradient(to_right,#1e293b15_1px,transparent_1px),linear-gradient(to_bottom,#1e293b15_1px,transparent_1px)] bg-[size:32px_32px] pointer-events-none"></div>
+
+  <!-- Ambient glowing spots -->
+  <div class="absolute -top-24 -left-24 w-96 h-96 bg-[#EA580C]/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
+
+  <main class="w-full max-w-md relative z-10">
+    <!-- Header Emblem (Pure logo, no white background box) -->
+    <div class="text-center mb-8">
+      <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-20 h-20 object-contain mx-auto mb-3 transform hover:scale-105 transition-transform">
+      <h1 class="text-2xl font-bold tracking-tight text-white">PUSDALOPS BNPB</h1>
+      <p class="text-xs text-slate-400 mt-1 font-mono">Sistem Otomasi Pemantauan &amp; Pelaporan Kebencanaan 24 Jam</p>
+    </div>
+
+    <!-- Login Card -->
+    <div class="bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
+      <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-semibold text-white">Autentikasi Akses</h2>
+          <p class="text-xs text-slate-400">Pusat Pengendalian Operasi Kebencanaan</p>
+        </div>
+        <span class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          ONLINE
+        </span>
+      </div>
+
+      {% if error_msg %}
+      <div class="mb-5 p-3 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px] text-rose-400 shrink-0">error</span>
+        <span>{{ error_msg }}</span>
+      </div>
+      {% endif %}
+
+      <!-- Formal Login Form -->
+      <form method="POST" action="{% url 'login' %}" class="space-y-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}"/>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Nama Pengguna (Username)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <span class="material-symbols-outlined text-[18px]">person</span>
+            </span>
+            <input type="text" name="username" required autofocus placeholder="Contoh: piket, laporan, atau admin" class="w-full pl-9 pr-3 py-2 bg-slate-950/70 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#EA580C] focus:border-transparent transition"/>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Kata Sandi (Password)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <span class="material-symbols-outlined text-[18px]">lock</span>
+            </span>
+            <input type="password" name="password" required placeholder="••••••••" class="w-full pl-9 pr-3 py-2 bg-slate-950/70 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#EA580C] focus:border-transparent transition"/>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold py-2.5 px-4 rounded-lg text-sm shadow-lg shadow-[#EA580C]/25 transition duration-150 flex items-center justify-center gap-2 cursor-pointer mt-2">
+          <span>Masuk ke Meja Kerja</span>
+          <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+        </button>
+      </form>
+
+      <!-- Quick Role Switcher for Capstone Evaluation & Testing -->
+      <div class="mt-6 pt-5 border-t border-slate-800">
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
+          Akses Pengujian Cepat (Role Demo)
+        </p>
+        <div class="grid grid-cols-3 gap-2">
+          <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="quick_role" value="piket"/>
+            <button type="submit" class="w-full py-2 px-1.5 bg-blue-950/60 hover:bg-blue-900 border border-blue-800/60 hover:border-blue-700 rounded-lg text-center transition flex flex-col items-center gap-1 group cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-blue-400 group-hover:scale-110 transition-transform">verified_user</span>
+              <span class="text-[11px] font-semibold text-blue-200">Tim Piket</span>
+              <span class="text-[9px] text-blue-400/80 font-mono">Triage Data</span>
+            </button>
+          </form>
+
+          <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="quick_role" value="laporan"/>
+            <button type="submit" class="w-full py-2 px-1.5 bg-emerald-950/60 hover:bg-emerald-900 border border-emerald-800/60 hover:border-emerald-700 rounded-lg text-center transition flex flex-col items-center gap-1 group cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-emerald-400 group-hover:scale-110 transition-transform">description</span>
+              <span class="text-[11px] font-semibold text-emerald-200">Tim Laporan</span>
+              <span class="text-[9px] text-emerald-400/80 font-mono">Ekspor Word</span>
+            </button>
+          </form>
+
+          <form method="POST" action="{% url 'login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="quick_role" value="admin"/>
+            <button type="submit" class="w-full py-2 px-1.5 bg-rose-950/60 hover:bg-rose-900 border border-rose-800/60 hover:border-rose-700 rounded-lg text-center transition flex flex-col items-center gap-1 group cursor-pointer">
+              <span class="material-symbols-outlined text-[18px] text-rose-400 group-hover:scale-110 transition-transform">admin_panel_settings</span>
+              <span class="text-[11px] font-semibold text-rose-200">Admin</span>
+              <span class="text-[9px] text-rose-400/80 font-mono">Kunci Siklus</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer info -->
+    <p class="text-center text-xs text-slate-500 mt-6 font-mono">
+      Badan Nasional Penanggulangan Bencana &copy; 2026 | Capstone Design SI Telkom University
+    </p>
+  </main>
+
+</body>
+</html>

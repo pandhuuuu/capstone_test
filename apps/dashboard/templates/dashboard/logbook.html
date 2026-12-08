@@ -1,0 +1,818 @@
+{% extends "dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Logbook Bencana 24 Jam - PUSDALOPS BNPB{% endblock %}
+
+{% block content %}
+<main class="flex-1 px-4 sm:px-6 py-5 max-w-[1560px] mx-auto w-full space-y-5">
+
+  <!-- TOP BREADCRUMB & HEADER -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+    <div class="flex items-start gap-3.5">
+      <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-12 h-14 object-contain shrink-0 mt-0.5">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#0B192C] text-white font-mono">
+            <span class="material-symbols-outlined text-[14px] text-amber-400">history_edu</span>
+            MENU 2
+          </span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 font-mono">
+            Meja Piket 24 Jam Pusdalops BNPB
+          </span>
+        </div>
+        <h1 class="text-2xl font-black text-slate-900 tracking-tight font-display flex items-center gap-2">
+          Logbook Kejadian Bencana (24 Jam)
+        </h1>
+        <p class="text-xs text-slate-600 max-w-3xl">
+          Dokumentasi kronologis 100% kejadian bencana faktual yang tercatat dan terverifikasi selama windowing siklus operasional 24 jam (<strong>07.00 - 07.00 WIB</strong>). Berfungsi sebagai buku register resmi serah-terima shift jaga meja piket dan rujukan Laporan Harian (Sitrep Bagian A).
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <!-- Cycle Selector -->
+      <form method="GET" action="{% url 'logbook' %}" class="flex items-center gap-1.5">
+        <label for="selectSiklus" class="text-xs font-semibold text-slate-600 font-mono">Siklus:</label>
+        <select id="selectSiklus" name="siklus" onchange="this.form.submit()" class="bg-white border border-slate-300 rounded-lg text-xs font-mono px-2.5 py-1.5 text-slate-800 focus:ring-2 focus:ring-orange-500 shadow-xs">
+          {% for cyc in available_cycles %}
+          <option value="{{ cyc.kode_siklus }}" {% if cyc.kode_siklus == current_cycle.kode_siklus %}selected{% endif %}>
+            {{ cyc.kode_siklus }} {% if cyc.is_locked %}[KUNCI]{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      <!-- Pratinjau Dokumen Logbook 24 Jam Button -->
+      <button onclick="openLogbookPreviewModal()" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-colors shadow-xs" title="Lihat Pratinjau Lembar Dokumen Resmi Sebelum Unduh">
+        <span class="material-symbols-outlined text-[16px] text-amber-400">preview</span>
+        <span>Pratinjau Dokumen (A4)</span>
+      </button>
+
+      <!-- Unduh Word (.docx) Logbook Button -->
+      <a href="{% url 'export_logbook_docx' %}?siklus={{ current_cycle.kode_siklus }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors shadow-xs" title="Unduh Dokumen Resmi Word Logbook 24 Jam">
+        <span class="material-symbols-outlined text-[16px]">description</span>
+        <span>Unduh Word (.docx)</span>
+      </a>
+
+      <!-- Unduh CSV / Excel Button -->
+      <a href="{% url 'export_logbook_csv' %}?siklus={{ current_cycle.kode_siklus }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors shadow-xs">
+        <span class="material-symbols-outlined text-[16px]">table_chart</span>
+        <span>Unduh CSV (Excel)</span>
+      </a>
+
+      <!-- Cetak Logbook Button -->
+      <button onclick="window.print()" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition-colors shadow-xs">
+        <span class="material-symbols-outlined text-[16px]">print</span>
+        <span>Cetak Logbook</span>
+      </button>
+
+      {% if is_tim_piket or is_admin_role %}
+      <!-- Input Manual Ad-Hoc Button -->
+      <button onclick="openManualEntryModal()" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer">
+        <span class="material-symbols-outlined text-[16px]">edit_note</span>
+        <span>Input Manual (+DI-01)</span>
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- STATISTIK RINGKAS SIKLUS (5 METRIC CARDS) -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+    <!-- Card 1: Total Tercatat -->
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+      <div class="flex items-center justify-between text-slate-500">
+        <span class="text-[11px] font-bold uppercase tracking-wider font-mono">Total Tercatat</span>
+        <span class="material-symbols-outlined text-[18px] text-slate-400">inventory_2</span>
+      </div>
+      <div class="mt-2 flex items-baseline gap-2">
+        <span class="text-2xl font-black text-slate-900 font-mono">{{ stats.total_tercatat }}</span>
+        <span class="text-[11px] text-slate-500 font-medium">kejadian</span>
+      </div>
+      <span class="text-[10px] text-slate-400 mt-1">Seluruh tangkapan scraper &amp; manual</span>
+    </div>
+
+    <!-- Card 2: Terverifikasi Valid -->
+    <div class="bg-white p-3.5 rounded-xl border border-blue-200 bg-blue-50/20 shadow-xs flex flex-col justify-between">
+      <div class="flex items-center justify-between text-blue-800">
+        <span class="text-[11px] font-bold uppercase tracking-wider font-mono">Terverifikasi Valid</span>
+        <span class="material-symbols-outlined text-[18px] text-blue-600">verified</span>
+      </div>
+      <div class="mt-2 flex items-baseline gap-2">
+        <span class="text-2xl font-black text-blue-900 font-mono">{{ stats.total_terverifikasi }}</span>
+        <span class="text-[11px] text-blue-700 font-medium">kejadian</span>
+      </div>
+      <span class="text-[10px] text-blue-600 mt-1">Dikonfirmasi ke satgas / BPBD</span>
+    </div>
+
+    <!-- Card 3: Masuk Laporan Harian (Sitrep) -->
+    <div class="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/20 shadow-xs flex flex-col justify-between ring-1 ring-emerald-500/20">
+      <div class="flex items-center justify-between text-emerald-800">
+        <span class="text-[11px] font-bold uppercase tracking-wider font-mono">Masuk Sitrep A</span>
+        <span class="material-symbols-outlined text-[18px] text-emerald-600">summarize</span>
+      </div>
+      <div class="mt-2 flex items-baseline gap-2">
+        <span id="counterSitrepSelected" class="text-2xl font-black text-emerald-700 font-mono">{{ stats.total_sitrep }}</span>
+        <span class="text-[11px] text-emerald-700 font-medium">kejadian terpilih</span>
+      </div>
+      <span class="text-[10px] text-emerald-600 mt-1">Lolos kriteria Laporan Pimpinan</span>
+    </div>
+
+    <!-- Card 4: Korban Jiwa Terdampak -->
+    <div class="bg-white p-3.5 rounded-xl border border-rose-200 bg-rose-50/20 shadow-xs flex flex-col justify-between">
+      <div class="flex items-center justify-between text-rose-800">
+        <span class="text-[11px] font-bold uppercase tracking-wider font-mono">Korban Jiwa</span>
+        <span class="material-symbols-outlined text-[18px] text-rose-600">emergency</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-800 space-y-0.5 font-mono">
+        <div class="flex justify-between">
+          <span class="text-rose-700 font-bold">Meninggal:</span>
+          <strong>{{ stats.total_meninggal }}</strong>
+        </div>
+        <div class="flex justify-between text-[11px]">
+          <span>Luka (B / R):</span>
+          <span><strong>{{ stats.total_luka_berat }}</strong> / {{ stats.total_luka_ringan }}</span>
+        </div>
+        <div class="flex justify-between text-[11px]">
+          <span>Hilang / Mengungsi:</span>
+          <span>{{ stats.total_hilang }} / <strong>{{ stats.total_mengungsi }}</strong></span>
+        </div>
+      </div>
+      <span class="text-[10px] text-rose-600 mt-1 font-semibold">Terdampak Manusia</span>
+    </div>
+
+    <!-- Card 5: Kerusakan Pemukiman -->
+    <div class="bg-white p-3.5 rounded-xl border border-amber-200 bg-amber-50/20 shadow-xs flex flex-col justify-between">
+      <div class="flex items-center justify-between text-amber-800">
+        <span class="text-[11px] font-bold uppercase tracking-wider font-mono">Kerusakan Fisik</span>
+        <span class="material-symbols-outlined text-[18px] text-amber-600">home_work</span>
+      </div>
+      <div class="mt-2 text-xs text-slate-800 space-y-0.5 font-mono">
+        <div class="flex justify-between text-[11px]">
+          <span>Rusak Berat (RB):</span>
+          <strong class="text-rose-700">{{ stats.total_rb }}</strong>
+        </div>
+        <div class="flex justify-between text-[11px]">
+          <span>Rusak Sedang / Ringan:</span>
+          <span>{{ stats.total_rs }} / {{ stats.total_rr }}</span>
+        </div>
+        <div class="flex justify-between text-[11px]">
+          <span>Rumah Terendam:</span>
+          <strong class="text-blue-700">{{ stats.total_terendam }}</strong>
+        </div>
+      </div>
+      <span class="text-[10px] text-amber-600 mt-1 font-semibold">Pemukiman &amp; Fasum ({{ stats.total_fasum }})</span>
+    </div>
+  </div>
+
+  <!-- FILTER & SEARCH BAR -->
+  <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+    <form method="GET" action="{% url 'logbook' %}" class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <input type="hidden" name="siklus" value="{{ current_cycle.kode_siklus }}"/>
+
+      <!-- Left: 100% Terverifikasi Status Indicator -->
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold font-mono shadow-2xs">
+          <span class="material-symbols-outlined text-[15px] text-emerald-600">verified</span>
+          100% Kejadian Terverifikasi Resmi
+        </span>
+        <span class="text-xs text-slate-500 font-mono hidden sm:inline">Meja Piket 24 Jam Pusdalops BNPB</span>
+      </div>
+
+      <!-- Right: Search & Jenis Filters -->
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="jenis" onchange="this.form.submit()" class="bg-white border border-slate-300 rounded-lg text-xs px-2.5 py-1.5 text-slate-700 focus:ring-1 focus:ring-orange-500">
+          <option value="">Semua Jenis Bencana</option>
+          {% for jt in all_disaster_types %}
+          <option value="{{ jt }}" {% if jenis_filter == jt %}selected{% endif %}>{{ jt }}</option>
+          {% endfor %}
+        </select>
+
+        <div class="relative flex-1 sm:w-64">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-slate-400">
+            <span class="material-symbols-outlined text-[16px]">search</span>
+          </span>
+          <input type="text" name="q" value="{{ q_search }}" placeholder="Cari insiden, wilayah, narasi..." class="w-full bg-white border border-slate-300 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:ring-1 focus:ring-orange-500"/>
+        </div>
+
+        <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold">
+          Cari
+        </button>
+        {% if q_search or jenis_filter or status_filter != 'TERVERIFIKASI' %}
+        <a href="?siklus={{ current_cycle.kode_siklus }}" class="p-1.5 text-slate-500 hover:text-slate-700" title="Reset Filter">
+          <span class="material-symbols-outlined text-[18px]">filter_alt_off</span>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- TABEL REGISTER LOGBOOK UTAMA (24 JAM) -->
+  <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-xs uppercase font-mono text-slate-700 tracking-wide">
+          Daftar Kejadian Bencana Siklus: {{ current_cycle.kode_siklus }}
+        </span>
+        <span class="text-xs text-slate-500 font-mono">({{ events|length }} Data)</span>
+      </div>
+      <div class="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Masuk Laporan Harian
+        <span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block ml-2"></span> Logbook Internal Meja Piket
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="sticky top-0 z-20 bg-slate-100 shadow-2xs">
+          <tr class="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold uppercase text-[10px] tracking-wider font-mono">
+            <th class="py-3 px-3 w-10 text-center">No</th>
+            <th class="py-3 px-3 w-32">Waktu &amp; Kode</th>
+            <th class="py-3 px-3 w-48">Jenis &amp; Wilayah</th>
+            <th class="py-3 px-3 w-44">Dampak Korban Jiwa</th>
+            <th class="py-3 px-3 w-48">Dampak Kerusakan Fisik</th>
+            <th class="py-3 px-4">Upaya &amp; Kondisi Mutakhir</th>
+            <th class="py-3 px-3 w-36 text-center">Laporan Harian</th>
+            <th class="py-3 px-3 w-28 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          {% for ev in events %}
+          <tr class="hover:bg-slate-50/80 transition-colors {% if ev.masuk_laporan_harian %}bg-emerald-50/15{% endif %}" id="row-event-{{ ev.id_kejadian }}">
+            <!-- 1. No -->
+            <td class="py-3.5 px-3 text-center font-mono text-slate-500 font-semibold align-top">
+              {{ forloop.counter }}
+            </td>
+
+            <!-- 2. Waktu & Kode Kejadian -->
+            <td class="py-3.5 px-3 align-top space-y-1">
+              <span class="inline-block font-mono font-bold text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">
+                {{ ev.kode_kejadian }}
+              </span>
+              <div class="text-[11px] text-slate-600 font-mono">
+                <span class="material-symbols-outlined text-[13px] align-middle text-slate-400">schedule</span>
+                {{ ev.waktu_kejadian_text|default:ev.relative_time }}
+              </div>
+              {% if ev.status_verifikasi == 'TERVERIFIKASI' %}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-100/60 px-1.5 py-0.5 rounded">
+                <span class="material-symbols-outlined text-[12px]">check_circle</span> Valid
+              </span>
+              {% elif ev.status_verifikasi == 'PENDING' %}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100/60 px-1.5 py-0.5 rounded">
+                <span class="material-symbols-outlined text-[12px]">hourglass_empty</span> Pending
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold text-rose-700 bg-rose-100/60 px-1.5 py-0.5 rounded">
+                <span class="material-symbols-outlined text-[12px]">cancel</span> Hoaks
+              </span>
+              {% endif %}
+            </td>
+
+            <!-- 3. Jenis & Wilayah (Standar UU 24/2007) -->
+            <td class="py-3.5 px-3 align-top space-y-1">
+              <div class="flex flex-col gap-1 items-start">
+                <span class="inline-block text-[9px] font-mono px-1.5 py-0.5 rounded border font-bold uppercase tracking-wider {{ ev.kategori_badge_info.class }}">
+                  {{ ev.kategori_badge_info.label }}
+                </span>
+                <span class="font-bold text-slate-900 text-xs inline-flex items-center gap-1">
+                  {% if 'BANJIR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-blue-600">water_drop</span>
+                  {% elif 'KEBAKARAN' in ev.jenis_bencana|upper or 'KARHUTLA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-orange-600">local_fire_department</span>
+                  {% elif 'LONGSOR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-amber-600">landslide</span>
+                  {% elif 'GEMPA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-purple-600">waves</span>
+                  {% elif 'GUNUNG' in ev.jenis_bencana|upper or 'ERUPSI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-red-600">volcano</span>
+                  {% elif 'PUTING' in ev.jenis_bencana|upper or 'ANGIN' in ev.jenis_bencana|upper or 'CUACA' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-cyan-600">cyclone</span>
+                  {% elif 'KEKERINGAN' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-amber-700">water_loss</span>
+                  {% elif 'TSUNAMI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-indigo-600">tsunami</span>
+                  {% elif 'KONFLIK' in ev.jenis_bencana|upper or 'TEROR' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-rose-700">groups</span>
+                  {% elif 'TEKNOLOGI' in ev.jenis_bencana|upper or 'MODERNISASI' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-slate-700">precision_manufacturing</span>
+                  {% elif 'EPIDEMI' in ev.jenis_bencana|upper or 'WABAH' in ev.jenis_bencana|upper %}
+                    <span class="material-symbols-outlined text-[14px] text-emerald-700">coronavirus</span>
+                  {% else %}
+                    <span class="material-symbols-outlined text-[14px] text-slate-600">emergency</span>
+                  {% endif %}
+                  <span>{{ ev.jenis_bencana }}</span>
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-700 leading-tight">
+                {% if ev.wilayah %}
+                <strong>{{ ev.wilayah.nama_wilayah }}</strong>
+                <span class="block text-[10px] text-slate-500 font-mono mt-0.5">{{ ev.lokasi_lengkap_display }}</span>
+                {% else %}
+                <span class="text-slate-400 italic">Wilayah Nasional (Dalam konfirmasi)</span>
+                {% endif %}
+              </div>
+              {% if ev.is_isu_bantuan %}
+              <span class="inline-flex items-center gap-1 text-[9px] font-bold text-amber-900 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded uppercase font-mono">
+                <span class="material-symbols-outlined text-[11px] text-amber-700">priority_high</span>
+                <span>Isu Bantuan Mendesak</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <!-- 4. Dampak Korban Jiwa -->
+            <td class="py-3.5 px-3 align-top space-y-1">
+              {% if ev.korban_meninggal or ev.korban_luka_berat or ev.korban_luka_ringan or ev.korban_hilang or ev.korban_mengungsi %}
+              <div class="space-y-0.5 font-mono text-[11px]">
+                {% if ev.korban_meninggal %}
+                <div class="text-rose-700 font-bold flex items-center justify-between">
+                  <span>Meninggal:</span>
+                  <span class="bg-rose-100 px-1 rounded">{{ ev.korban_meninggal }} Jiwa</span>
+                </div>
+                {% endif %}
+                {% if ev.korban_luka_berat %}
+                <div class="text-amber-800 font-semibold flex items-center justify-between">
+                  <span>Luka Berat:</span>
+                  <span>{{ ev.korban_luka_berat }} Jiwa</span>
+                </div>
+                {% endif %}
+                {% if ev.korban_luka_ringan %}
+                <div class="text-slate-600 flex items-center justify-between">
+                  <span>Luka Ringan:</span>
+                  <span>{{ ev.korban_luka_ringan }} Jiwa</span>
+                </div>
+                {% endif %}
+                {% if ev.korban_hilang %}
+                <div class="text-purple-800 font-semibold flex items-center justify-between">
+                  <span>Hilang:</span>
+                  <span class="bg-purple-100 px-1 rounded">{{ ev.korban_hilang }} Jiwa</span>
+                </div>
+                {% endif %}
+                {% if ev.korban_mengungsi %}
+                <div class="text-blue-800 font-medium flex items-center justify-between">
+                  <span>Mengungsi:</span>
+                  <span class="bg-blue-100 px-1 rounded font-bold">{{ ev.korban_mengungsi }} Jiwa</span>
+                </div>
+                {% if ev.pengungsi_kk %}
+                <div class="text-[10px] text-slate-500 text-right">({{ ev.pengungsi_kk }} KK)</div>
+                {% endif %}
+                {% if ev.lokasi_pengungsi %}
+                <div class="text-[10px] text-slate-500 italic truncate flex items-center gap-1" title="{{ ev.lokasi_pengungsi }}">
+                  <span class="material-symbols-outlined text-[13px] text-slate-400">location_on</span>
+                  <span>{{ ev.lokasi_pengungsi }}</span>
+                </div>
+                {% endif %}
+                {% endif %}
+              </div>
+              {% else %}
+              <span class="text-slate-400 text-[11px] italic">Nihil korban jiwa</span>
+              {% endif %}
+            </td>
+
+            <!-- 5. Kerusakan Fisik & Pemukiman -->
+            <td class="py-3.5 px-3 align-top space-y-1">
+              {% if ev.rumah_rusak_berat or ev.rumah_rusak_sedang or ev.rumah_rusak_ringan or ev.rumah_terendam or ev.fasum_rusak %}
+              <div class="space-y-0.5 font-mono text-[11px]">
+                {% if ev.rumah_rusak_berat %}
+                <div class="text-rose-700 font-bold flex items-center justify-between">
+                  <span>Rusak Berat (RB):</span>
+                  <span>{{ ev.rumah_rusak_berat }} Unit</span>
+                </div>
+                {% endif %}
+                {% if ev.rumah_rusak_sedang %}
+                <div class="text-amber-700 flex items-center justify-between">
+                  <span>Rusak Sedang (RS):</span>
+                  <span>{{ ev.rumah_rusak_sedang }} Unit</span>
+                </div>
+                {% endif %}
+                {% if ev.rumah_rusak_ringan %}
+                <div class="text-slate-600 flex items-center justify-between">
+                  <span>Rusak Ringan (RR):</span>
+                  <span>{{ ev.rumah_rusak_ringan }} Unit</span>
+                </div>
+                {% endif %}
+                {% if ev.rumah_terendam %}
+                <div class="text-blue-700 font-semibold flex items-center justify-between">
+                  <span>Terendam:</span>
+                  <span>{{ ev.rumah_terendam }} Unit</span>
+                </div>
+                {% if ev.tma_cm %}
+                <div class="text-[10px] text-blue-600 text-right font-medium">TMA: ±{{ ev.tma_cm }} cm</div>
+                {% endif %}
+                {% endif %}
+                {% if ev.fasum_rusak %}
+                <div class="text-purple-700 text-[10px] flex items-center justify-between border-t border-slate-200 pt-0.5">
+                  <span>Fasum Terdampak:</span>
+                  <strong>{{ ev.fasum_rusak }} Unit</strong>
+                </div>
+                {% endif %}
+              </div>
+              {% else %}
+              <span class="text-slate-400 text-[11px] italic">Dalam pendataan TRC</span>
+              {% endif %}
+            </td>
+
+            <!-- 6. Upaya TRC & Ringkasan -->
+            <td class="py-3.5 px-4 align-top space-y-1">
+              <div class="text-[11px] text-slate-800 line-clamp-2" title="{{ ev.upaya }}">
+                <strong class="text-slate-900">Upaya:</strong> {{ ev.upaya }}
+              </div>
+              <div class="text-[11px] text-slate-600 line-clamp-2" title="{{ ev.kondisi_mutakhir }}">
+                <strong class="text-slate-700">Kondisi:</strong> {{ ev.kondisi_mutakhir }}
+              </div>
+              <!-- Lead Source Link -->
+              {% if ev.lead_article %}
+              <a href="{{ ev.lead_article.url_artikel }}" target="_blank" class="inline-flex items-center gap-1 text-[10px] text-blue-600 hover:underline pt-0.5">
+                <span class="material-symbols-outlined text-[11px]">feed</span>
+                <span>{{ ev.lead_article.nama_portal }} ({{ ev.lead_article.judul|truncatechars:35 }})</span>
+              </a>
+              {% endif %}
+            </td>
+
+            <!-- 7. Toggle Laporan Harian (Sitrep Bagian A) -->
+            <td class="py-3.5 px-3 align-top text-center space-y-1.5">
+              <button 
+                id="btn-sitrep-{{ ev.id_kejadian }}"
+                onclick="toggleSitrepSelection('{{ ev.id_kejadian }}')" 
+                type="button" 
+                class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer {% if ev.masuk_laporan_harian %}bg-emerald-600 hover:bg-emerald-700 text-white ring-1 ring-emerald-600{% else %}bg-white hover:bg-slate-100 text-slate-700 border border-slate-300{% endif %}"
+                title="Klik untuk memilih kejadian ini masuk ke Laporan Harian">
+                <span id="icon-sitrep-{{ ev.id_kejadian }}" class="material-symbols-outlined text-[15px]">
+                  {% if ev.masuk_laporan_harian %}check_circle{% else %}add_circle_outline{% endif %}
+                </span>
+                <span id="text-sitrep-{{ ev.id_kejadian }}">
+                  {% if ev.masuk_laporan_harian %}Lap. Harian{% else %}Pilih ke Lap. Harian{% endif %}
+                </span>
+              </button>
+
+              {% if ev.is_critical and not ev.masuk_laporan_harian %}
+              <div class="text-[9px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1 py-0.5 rounded leading-tight">
+                Direkomendasikan!
+              </div>
+              {% endif %}
+            </td>
+
+            <!-- 8. Aksi (Verifikasi / Edit, Detail) -->
+            <td class="py-3.5 px-3 align-top text-center space-y-1.5">
+              {% if is_tim_piket or is_admin_role %}
+              <button 
+                onclick="openVerificationModal('{{ ev.id_kejadian }}')" 
+                type="button" 
+                class="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-[#0B192C] hover:bg-slate-800 text-white text-[11px] font-semibold transition-colors shadow-xs cursor-pointer">
+                <span class="material-symbols-outlined text-[13px]">edit</span>
+                <span>Verifikasi</span>
+              </button>
+              {% endif %}
+
+              <a 
+                href="{% url 'event_detail' ev.id_kejadian %}" 
+                class="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition-colors border border-slate-200">
+                <span class="material-symbols-outlined text-[13px]">visibility</span>
+                <span>Detail</span>
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="py-12 text-center text-slate-500 space-y-2">
+              <span class="material-symbols-outlined text-[48px] text-slate-300 block mx-auto">history_edu</span>
+              <p class="font-bold text-slate-700 text-sm">Tidak ada kejadian bencana dalam logbook untuk kriteria filter ini.</p>
+              <p class="text-xs text-slate-400">Silakan atur filter status, ubah siklus operasional, atau lakukan sinkronisasi data baru.</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer / Shift Handover Note -->
+    <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="font-mono text-[11px]">
+        Register Logbook Meja Piket 24 Jam • Cut-off Resmi: <strong>07.00 WIB</strong>
+      </div>
+      <div class="flex items-center gap-2">
+        <span>Menampilkan <strong>{{ events|length }}</strong> kejadian terdaftar</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL PRATINJAU DOKUMEN RESMI LOGBOOK 24 JAM (A4 LANDSCAPE) -->
+<div id="modalPreviewLogbook" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto bg-slate-900/75 backdrop-blur-xs">
+  <div class="relative w-full max-w-[1280px] my-auto bg-white rounded-xl shadow-2xl flex flex-col max-h-[95vh] border border-slate-300 overflow-hidden">
+    <!-- Modal Toolbar Header -->
+    <header class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="material-symbols-outlined text-amber-400 text-[22px]">preview</span>
+        <div>
+          <h2 class="text-sm font-bold font-display tracking-tight leading-tight">
+            Pratinjau Dokumen Cetak Logbook 24 Jam (Standar A4 Landscape Resmi Pusdalops BNPB)
+          </h2>
+          <div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-300 font-mono">
+            <span>Siklus: <strong>{{ current_cycle.kode_siklus }}</strong></span>
+            <span>&bull;</span>
+            <span>{{ events|length }} Kejadian Terverifikasi</span>
+            <span>&bull;</span>
+            <span class="text-amber-300 font-semibold">Tabel Matriks Peach #F8CBAD</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'export_logbook_docx' %}?siklus={{ current_cycle.kode_siklus }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs">
+          <span class="material-symbols-outlined text-[15px]">download</span>
+          <span>Unduh .docx</span>
+        </a>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold shadow-xs">
+          <span class="material-symbols-outlined text-[15px]">print</span>
+          <span>Cetak</span>
+        </button>
+        <button onclick="closeLogbookPreviewModal()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Modal Paper View (A4 Landscape Sheet Simulator) -->
+    <div class="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-200/80">
+      <div class="w-full max-w-[1180px] mx-auto bg-white p-8 rounded shadow-md border border-slate-300 text-slate-900 font-sans text-xs leading-relaxed">
+        <!-- 1. KOP SURAT LOGBOOK BNPB -->
+        <div class="flex items-center gap-4 pb-4 mb-4 border-b-2 border-slate-900">
+          <img src="{% static 'images/logo_bnpb.png' %}" alt="Logo BNPB" class="w-20 h-24 object-contain shrink-0">
+          <div class="flex-1">
+            <h1 class="text-lg font-black text-[#0B192C] font-display uppercase tracking-tight">
+              CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB
+            </h1>
+            <h2 class="text-sm font-bold text-slate-800 mt-0.5">
+              Kejadian Bencana di Indonesia (Siklus 24 Jam)
+            </h2>
+            <div class="mt-1.5 text-xs text-slate-700 font-mono space-y-0.5">
+              <div><strong>Hari / Tanggal Operasional :</strong> {{ current_cycle.range_display }}</div>
+              <div><strong>Pusat Pengendalian Operasi Penanggulangan Bencana (PUSDALOPS-PB) BNPB</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. TABEL MATRIKS 6 KOLOM PEACH RESMI BNPB (#F8CBAD) -->
+        <div class="overflow-x-auto mb-6">
+          <table class="w-full border-collapse border border-slate-400 text-[11px]">
+            <thead>
+              <tr style="background-color: #F8CBAD;" class="text-slate-900 font-bold border-b border-slate-400 text-center">
+                <th class="border border-slate-400 py-2.5 px-2 w-10">No</th>
+                <th class="border border-slate-400 py-2.5 px-3 w-40">Tanggal/Waktu &amp;<br>Jenis Kejadian</th>
+                <th class="border border-slate-400 py-2.5 px-3 w-48">Lokasi Kejadian</th>
+                <th class="border border-slate-400 py-2.5 px-3 w-56">Dampak Bencana</th>
+                <th class="border border-slate-400 py-2.5 px-3">Keterangan</th>
+                <th class="border border-slate-400 py-2.5 px-3 w-36">Sumber Informasi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ev in events %}
+              <tr class="align-top hover:bg-orange-50/20">
+                <!-- Col 1: No -->
+                <td class="border border-slate-300 py-2 px-2 text-center font-bold font-mono">
+                  {{ forloop.counter }}
+                </td>
+
+                <!-- Col 2: Tanggal/Waktu & Jenis -->
+                <td class="border border-slate-300 py-2 px-3 font-mono space-y-1">
+                  <div class="text-[10px] text-slate-600">
+                    {{ ev.waktu_kejadian_text|default:ev.waktu_kejadian_riil|date:"d/m/Y H:i WIB"|default:"07.00 WIB" }}
+                  </div>
+                  <div class="font-bold text-slate-900 text-xs font-sans">
+                    {{ ev.jenis_bencana }}
+                  </div>
+                  <span class="inline-block text-[9px] px-1 py-0.5 bg-slate-100 rounded text-slate-700 border border-slate-200">
+                    #{{ ev.kode_kejadian }}
+                  </span>
+                </td>
+
+                <!-- Col 3: Lokasi -->
+                <td class="border border-slate-300 py-2 px-3">
+                  {% if ev.wilayah %}
+                  <div class="font-bold text-slate-900">{{ ev.wilayah.nama_wilayah }}</div>
+                  <div class="text-[10px] text-slate-600 mt-0.5">{{ ev.wilayah.hierarchy_display }}</div>
+                  {% else %}
+                  <div class="text-slate-500 italic">Wilayah Nasional</div>
+                  {% endif %}
+                </td>
+
+                <!-- Col 4: Dampak Bencana -->
+                <td class="border border-slate-300 py-2 px-3 space-y-1">
+                  <div class="font-bold text-slate-800 text-[10px] uppercase tracking-wider">Korban Jiwa:</div>
+                  <div class="text-[10.5px] leading-tight space-y-0.5">
+                    {% if ev.korban_meninggal %}<div>&bull; <strong class="text-rose-700">{{ ev.korban_meninggal }} Jiwa MD</strong></div>{% endif %}
+                    {% if ev.korban_luka_berat %}<div>&bull; {{ ev.korban_luka_berat }} Luka Berat</div>{% endif %}
+                    {% if ev.korban_luka_ringan %}<div>&bull; {{ ev.korban_luka_ringan }} Luka Ringan</div>{% endif %}
+                    {% if ev.korban_hilang %}<div>&bull; <strong class="text-purple-700">{{ ev.korban_hilang }} Jiwa Hilang</strong></div>{% endif %}
+                    {% if ev.korban_mengungsi %}<div>&bull; <strong class="text-blue-700">{{ ev.korban_mengungsi }} Jiwa Mengungsi</strong> {% if ev.pengungsi_kk %}({{ ev.pengungsi_kk }} KK){% endif %}</div>{% endif %}
+                    {% if not ev.korban_meninggal and not ev.korban_luka_berat and not ev.korban_luka_ringan and not ev.korban_hilang and not ev.korban_mengungsi %}
+                    <div class="text-slate-400 italic">&bull; Nihil korban jiwa</div>
+                    {% endif %}
+                  </div>
+
+                  <div class="font-bold text-slate-800 text-[10px] uppercase tracking-wider pt-1 border-t border-slate-100 mt-1">Kerugian Materiil:</div>
+                  <div class="text-[10.5px] leading-tight space-y-0.5">
+                    {% if ev.rumah_rusak_berat %}<div>&bull; {{ ev.rumah_rusak_berat }} Unit Rusak Berat</div>{% endif %}
+                    {% if ev.rumah_rusak_sedang %}<div>&bull; {{ ev.rumah_rusak_sedang }} Unit Rusak Sedang</div>{% endif %}
+                    {% if ev.rumah_rusak_ringan %}<div>&bull; {{ ev.rumah_rusak_ringan }} Unit Rusak Ringan</div>{% endif %}
+                    {% if ev.rumah_terendam %}<div>&bull; <strong class="text-blue-800">{{ ev.rumah_terendam }} Unit Terendam</strong> {% if ev.tma_cm %}(TMA ±{{ ev.tma_cm }} cm){% endif %}</div>{% endif %}
+                    {% if ev.fasum_rusak %}<div>&bull; {{ ev.fasum_rusak }} Unit Fasum Terdampak</div>{% endif %}
+                    {% if not ev.rumah_rusak_berat and not ev.rumah_rusak_sedang and not ev.rumah_rusak_ringan and not ev.rumah_terendam and not ev.fasum_rusak %}
+                    <div class="text-slate-400 italic">&bull; Nihil kerugian materiil</div>
+                    {% endif %}
+                  </div>
+                </td>
+
+                <!-- Col 5: Keterangan -->
+                <td class="border border-slate-300 py-2 px-3 space-y-1.5">
+                  <div>
+                    <span class="font-bold text-[10px] uppercase text-slate-700 block">Kronologis:</span>
+                    <p class="text-[10.5px] leading-relaxed text-slate-800">
+                      {{ ev.lead_article.isi_ringkas|default:ev.kondisi_mutakhir|default:"Dipicu cuaca ekstrem di wilayah setempat." }}
+                    </p>
+                  </div>
+                  <div>
+                    <span class="font-bold text-[10px] uppercase text-slate-700 block">Upaya TRC:</span>
+                    <p class="text-[10.5px] leading-relaxed text-slate-700">
+                      {{ ev.upaya|default:"Koordinasi dengan BPBD setempat." }}
+                    </p>
+                  </div>
+                </td>
+
+                <!-- Col 6: Sumber Informasi -->
+                <td class="border border-slate-300 py-2 px-3 font-mono text-[10px]">
+                  {% if ev.lead_article %}
+                  <div class="font-bold text-slate-900">{{ ev.lead_article.nama_portal }}</div>
+                  <div class="text-slate-500 line-clamp-2 mt-0.5">"{{ ev.lead_article.judul }}"</div>
+                  {% else %}
+                  <div class="text-slate-700">Posko BPBD Setempat</div>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="6" class="border border-slate-300 py-6 text-center text-slate-400 italic">
+                  Nihil kejadian bencana terverifikasi pada siklus ini.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3. TABEL PETUGAS PIKET RESMI (8 PERSONEL) -->
+        <div class="pt-4 border-t border-slate-300">
+          <div class="text-center font-bold text-xs uppercase tracking-wider text-slate-800 mb-3">
+            PETUGAS PIKET PUSDALOPS BNPB (REGU SHIFT DINAS 24 JAM)
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-[10.5px] font-mono">
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 1</div>
+              <div class="font-bold text-slate-800">Fuji Setiawan</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 2</div>
+              <div class="font-bold text-slate-800">Rahmat Suganda</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 3</div>
+              <div class="font-bold text-slate-800">Haris Ariwibowo</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 4</div>
+              <div class="font-bold text-slate-800">Ade Wahyudin</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 5</div>
+              <div class="font-bold text-slate-800">Johan Maliki</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 6</div>
+              <div class="font-bold text-slate-800">M. Yudha E.P.</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 7</div>
+              <div class="font-bold text-slate-800">Iala Setiawan</div>
+            </div>
+            <div class="p-2 border border-slate-200 rounded bg-slate-50">
+              <div class="text-slate-400 text-[9px]">Petugas 8</div>
+              <div class="font-bold text-slate-800">Teddy Darmawan</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% include "dashboard/modals/verification_modal.html" %}
+
+<script>
+  function openLogbookPreviewModal() {
+    const m = document.getElementById('modalPreviewLogbook');
+    if (m) m.classList.remove('hidden');
+  }
+
+  function closeLogbookPreviewModal() {
+    const m = document.getElementById('modalPreviewLogbook');
+    if (m) m.classList.add('hidden');
+  }
+
+  // Close preview on Esc
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      closeLogbookPreviewModal();
+    }
+  });
+</script>
+
+{% include "dashboard/modals/manual_entry_modal.html" %}
+
+<!-- Toast Notification Container -->
+<div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+<script>
+  // AJAX Toggle Masuk Laporan Harian (Sitrep Bagian A)
+  function toggleSitrepSelection(eventId) {
+    const btn = document.getElementById(`btn-sitrep-${eventId}`);
+    const icon = document.getElementById(`icon-sitrep-${eventId}`);
+    const text = document.getElementById(`text-sitrep-${eventId}`);
+    const row = document.getElementById(`row-event-${eventId}`);
+    const counter = document.getElementById('counterSitrepSelected');
+
+    btn.disabled = true;
+    btn.classList.add('opacity-50');
+
+    fetch(`/api/event/${eventId}/toggle-sitrep/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': getCookie('csrftoken'),
+        'Content-Type': 'application/json'
+      }
+    })
+    .then(res => res.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.classList.remove('opacity-50');
+
+      if (data.success) {
+        if (data.masuk_laporan_harian) {
+          btn.className = 'w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white ring-1 ring-emerald-600';
+          icon.textContent = 'check_circle';
+          text.textContent = 'Lap. Harian';
+          row.classList.add('bg-emerald-50/15');
+          showToast(`✓ Kejadian ${data.kode_kejadian} DIMASUKKAN ke Laporan Harian!`, 'success');
+          if (counter) counter.textContent = parseInt(counter.textContent || 0) + 1;
+        } else {
+          btn.className = 'w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer bg-white hover:bg-slate-100 text-slate-700 border border-slate-300';
+          icon.textContent = 'add_circle_outline';
+          text.textContent = 'Pilih ke Lap. Harian';
+          row.classList.remove('bg-emerald-50/15');
+          showToast(`Kejadian ${data.kode_kejadian} DIKELUARKAN dari Laporan Harian.`, 'info');
+          if (counter) counter.textContent = Math.max(0, parseInt(counter.textContent || 0) - 1);
+        }
+      } else {
+        showToast(data.message || 'Gagal mengubah status sitrep', 'error');
+      }
+    })
+    .catch(err => {
+      btn.disabled = false;
+      btn.classList.remove('opacity-50');
+      showToast('Terjadi kesalahan jaringan.', 'error');
+      console.error(err);
+    });
+  }
+
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    const toast = document.createElement('div');
+    const bgClass = type === 'success' ? 'bg-emerald-900 border-emerald-700 text-white' : (type === 'error' ? 'bg-rose-900 border-rose-700 text-white' : 'bg-slate-900 border-slate-700 text-white');
+    toast.className = `${bgClass} border px-4 py-2.5 rounded-lg shadow-xl text-xs font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+    toast.innerHTML = `<span class="material-symbols-outlined text-[16px]">${type === 'success' ? 'check_circle' : (type === 'error' ? 'error' : 'info')}</span><span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => {
+      toast.classList.remove('translate-y-2', 'opacity-0');
+    }, 10);
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'translate-y-2');
+      setTimeout(() => toast.remove(), 300);
+    }, 3500);
+  }
+</script>
+{% endblock %}
