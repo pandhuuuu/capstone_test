@@ -1,0 +1,79 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-08 MENGELOLA PENGATURAN DAN MASTER DATA\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Administrator</color></size>
+
+actor "Administrator" as Admin #fee2e2
+boundary "Django Admin UI\n(:AdminMasterDataView)" as UI #ffffff
+control "Admin Controller\n(:ModelAdminController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+Admin -> UI : Buka Portal Django Admin (/admin/) & Pilih Master Data (Wilayah / Sumber)
+activate UI
+
+UI -> Ctrl : GET /admin/disasters/masterwilayah/
+activate Ctrl
+Ctrl -> DB : SELECT master_wilayah LIMIT 100
+activate DB
+DB --> Ctrl : Data Master Wilayah Kemendagri
+deactivate DB
+Ctrl --> UI : Tampilkan Tabel Master Data
+deactivate Ctrl
+UI --> Admin : Tampilkan Halaman Pengelolaan Data Acuan
+
+alt Tambah Data Baru [Sub Flow S-1]
+  Admin -> UI : Klik [Tambah Master Data], Masukkan Form & Simpan
+  UI -> Ctrl : POST /admin/disasters/masterwilayah/add/ (payload)
+  activate Ctrl
+  Ctrl -> Ctrl : Validasi Format Kode Wilayah Kemendagri
+  Ctrl -> DB : INSERT INTO master_wilayah (kode, provinsi, kabupaten, status_aktif=True)
+  activate DB
+  DB --> Ctrl : Record Berhasil Ditambahkan
+  deactivate DB
+  Ctrl --> UI : 302 Redirect (Pesan Berhasil: Data Berhasil Ditambahkan)
+  UI --> Admin : Tampilkan Notifikasi Sukses & Muat Ulang Daftar
+
+else Ubah Data Eksisting [Sub Flow S-2]
+  Admin -> UI : Pilih Baris Data, Perbaiki Isian & Simpan
+  UI -> Ctrl : POST /admin/disasters/masterwilayah/{id}/change/ (payload)
+  activate Ctrl
+  Ctrl -> DB : UPDATE master_wilayah SET nama=new_val WHERE id={id}
+  activate DB
+  DB --> Ctrl : Update Berhasil
+  deactivate DB
+  Ctrl --> UI : 302 Redirect (Perubahan Berhasil Disimpan)
+  UI --> Admin : Tampilkan Notifikasi Sukses Pembaruan
+
+else Data Masukan Tidak Valid [Alternate Flow A-1]
+  Ctrl --> UI : Form Error (Kode Wilayah Duplikat atau Format Keliru)
+  UI --> Admin : Tampilkan Pesan Kesalahan Validasi di Formulir
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

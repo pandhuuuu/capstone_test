@@ -1,0 +1,76 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-05 MENGGABUNGKAN BERITA DUPLIKAT\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Verifikasi & Administrator</color></size>
+
+actor "Petugas Verifikasi /\nAdministrator" as User #e0f2fe
+boundary "Modal Penggabungan\n(:MergeDuplicateModal)" as UI #ffffff
+control "Deduplication Engine\n(:DeduplicationController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Daftar Berita & Pilih Berita Berindikasi Duplikat
+activate UI
+
+UI -> Ctrl : GET /api/dedup/candidates/?ids=101,102
+activate Ctrl
+Ctrl -> DB : SELECT berita_bencana WHERE id IN (101, 102)
+activate DB
+DB --> Ctrl : Rekaman Berita Terpilih
+deactivate DB
+Ctrl --> UI : Tampilkan Perbandingan Isi & Skor Kemiripan NLP
+deactivate Ctrl
+UI --> User : Tampilkan Layar Komparasi Berita Berdampingan
+
+User -> User : Bandingkan Konten Berita & Konfirmasi Duplikasi
+
+alt Konfirmasi Penggabungan Valid
+  User -> UI : Pilih Berita Utama (Lead) & Klik [🔗 Gabungkan Berita]
+  UI -> Ctrl : POST /api/dedup/merge/ (lead_id=101, child_id=102)
+  activate Ctrl
+
+  Ctrl -> DB : UPDATE berita_bencana SET master_source_id=101, is_duplicate=True WHERE id=102
+  activate DB
+  DB --> Ctrl : Relasi Duplikat Berhasil Dibuat
+  deactivate DB
+
+  Ctrl -> DB : INSERT INTO audit_log (action='MERGE_DUPLICATE', lead=101, merged=102, user=User)
+  activate DB
+  DB --> Ctrl : Log Audit Recorded
+  deactivate DB
+
+  Ctrl --> UI : 200 OK (Berita Berhasil Digabung ke Induk Tunggal)
+  deactivate Ctrl
+  UI --> User : Tampilkan Notifikasi Sukses & Perbarui Daftar Jadi 1 Entri Terkonsolidasi
+
+else Berita Ternyata Bukan Duplikat [Alternate Flow A-1]
+  User -> UI : Klik [Batal / Bukan Duplikat]
+  UI --> User : Proses Penggabungan Dibatalkan (Berita Tetap Terpisah)
+end
+
+deactivate UI
+
+@enduml

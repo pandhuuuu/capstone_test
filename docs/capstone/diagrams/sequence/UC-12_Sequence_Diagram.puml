@@ -1,0 +1,78 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-12 MENGUNDUH LAPORAN WORD (.DOCX)\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Penyusun Laporan & Administrator</color></size>
+
+actor "Petugas Penyusun Laporan /\nAdministrator" as User #dcfce7
+boundary "Pusat Ekspor Laporan\n(:ExportCenterView)" as UI #ffffff
+control "Export Controller\n(:ExportController)" as Ctrl #eff6ff
+control "Docx Sitrep Generator\n(:DocxSitrepGenerator)" as Generator #faf5ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Pusat Ekspor Laporan
+activate UI
+
+UI -> Ctrl : GET /export/center/
+activate Ctrl
+Ctrl -> DB : SELECT siklus_harian, laporan_harian ORDER BY tanggal DESC
+activate DB
+DB --> Ctrl : Daftar Laporan & Siklus yang Tersedia
+deactivate DB
+Ctrl --> UI : Tampilkan Pilihan Periode Laporan
+deactivate Ctrl
+UI --> User : Tampilkan Antarmuka Pusat Ekspor Dokumen
+
+User -> UI : Pilih Periode & Klik [📄 Unduh Laporan Word]
+activate UI
+
+UI -> Ctrl : GET /export/docx/?siklus={siklus_id}
+activate Ctrl
+
+Ctrl -> DB : SELECT kejadian_bencana WHERE siklus_id={siklus_id} AND status='VALID'
+activate DB
+DB --> Ctrl : Data Terkurasi Kejadian Bencana
+deactivate DB
+
+alt Data Laporan Siap Diekspor
+  Ctrl -> Generator : generate_bnpb_docx(kejadian_list, siklus_info)
+  activate Generator
+  Generator -> Generator : Format Standar Tata Naskah Dinas BNPB (Tabel 5 Blok, Kop Surat, Rekapitulasi)
+  Generator --> Ctrl : Berkas Binary File (.docx)
+  deactivate Generator
+
+  Ctrl --> UI : 200 OK FileStream (Content-Type: application/vnd.openxmlformats-officedocument)
+  UI --> User : Mulai Pengunduhan Berkas Otomatis (Lapsit_Bagian_A_BNPB.docx)
+
+else Laporan Tidak Tersedia [Alternate Flow A-1]
+  Ctrl --> UI : 404 Not Found (Data Laporan Belum Terbit untuk Periode Terpilih)
+  UI --> User : Tampilkan Pesan Informasi "Laporan belum tersedia untuk diunduh"
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

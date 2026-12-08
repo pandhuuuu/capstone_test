@@ -1,0 +1,71 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-01 MENJALANKAN SCRAPING MELALUI SYNC NOW\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Verifikasi & Administrator</color></size>
+
+actor "Petugas Verifikasi /\nAdministrator" as User #e0f2fe
+boundary "Dasbor Pemantauan\n(:DashboardView)" as UI #ffffff
+control "Ingestion Controller\n(:IngestionController)" as Ctrl #eff6ff
+control "Live Sync Pipeline\n(:LiveSyncPipeline)" as Pipeline #f0fdf4
+participant "External Sources\n(RSS, BMKG, USGS)" as External #fef3c7
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Halaman Pemantauan Berita & Klik [🔄 Sync Now]
+activate UI
+
+UI -> Ctrl : POST /api/ingestion/sync-now/
+activate Ctrl
+
+Ctrl -> Pipeline : run_live_ingestion_pipeline()
+activate Pipeline
+
+Pipeline -> External : Request Feed Berita & Data Kegempaan
+activate External
+External --> Pipeline : Berkas Berita XML/JSON Multi-Kanal
+deactivate External
+
+Pipeline -> Pipeline : Ekstraksi Entitas & Filter Gempa Darat M>=4.5
+Pipeline -> DB : SELECT master_wilayah (Kemendagri Hierarchy)
+activate DB
+DB --> Pipeline : Master Wilayah Provinsi / Kab / Kota
+deactivate DB
+
+Pipeline -> DB : INSERT INTO berita_bencana (status='PENDING', is_read=False)
+activate DB
+DB --> Pipeline : Records Tersimpan (ID Berita)
+deactivate DB
+
+Pipeline --> Ctrl : Ringkasan Hasil Scraping (Total: N Berita Baru)
+deactivate Pipeline
+
+Ctrl --> UI : 200 OK JSON (success=True, count=N, status='PENDING')
+deactivate Ctrl
+
+UI --> User : Tampilkan Notifikasi Sinkronisasi Berhasil & Muat Ulang Antrean Berita
+deactivate UI
+
+@enduml

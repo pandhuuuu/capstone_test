@@ -1,0 +1,71 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-11 MENYUSUN LAPORAN HARIAN\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Penyusun Laporan & Administrator</color></size>
+
+actor "Petugas Penyusun Laporan /\nAdministrator" as User #dcfce7
+boundary "Penyusunan Laporan\n(:ReportDraftingView)" as UI #ffffff
+control "Sitrep Controller\n(:SitrepReportController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Fitur Penyusunan Laporan & Pilih Periode Siklus 24 Jam
+activate UI
+
+UI -> Ctrl : GET /api/reports/draft-preview/?siklus={siklus_id}
+activate Ctrl
+
+Ctrl -> DB : SELECT * FROM kejadian_bencana WHERE siklus_id={siklus_id} AND status='VALID'
+activate DB
+DB --> Ctrl : Kumpulan Kejadian Valid Sesuai Kriteria Pelaporan
+deactivate DB
+
+alt Data Kejadian Valid Ditemukan
+  Ctrl -> Ctrl : Agregasi Data per Klaster & Siapkan Narasi Draf Awal
+  Ctrl --> UI : 200 OK (Draf Narasi Laporan Harian)
+  UI --> User : Tampilkan Draf Laporan Harian di Antarmuka Editor
+
+  opt Edit Narasi Draf [Sub Flow S-1]
+    User -> UI : Perbaiki / Tambahkan Catatan Narasi Laporan
+    User -> UI : Klik [💾 Simpan Draf Laporan]
+    UI -> Ctrl : POST /api/reports/save-draft/ (payload narasi)
+    Ctrl -> DB : INSERT / UPDATE laporan_harian (siklus_id, narasi_draft, updated_by=User)
+    activate DB
+    DB --> Ctrl : Draf Tersimpan
+    deactivate DB
+    Ctrl --> UI : 200 OK (Draf Laporan Berhasil Disimpan)
+    UI --> User : Tampilkan Notifikasi Sukses & Simpan Status Siap Ekspor
+  end
+
+else Tidak Ada Data Memenuhi Kriteria [Alternate Flow A-1]
+  Ctrl --> UI : 200 OK (data_count=0)
+  UI --> User : Tampilkan Informasi "Data untuk periode ini belum tersedia / belum memenuhi kriteria"
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

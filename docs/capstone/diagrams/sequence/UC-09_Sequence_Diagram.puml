@@ -1,0 +1,83 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-09 MENGELOLA AKUN DAN ROLE\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Administrator</color></size>
+
+actor "Administrator" as Admin #fee2e2
+boundary "Pengelolaan Akun & Role\n(:UserManagementView)" as UI #ffffff
+control "Auth RBAC Controller\n(:AuthAdminController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+Admin -> UI : Buka Menu Pengelolaan Akun Pengguna (/admin/auth/user/)
+activate UI
+
+UI -> Ctrl : GET /admin/auth/user/
+activate Ctrl
+Ctrl -> DB : SELECT auth_user JOIN auth_group
+activate DB
+DB --> Ctrl : Daftar Pengguna & Penugasan Role (TIM_PIKET, TIM_LAPORAN, ADMIN)
+deactivate DB
+Ctrl --> UI : Tampilkan Tabel Pengguna Sistem
+deactivate Ctrl
+UI --> Admin : Tampilkan Daftar Akun dan Role Pengguna
+
+alt Tambah Akun Baru [Sub Flow S-1]
+  Admin -> UI : Klik [Tambah Pengguna], Masukkan Username, Email, Password, & Pilih Role
+  UI -> Ctrl : POST /admin/auth/user/add/ (payload)
+  activate Ctrl
+  Ctrl -> Ctrl : Validasi Kredensial & Enkripsi Password (PBKDF2 SHA-256)
+  Ctrl -> DB : INSERT INTO auth_user (username, password_hash, email, is_active=True)
+  activate DB
+  DB --> Ctrl : User ID Baru
+  deactivate DB
+  Ctrl -> DB : INSERT INTO auth_user_groups (user_id, group_id)
+  activate DB
+  DB --> Ctrl : Role Assigned
+  deactivate DB
+  Ctrl --> UI : 302 Redirect (Akun Berhasil Dibuat)
+  UI --> Admin : Tampilkan Pesan Sukses Pembuatan Akun Baru
+
+else Ubah Data Akun atau Role [Sub Flow S-2]
+  Admin -> UI : Pilih Akun, Ubah Status Aktif / Penugasan Grup Role & Simpan
+  UI -> Ctrl : POST /admin/auth/user/{id}/change/
+  activate Ctrl
+  Ctrl -> DB : UPDATE auth_user & auth_user_groups WHERE id={id}
+  activate DB
+  DB --> Ctrl : OK
+  deactivate DB
+  Ctrl --> UI : 302 Redirect (Perubahan Akun Berhasil Disimpan)
+  UI --> Admin : Tampilkan Notifikasi Sukses Pembaruan Akun
+
+else Kredensial Tidak Valid [Alternate Flow A-1]
+  Ctrl --> UI : Form Error (Username Sudah Digunakan / Password Terlalu Pendek)
+  UI --> Admin : Tampilkan Pesan Galat Validasi Pengguna
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml
