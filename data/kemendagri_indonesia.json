@@ -1,0 +1,4242 @@
+[
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.01",
+    "kab_kota_nama": "KABUPATEN SIMEULUE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.02",
+    "kab_kota_nama": "KABUPATEN ACEH SINGKIL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.03",
+    "kab_kota_nama": "KABUPATEN ACEH SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.04",
+    "kab_kota_nama": "KABUPATEN ACEH TENGGARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.05",
+    "kab_kota_nama": "KABUPATEN ACEH TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.06",
+    "kab_kota_nama": "KABUPATEN ACEH TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.07",
+    "kab_kota_nama": "KABUPATEN ACEH BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.08",
+    "kab_kota_nama": "KABUPATEN ACEH BESAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.09",
+    "kab_kota_nama": "KABUPATEN PIDIE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.10",
+    "kab_kota_nama": "KABUPATEN BIREUEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.11",
+    "kab_kota_nama": "KABUPATEN ACEH UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.12",
+    "kab_kota_nama": "KABUPATEN ACEH BARAT DAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.13",
+    "kab_kota_nama": "KABUPATEN GAYO LUES",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.14",
+    "kab_kota_nama": "KABUPATEN ACEH TAMIANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.15",
+    "kab_kota_nama": "KABUPATEN NAGAN RAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.16",
+    "kab_kota_nama": "KABUPATEN ACEH JAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.17",
+    "kab_kota_nama": "KABUPATEN BENER MERIAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.18",
+    "kab_kota_nama": "KABUPATEN PIDIE JAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.71",
+    "kab_kota_nama": "KOTA BANDA ACEH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.72",
+    "kab_kota_nama": "KOTA SABANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.73",
+    "kab_kota_nama": "KOTA LANGSA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.74",
+    "kab_kota_nama": "KOTA LHOKSEUMAWE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.75",
+    "kab_kota_nama": "KOTA SUBULUSSALAM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.01",
+    "kab_kota_nama": "KABUPATEN NIAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.02",
+    "kab_kota_nama": "KABUPATEN MANDAILING NATAL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.03",
+    "kab_kota_nama": "KABUPATEN TAPANULI SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.04",
+    "kab_kota_nama": "KABUPATEN TAPANULI TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.05",
+    "kab_kota_nama": "KABUPATEN TAPANULI UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.06",
+    "kab_kota_nama": "KABUPATEN TOBA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.07",
+    "kab_kota_nama": "KABUPATEN LABUHAN BATU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.08",
+    "kab_kota_nama": "KABUPATEN ASAHAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.09",
+    "kab_kota_nama": "KABUPATEN SIMALUNGUN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.10",
+    "kab_kota_nama": "KABUPATEN DAIRI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.11",
+    "kab_kota_nama": "KABUPATEN KARO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.12",
+    "kab_kota_nama": "KABUPATEN DELI SERDANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.13",
+    "kab_kota_nama": "KABUPATEN LANGKAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.14",
+    "kab_kota_nama": "KABUPATEN NIAS SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.15",
+    "kab_kota_nama": "KABUPATEN HUMBANG HASUNDUTAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.16",
+    "kab_kota_nama": "KABUPATEN PAKPAK BHARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.17",
+    "kab_kota_nama": "KABUPATEN SAMOSIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.18",
+    "kab_kota_nama": "KABUPATEN SERDANG BEDAGAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.19",
+    "kab_kota_nama": "KABUPATEN BATU BARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.20",
+    "kab_kota_nama": "KABUPATEN PADANG LAWAS UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.21",
+    "kab_kota_nama": "KABUPATEN PADANG LAWAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.22",
+    "kab_kota_nama": "KABUPATEN LABUHAN BATU SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.23",
+    "kab_kota_nama": "KABUPATEN LABUHAN BATU UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.24",
+    "kab_kota_nama": "KABUPATEN NIAS UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.25",
+    "kab_kota_nama": "KABUPATEN NIAS BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.71",
+    "kab_kota_nama": "KOTA SIBOLGA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.72",
+    "kab_kota_nama": "KOTA TANJUNG BALAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.73",
+    "kab_kota_nama": "KOTA PEMATANG SIANTAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.74",
+    "kab_kota_nama": "KOTA TEBING TINGGI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.75",
+    "kab_kota_nama": "KOTA MEDAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.76",
+    "kab_kota_nama": "KOTA BINJAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.77",
+    "kab_kota_nama": "KOTA PADANGSIDIMPUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "12",
+    "provinsi_nama": "SUMATERA UTARA",
+    "kab_kota_kode": "12.78",
+    "kab_kota_nama": "KOTA GUNUNGSITOLI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.01",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN MENTAWAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.02",
+    "kab_kota_nama": "KABUPATEN PESISIR SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.03",
+    "kab_kota_nama": "KABUPATEN SOLOK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.04",
+    "kab_kota_nama": "KABUPATEN SIJUNJUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.05",
+    "kab_kota_nama": "KABUPATEN TANAH DATAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.06",
+    "kab_kota_nama": "KABUPATEN AGAM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.07",
+    "kab_kota_nama": "KABUPATEN LIMA PULUH KOTA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.08",
+    "kab_kota_nama": "KABUPATEN PASAMAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.09",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN MENTAWAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.10",
+    "kab_kota_nama": "KABUPATEN DHARMASRAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.11",
+    "kab_kota_nama": "KABUPATEN SOLOK SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.12",
+    "kab_kota_nama": "KABUPATEN PASAMAN BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.71",
+    "kab_kota_nama": "KOTA PADANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.72",
+    "kab_kota_nama": "KOTA SOLOK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.73",
+    "kab_kota_nama": "KOTA SAWAHLUNTO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.74",
+    "kab_kota_nama": "KOTA PADANG PANJANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.75",
+    "kab_kota_nama": "KOTA BUKITTINGGI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.76",
+    "kab_kota_nama": "KOTA PAYAKUMBUH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.77",
+    "kab_kota_nama": "KOTA PARIAMAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.01",
+    "kab_kota_nama": "KABUPATEN KUANTAN SINGINGI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.02",
+    "kab_kota_nama": "KABUPATEN INDRAGIRI HULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.03",
+    "kab_kota_nama": "KABUPATEN INDRAGIRI HILIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.04",
+    "kab_kota_nama": "KABUPATEN PELALAWAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.05",
+    "kab_kota_nama": "KABUPATEN SIAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.06",
+    "kab_kota_nama": "KABUPATEN KAMPAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.07",
+    "kab_kota_nama": "KABUPATEN ROKAN HULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.08",
+    "kab_kota_nama": "KABUPATEN BENGKALIS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.09",
+    "kab_kota_nama": "KABUPATEN ROKAN HILIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.10",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN MERANTI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.71",
+    "kab_kota_nama": "KOTA PEKANBARU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "14",
+    "provinsi_nama": "RIAU",
+    "kab_kota_kode": "14.72",
+    "kab_kota_nama": "KOTA DUMAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.01",
+    "kab_kota_nama": "KABUPATEN KERINCI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.02",
+    "kab_kota_nama": "KABUPATEN MERANGIN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.03",
+    "kab_kota_nama": "KABUPATEN SAROLANGUN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.04",
+    "kab_kota_nama": "KABUPATEN BATANG HARI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.05",
+    "kab_kota_nama": "KABUPATEN MUARO JAMBI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.06",
+    "kab_kota_nama": "KABUPATEN TANJUNG JABUNG BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.07",
+    "kab_kota_nama": "KABUPATEN TANJUNG JABUNG TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.08",
+    "kab_kota_nama": "KABUPATEN BUNGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.09",
+    "kab_kota_nama": "KABUPATEN TEBO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.71",
+    "kab_kota_nama": "KOTA JAMBI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "15",
+    "provinsi_nama": "JAMBI",
+    "kab_kota_kode": "15.72",
+    "kab_kota_nama": "KOTA SUNGAI PENUH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.01",
+    "kab_kota_nama": "KABUPATEN OGAN KOMERING ULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.02",
+    "kab_kota_nama": "KABUPATEN OGAN KOMERING ILIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.03",
+    "kab_kota_nama": "KABUPATEN MUARA ENIM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.04",
+    "kab_kota_nama": "KABUPATEN LAHAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.05",
+    "kab_kota_nama": "KABUPATEN MUSI RAWAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.06",
+    "kab_kota_nama": "KABUPATEN MUSI BANYUASIN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.07",
+    "kab_kota_nama": "KABUPATEN BANYUASIN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.08",
+    "kab_kota_nama": "KABUPATEN OKU TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.09",
+    "kab_kota_nama": "KABUPATEN OKU SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.10",
+    "kab_kota_nama": "KABUPATEN OGAN ILIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.11",
+    "kab_kota_nama": "KABUPATEN EMPAT LAWANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.12",
+    "kab_kota_nama": "KABUPATEN PENUKAL ABAB LEMATANG ILIR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.13",
+    "kab_kota_nama": "KABUPATEN MUSI RAWAS UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.71",
+    "kab_kota_nama": "KOTA PALEMBANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.72",
+    "kab_kota_nama": "KOTA PRABUMULIH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.73",
+    "kab_kota_nama": "KOTA PAGAR ALAM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "16",
+    "provinsi_nama": "SUMATERA SELATAN",
+    "kab_kota_kode": "16.74",
+    "kab_kota_nama": "KOTA LUBUK LINGGAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.01",
+    "kab_kota_nama": "KABUPATEN BENGKULU SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.02",
+    "kab_kota_nama": "KABUPATEN REJANG LEBONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.03",
+    "kab_kota_nama": "KABUPATEN BENGKULU UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.04",
+    "kab_kota_nama": "KABUPATEN KAUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.05",
+    "kab_kota_nama": "KABUPATEN SELUMA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.06",
+    "kab_kota_nama": "KABUPATEN MUKO MUKO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.07",
+    "kab_kota_nama": "KABUPATEN LEBONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.08",
+    "kab_kota_nama": "KABUPATEN KEPAHIANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.09",
+    "kab_kota_nama": "KABUPATEN BENGKULU TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "17",
+    "provinsi_nama": "BENGKULU",
+    "kab_kota_kode": "17.71",
+    "kab_kota_nama": "KOTA BENGKULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.01",
+    "kab_kota_nama": "KABUPATEN LAMPUNG BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.02",
+    "kab_kota_nama": "KABUPATEN TANGGAMUS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.03",
+    "kab_kota_nama": "KABUPATEN LAMPUNG SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.04",
+    "kab_kota_nama": "KABUPATEN LAMPUNG TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.05",
+    "kab_kota_nama": "KABUPATEN LAMPUNG TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.06",
+    "kab_kota_nama": "KABUPATEN LAMPUNG UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.07",
+    "kab_kota_nama": "KABUPATEN WAY KANAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.08",
+    "kab_kota_nama": "KABUPATEN TULANG BAWANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.09",
+    "kab_kota_nama": "KABUPATEN PESAWARAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.10",
+    "kab_kota_nama": "KABUPATEN PRINGSEWU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.11",
+    "kab_kota_nama": "KABUPATEN MESUJI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.12",
+    "kab_kota_nama": "KABUPATEN TULANG BAWANG BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.13",
+    "kab_kota_nama": "KABUPATEN PESISIR BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.71",
+    "kab_kota_nama": "KOTA BANDAR LAMPUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "18",
+    "provinsi_nama": "LAMPUNG",
+    "kab_kota_kode": "18.72",
+    "kab_kota_nama": "KOTA METRO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.01",
+    "kab_kota_nama": "KABUPATEN BANGKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.02",
+    "kab_kota_nama": "KABUPATEN BELITUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.03",
+    "kab_kota_nama": "KABUPATEN BANGKA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.04",
+    "kab_kota_nama": "KABUPATEN BANGKA TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.05",
+    "kab_kota_nama": "KABUPATEN BANGKA SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.06",
+    "kab_kota_nama": "KABUPATEN BELITUNG TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "19",
+    "provinsi_nama": "KEPULAUAN BANGKA BELITUNG",
+    "kab_kota_kode": "19.71",
+    "kab_kota_nama": "KOTA PANGKAL PINANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.01",
+    "kab_kota_nama": "KABUPATEN KARIMUN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.02",
+    "kab_kota_nama": "KABUPATEN BINTAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.03",
+    "kab_kota_nama": "KABUPATEN NATUNA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.04",
+    "kab_kota_nama": "KABUPATEN LINGGA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.05",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN ANAMBAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.71",
+    "kab_kota_nama": "KOTA BATAM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "21",
+    "provinsi_nama": "KEPULAUAN RIAU",
+    "kab_kota_kode": "21.72",
+    "kab_kota_nama": "KOTA TANJUNG PINANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.01",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN SERIBU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.71",
+    "kab_kota_nama": "KOTA JAKARTA PUSAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.72",
+    "kab_kota_nama": "KOTA JAKARTA UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.73",
+    "kab_kota_nama": "KOTA JAKARTA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.74",
+    "kab_kota_nama": "KOTA JAKARTA SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.75",
+    "kab_kota_nama": "KOTA JAKARTA TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.01",
+    "kab_kota_nama": "KABUPATEN BOGOR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.02",
+    "kab_kota_nama": "KABUPATEN SUKABUMI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.03",
+    "kab_kota_nama": "KABUPATEN CIANJUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.04",
+    "kab_kota_nama": "KABUPATEN BANDUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.05",
+    "kab_kota_nama": "KABUPATEN GARUT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.06",
+    "kab_kota_nama": "KABUPATEN TASIKMALAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.07",
+    "kab_kota_nama": "KABUPATEN CIAMIS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.08",
+    "kab_kota_nama": "KABUPATEN KUNINGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.09",
+    "kab_kota_nama": "KABUPATEN CIREBON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.10",
+    "kab_kota_nama": "KABUPATEN MAJALENGKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.11",
+    "kab_kota_nama": "KABUPATEN SUMEDANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.12",
+    "kab_kota_nama": "KABUPATEN INDRAMAYU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.13",
+    "kab_kota_nama": "KABUPATEN SUBANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.14",
+    "kab_kota_nama": "KABUPATEN PURWAKARTA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.15",
+    "kab_kota_nama": "KABUPATEN KARAWANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.16",
+    "kab_kota_nama": "KABUPATEN BEKASI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.17",
+    "kab_kota_nama": "KABUPATEN BANDUNG BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.18",
+    "kab_kota_nama": "KABUPATEN PANGANDARAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.71",
+    "kab_kota_nama": "KOTA BOGOR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.72",
+    "kab_kota_nama": "KOTA SUKABUMI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.73",
+    "kab_kota_nama": "KOTA BANDUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.74",
+    "kab_kota_nama": "KOTA CIREBON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.75",
+    "kab_kota_nama": "KOTA BEKASI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.76",
+    "kab_kota_nama": "KOTA DEPOK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.77",
+    "kab_kota_nama": "KOTA CIMAHI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.78",
+    "kab_kota_nama": "KOTA TASIKMALAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.79",
+    "kab_kota_nama": "KOTA BANJAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.01",
+    "kab_kota_nama": "KABUPATEN CILACAP",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.02",
+    "kab_kota_nama": "KABUPATEN BANYUMAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.03",
+    "kab_kota_nama": "KABUPATEN PURBALINGGA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.04",
+    "kab_kota_nama": "KABUPATEN BANJARNEGARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.05",
+    "kab_kota_nama": "KABUPATEN KEBUMEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.06",
+    "kab_kota_nama": "KABUPATEN PURWOREJO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.07",
+    "kab_kota_nama": "KABUPATEN WONOSOBO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.08",
+    "kab_kota_nama": "KABUPATEN MAGELANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.09",
+    "kab_kota_nama": "KABUPATEN BOYOLALI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.10",
+    "kab_kota_nama": "KABUPATEN KLATEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.11",
+    "kab_kota_nama": "KABUPATEN SUKOHARJO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.12",
+    "kab_kota_nama": "KABUPATEN WONOGIRI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.13",
+    "kab_kota_nama": "KABUPATEN KARANGANYAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.14",
+    "kab_kota_nama": "KABUPATEN SRAGEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.15",
+    "kab_kota_nama": "KABUPATEN GROBOGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.16",
+    "kab_kota_nama": "KABUPATEN BLORA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.17",
+    "kab_kota_nama": "KABUPATEN REMBANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.18",
+    "kab_kota_nama": "KABUPATEN PATI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.19",
+    "kab_kota_nama": "KABUPATEN KUDUS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.20",
+    "kab_kota_nama": "KABUPATEN JEPARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.21",
+    "kab_kota_nama": "KABUPATEN DEMAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.22",
+    "kab_kota_nama": "KABUPATEN SEMARANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.23",
+    "kab_kota_nama": "KABUPATEN TEMANGGUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.24",
+    "kab_kota_nama": "KABUPATEN KENDAL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.25",
+    "kab_kota_nama": "KABUPATEN BATANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.26",
+    "kab_kota_nama": "KABUPATEN PEKALONGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.27",
+    "kab_kota_nama": "KABUPATEN PEMALANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.28",
+    "kab_kota_nama": "KABUPATEN TEGAL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.29",
+    "kab_kota_nama": "KABUPATEN BREBES",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.71",
+    "kab_kota_nama": "KOTA MAGELANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.72",
+    "kab_kota_nama": "KOTA SURAKARTA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.73",
+    "kab_kota_nama": "KOTA SALATIGA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.74",
+    "kab_kota_nama": "KOTA SEMARANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.75",
+    "kab_kota_nama": "KOTA PEKALONGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.76",
+    "kab_kota_nama": "KOTA TEGAL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "34",
+    "provinsi_nama": "DI YOGYAKARTA",
+    "kab_kota_kode": "34.01",
+    "kab_kota_nama": "KABUPATEN KULON PROGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "34",
+    "provinsi_nama": "DI YOGYAKARTA",
+    "kab_kota_kode": "34.02",
+    "kab_kota_nama": "KABUPATEN BANTUL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "34",
+    "provinsi_nama": "DI YOGYAKARTA",
+    "kab_kota_kode": "34.03",
+    "kab_kota_nama": "KABUPATEN GUNUNGKIDUL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "34",
+    "provinsi_nama": "DI YOGYAKARTA",
+    "kab_kota_kode": "34.04",
+    "kab_kota_nama": "KABUPATEN SLEMAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "34",
+    "provinsi_nama": "DI YOGYAKARTA",
+    "kab_kota_kode": "34.71",
+    "kab_kota_nama": "KOTA YOGYAKARTA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.01",
+    "kab_kota_nama": "KABUPATEN PACITAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.02",
+    "kab_kota_nama": "KABUPATEN PONOROGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.03",
+    "kab_kota_nama": "KABUPATEN TRENGGALEK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.04",
+    "kab_kota_nama": "KABUPATEN TULUNGAGUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.05",
+    "kab_kota_nama": "KABUPATEN BLITAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.06",
+    "kab_kota_nama": "KABUPATEN KEDIRI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.07",
+    "kab_kota_nama": "KABUPATEN MALANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.08",
+    "kab_kota_nama": "KABUPATEN LUMAJANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.09",
+    "kab_kota_nama": "KABUPATEN JEMBER",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.10",
+    "kab_kota_nama": "KABUPATEN BANYUWANGI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.11",
+    "kab_kota_nama": "KABUPATEN BONDOWOSO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.12",
+    "kab_kota_nama": "KABUPATEN SITUBONDO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.13",
+    "kab_kota_nama": "KABUPATEN PROBOLINGGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.14",
+    "kab_kota_nama": "KABUPATEN PASURUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.15",
+    "kab_kota_nama": "KABUPATEN SIDOARJO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.16",
+    "kab_kota_nama": "KABUPATEN MOJOKERTO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.17",
+    "kab_kota_nama": "KABUPATEN JOMBANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.18",
+    "kab_kota_nama": "KABUPATEN NGANJUK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.19",
+    "kab_kota_nama": "KABUPATEN MADIUN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.20",
+    "kab_kota_nama": "KABUPATEN MAGETAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.21",
+    "kab_kota_nama": "KABUPATEN NGAWI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.22",
+    "kab_kota_nama": "KABUPATEN BOJONEGORO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.23",
+    "kab_kota_nama": "KABUPATEN TUBAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.24",
+    "kab_kota_nama": "KABUPATEN LAMONGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.25",
+    "kab_kota_nama": "KABUPATEN GRESIK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.26",
+    "kab_kota_nama": "KABUPATEN BANGKALAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.27",
+    "kab_kota_nama": "KABUPATEN SAMPANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.28",
+    "kab_kota_nama": "KABUPATEN PAMEKASAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.29",
+    "kab_kota_nama": "KABUPATEN SUMENEP",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.71",
+    "kab_kota_nama": "KOTA KEDIRI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.72",
+    "kab_kota_nama": "KOTA BLITAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.73",
+    "kab_kota_nama": "KOTA MALANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.74",
+    "kab_kota_nama": "KOTA PROBOLINGGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.75",
+    "kab_kota_nama": "KOTA PASURUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.76",
+    "kab_kota_nama": "KOTA MOJOKERTO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.77",
+    "kab_kota_nama": "KOTA MADIUN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.78",
+    "kab_kota_nama": "KOTA SURABAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.79",
+    "kab_kota_nama": "KOTA BATU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.01",
+    "kab_kota_nama": "KABUPATEN PANDEGLANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.02",
+    "kab_kota_nama": "KABUPATEN LEBAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.03",
+    "kab_kota_nama": "KABUPATEN TANGERANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.04",
+    "kab_kota_nama": "KABUPATEN SERANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.71",
+    "kab_kota_nama": "KOTA TANGERANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.72",
+    "kab_kota_nama": "KOTA CILEGON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.73",
+    "kab_kota_nama": "KOTA SERANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "36",
+    "provinsi_nama": "BANTEN",
+    "kab_kota_kode": "36.74",
+    "kab_kota_nama": "KOTA TANGERANG SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.01",
+    "kab_kota_nama": "KABUPATEN JEMBRANA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.02",
+    "kab_kota_nama": "KABUPATEN TABANAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.03",
+    "kab_kota_nama": "KABUPATEN BADUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.04",
+    "kab_kota_nama": "KABUPATEN GIANYAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.05",
+    "kab_kota_nama": "KABUPATEN KLUNGKUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.06",
+    "kab_kota_nama": "KABUPATEN BANGLI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.07",
+    "kab_kota_nama": "KABUPATEN KARANGASEM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.08",
+    "kab_kota_nama": "KABUPATEN BULELENG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "51",
+    "provinsi_nama": "BALI",
+    "kab_kota_kode": "51.71",
+    "kab_kota_nama": "KOTA DENPASAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.01",
+    "kab_kota_nama": "KABUPATEN LOMBOK BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.02",
+    "kab_kota_nama": "KABUPATEN LOMBOK TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.03",
+    "kab_kota_nama": "KABUPATEN LOMBOK TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.04",
+    "kab_kota_nama": "KABUPATEN SUMBAWA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.05",
+    "kab_kota_nama": "KABUPATEN DOMPU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.06",
+    "kab_kota_nama": "KABUPATEN BIMA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.07",
+    "kab_kota_nama": "KABUPATEN SUMBAWA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.08",
+    "kab_kota_nama": "KABUPATEN LOMBOK UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.71",
+    "kab_kota_nama": "KOTA MATARAM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "52",
+    "provinsi_nama": "NUSA TENGGARA BARAT",
+    "kab_kota_kode": "52.72",
+    "kab_kota_nama": "KOTA BIMA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.01",
+    "kab_kota_nama": "KABUPATEN KUPANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.02",
+    "kab_kota_nama": "KABUPATEN TIMOR TENGAH SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.03",
+    "kab_kota_nama": "KABUPATEN TIMOR TENGAH UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.04",
+    "kab_kota_nama": "KABUPATEN BELU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.05",
+    "kab_kota_nama": "KABUPATEN ALOR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.06",
+    "kab_kota_nama": "KABUPATEN FLORES TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.07",
+    "kab_kota_nama": "KABUPATEN SIKKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.08",
+    "kab_kota_nama": "KABUPATEN ENDE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.09",
+    "kab_kota_nama": "KABUPATEN NGADA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.10",
+    "kab_kota_nama": "KABUPATEN MANGGARAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.11",
+    "kab_kota_nama": "KABUPATEN SUMBA TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.12",
+    "kab_kota_nama": "KABUPATEN SUMBA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.13",
+    "kab_kota_nama": "KABUPATEN LEMBATA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.14",
+    "kab_kota_nama": "KABUPATEN ROTE NDAO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.15",
+    "kab_kota_nama": "KABUPATEN MANGGARAI BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.16",
+    "kab_kota_nama": "KABUPATEN NAGEKEO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.17",
+    "kab_kota_nama": "KABUPATEN SUMBA TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.18",
+    "kab_kota_nama": "KABUPATEN SUMBA BARAT DAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.19",
+    "kab_kota_nama": "KABUPATEN MANGGARAI TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.20",
+    "kab_kota_nama": "KABUPATEN SABU RAIJUA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.21",
+    "kab_kota_nama": "KABUPATEN MALAKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "53",
+    "provinsi_nama": "NUSA TENGGARA TIMUR",
+    "kab_kota_kode": "53.71",
+    "kab_kota_nama": "KOTA KUPANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.01",
+    "kab_kota_nama": "KABUPATEN SAMBAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.02",
+    "kab_kota_nama": "KABUPATEN MEMPAWAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.03",
+    "kab_kota_nama": "KABUPATEN SANGGAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.04",
+    "kab_kota_nama": "KABUPATEN KETAPANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.05",
+    "kab_kota_nama": "KABUPATEN SINTANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.06",
+    "kab_kota_nama": "KABUPATEN KAPUAS HULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.07",
+    "kab_kota_nama": "KABUPATEN BENGKAYANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.08",
+    "kab_kota_nama": "KABUPATEN LANDAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.09",
+    "kab_kota_nama": "KABUPATEN SEKADAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.10",
+    "kab_kota_nama": "KABUPATEN MELAWI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.11",
+    "kab_kota_nama": "KABUPATEN KAYONG UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.12",
+    "kab_kota_nama": "KABUPATEN KUBU RAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.71",
+    "kab_kota_nama": "KOTA PONTIANAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "61",
+    "provinsi_nama": "KALIMANTAN BARAT",
+    "kab_kota_kode": "61.72",
+    "kab_kota_nama": "KOTA SINGKAWANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.01",
+    "kab_kota_nama": "KABUPATEN KOTAWARINGIN BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.02",
+    "kab_kota_nama": "KABUPATEN KOTAWARINGIN TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.03",
+    "kab_kota_nama": "KABUPATEN KAPUAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.04",
+    "kab_kota_nama": "KABUPATEN BARITO SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.05",
+    "kab_kota_nama": "KABUPATEN BARITO UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.06",
+    "kab_kota_nama": "KABUPATEN KATINGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.07",
+    "kab_kota_nama": "KABUPATEN SERUYAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.08",
+    "kab_kota_nama": "KABUPATEN SUKAMARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.09",
+    "kab_kota_nama": "KABUPATEN LAMANDAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.10",
+    "kab_kota_nama": "KABUPATEN GUNUNG MAS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.11",
+    "kab_kota_nama": "KABUPATEN PULANG PISAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.12",
+    "kab_kota_nama": "KABUPATEN MURUNG RAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.13",
+    "kab_kota_nama": "KABUPATEN BARITO TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "62",
+    "provinsi_nama": "KALIMANTAN TENGAH",
+    "kab_kota_kode": "62.71",
+    "kab_kota_nama": "KOTA PALANGKA RAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.01",
+    "kab_kota_nama": "KABUPATEN TANAH LAUT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.02",
+    "kab_kota_nama": "KABUPATEN KOTABARU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.03",
+    "kab_kota_nama": "KABUPATEN BANJAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.04",
+    "kab_kota_nama": "KABUPATEN BARITO KUALA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.05",
+    "kab_kota_nama": "KABUPATEN TAPIN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.06",
+    "kab_kota_nama": "KABUPATEN HULU SUNGAI SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.07",
+    "kab_kota_nama": "KABUPATEN HULU SUNGAI TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.08",
+    "kab_kota_nama": "KABUPATEN HULU SUNGAI UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.09",
+    "kab_kota_nama": "KABUPATEN TABALONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.10",
+    "kab_kota_nama": "KABUPATEN TANAH BUMBU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.11",
+    "kab_kota_nama": "KABUPATEN BALANGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.71",
+    "kab_kota_nama": "KOTA BANJARMASIN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "63",
+    "provinsi_nama": "KALIMANTAN SELATAN",
+    "kab_kota_kode": "63.72",
+    "kab_kota_nama": "KOTA BANJARBARU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.01",
+    "kab_kota_nama": "KABUPATEN PASER",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.02",
+    "kab_kota_nama": "KABUPATEN KUTAI KARTANEGARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.03",
+    "kab_kota_nama": "KABUPATEN BERAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.04",
+    "kab_kota_nama": "KABUPATEN KUTAI BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.05",
+    "kab_kota_nama": "KABUPATEN KUTAI TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.09",
+    "kab_kota_nama": "KABUPATEN PENAJAM PASER UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.11",
+    "kab_kota_nama": "KABUPATEN MAHAKAM ULU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.71",
+    "kab_kota_nama": "KOTA BALIKPAPAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.72",
+    "kab_kota_nama": "KOTA SAMARINDA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "64",
+    "provinsi_nama": "KALIMANTAN TIMUR",
+    "kab_kota_kode": "64.74",
+    "kab_kota_nama": "KOTA BONTANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "65",
+    "provinsi_nama": "KALIMANTAN UTARA",
+    "kab_kota_kode": "65.01",
+    "kab_kota_nama": "KABUPATEN BULUNGAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "65",
+    "provinsi_nama": "KALIMANTAN UTARA",
+    "kab_kota_kode": "65.02",
+    "kab_kota_nama": "KABUPATEN MALINAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "65",
+    "provinsi_nama": "KALIMANTAN UTARA",
+    "kab_kota_kode": "65.03",
+    "kab_kota_nama": "KABUPATEN NUNUKAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "65",
+    "provinsi_nama": "KALIMANTAN UTARA",
+    "kab_kota_kode": "65.04",
+    "kab_kota_nama": "KABUPATEN TANA TIDUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "65",
+    "provinsi_nama": "KALIMANTAN UTARA",
+    "kab_kota_kode": "65.71",
+    "kab_kota_nama": "KOTA TARAKAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.01",
+    "kab_kota_nama": "KABUPATEN BOLAANG MONGONDOW",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.02",
+    "kab_kota_nama": "KABUPATEN MINAHASA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.03",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN SANGIHE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.04",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN TALAUD",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.05",
+    "kab_kota_nama": "KABUPATEN MINAHASA SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.06",
+    "kab_kota_nama": "KABUPATEN MINAHASA UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.07",
+    "kab_kota_nama": "KABUPATEN MINAHASA TENGGARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.08",
+    "kab_kota_nama": "KABUPATEN BOLAANG MONGONDOW UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.09",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN SIAU TAGULANDANG BIARO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.10",
+    "kab_kota_nama": "KABUPATEN BOLAANG MONGONDOW TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.11",
+    "kab_kota_nama": "KABUPATEN BOLAANG MONGONDOW SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.71",
+    "kab_kota_nama": "KOTA MANADO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.72",
+    "kab_kota_nama": "KOTA BITUNG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.73",
+    "kab_kota_nama": "KOTA TOMOHON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "71",
+    "provinsi_nama": "SULAWESI UTARA",
+    "kab_kota_kode": "71.74",
+    "kab_kota_nama": "KOTA KOTAMOBAGU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.01",
+    "kab_kota_nama": "KABUPATEN BANGGAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.02",
+    "kab_kota_nama": "KABUPATEN POSO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.03",
+    "kab_kota_nama": "KABUPATEN DONGGALA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.04",
+    "kab_kota_nama": "KABUPATEN TOLI TOLI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.05",
+    "kab_kota_nama": "KABUPATEN BUOL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.06",
+    "kab_kota_nama": "KABUPATEN MOROWALI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.07",
+    "kab_kota_nama": "KABUPATEN BANGGAI KEPULAUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.08",
+    "kab_kota_nama": "KABUPATEN PARIGI MOUTONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.09",
+    "kab_kota_nama": "KABUPATEN TOJO UNA UNA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.10",
+    "kab_kota_nama": "KABUPATEN SIGI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.11",
+    "kab_kota_nama": "KABUPATEN BANGGAI LAUT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.12",
+    "kab_kota_nama": "KABUPATEN MOROWALI UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "72",
+    "provinsi_nama": "SULAWESI TENGAH",
+    "kab_kota_kode": "72.71",
+    "kab_kota_nama": "KOTA PALU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.01",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN SELAYAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.02",
+    "kab_kota_nama": "KABUPATEN BULUKUMBA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.03",
+    "kab_kota_nama": "KABUPATEN BANTAENG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.04",
+    "kab_kota_nama": "KABUPATEN JENEPONTO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.05",
+    "kab_kota_nama": "KABUPATEN TAKALAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.06",
+    "kab_kota_nama": "KABUPATEN GOWA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.07",
+    "kab_kota_nama": "KABUPATEN SINJAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.08",
+    "kab_kota_nama": "KABUPATEN BONE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.09",
+    "kab_kota_nama": "KABUPATEN MAROS",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.10",
+    "kab_kota_nama": "KABUPATEN PANGKAJENE DAN KEPULAUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.11",
+    "kab_kota_nama": "KABUPATEN BARRU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.12",
+    "kab_kota_nama": "KABUPATEN SOPPENG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.13",
+    "kab_kota_nama": "KABUPATEN WAJO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.14",
+    "kab_kota_nama": "KABUPATEN SIDENRENG RAPPANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.15",
+    "kab_kota_nama": "KABUPATEN PINRANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.16",
+    "kab_kota_nama": "KABUPATEN ENREKANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.17",
+    "kab_kota_nama": "KABUPATEN LUWU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.18",
+    "kab_kota_nama": "KABUPATEN TANA TORAJA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.22",
+    "kab_kota_nama": "KABUPATEN LUWU UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.24",
+    "kab_kota_nama": "KABUPATEN LUWU TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.26",
+    "kab_kota_nama": "KABUPATEN TORAJA UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.71",
+    "kab_kota_nama": "KOTA MAKASSAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.72",
+    "kab_kota_nama": "KOTA PARE PARE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "73",
+    "provinsi_nama": "SULAWESI SELATAN",
+    "kab_kota_kode": "73.73",
+    "kab_kota_nama": "KOTA PALOPO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.01",
+    "kab_kota_nama": "KABUPATEN KOLAKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.02",
+    "kab_kota_nama": "KABUPATEN KONAWE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.03",
+    "kab_kota_nama": "KABUPATEN MUNA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.04",
+    "kab_kota_nama": "KABUPATEN BUTON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.05",
+    "kab_kota_nama": "KABUPATEN KONAWE SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.06",
+    "kab_kota_nama": "KABUPATEN BOMBANA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.07",
+    "kab_kota_nama": "KABUPATEN WAKATOBI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.08",
+    "kab_kota_nama": "KABUPATEN KOLAKA UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.09",
+    "kab_kota_nama": "KABUPATEN KONAWE UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.10",
+    "kab_kota_nama": "KABUPATEN BUTON UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.11",
+    "kab_kota_nama": "KABUPATEN KOLAKA TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.12",
+    "kab_kota_nama": "KABUPATEN KONAWE KEPULAUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.13",
+    "kab_kota_nama": "KABUPATEN MUNA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.14",
+    "kab_kota_nama": "KABUPATEN BUTON TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.15",
+    "kab_kota_nama": "KABUPATEN BUTON SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.71",
+    "kab_kota_nama": "KOTA KENDARI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "74",
+    "provinsi_nama": "SULAWESI TENGGARA",
+    "kab_kota_kode": "74.72",
+    "kab_kota_nama": "KOTA BAU BAU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.01",
+    "kab_kota_nama": "KABUPATEN GORONTALO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.02",
+    "kab_kota_nama": "KABUPATEN BOALEMO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.03",
+    "kab_kota_nama": "KABUPATEN BONE BOLANGO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.04",
+    "kab_kota_nama": "KABUPATEN POHUWATO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.05",
+    "kab_kota_nama": "KABUPATEN GORONTALO UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "75",
+    "provinsi_nama": "GORONTALO",
+    "kab_kota_kode": "75.71",
+    "kab_kota_nama": "KOTA GORONTALO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.01",
+    "kab_kota_nama": "KABUPATEN PASANGKAYU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.02",
+    "kab_kota_nama": "KABUPATEN MAMUJU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.03",
+    "kab_kota_nama": "KABUPATEN MAMASA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.04",
+    "kab_kota_nama": "KABUPATEN POLEWALI MANDAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.05",
+    "kab_kota_nama": "KABUPATEN MAJENE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "76",
+    "provinsi_nama": "SULAWESI BARAT",
+    "kab_kota_kode": "76.06",
+    "kab_kota_nama": "KABUPATEN MAMUJU TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.01",
+    "kab_kota_nama": "KABUPATEN MALUKU TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.02",
+    "kab_kota_nama": "KABUPATEN MALUKU TENGGARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.03",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN TANIMBAR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.04",
+    "kab_kota_nama": "KABUPATEN BURU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.05",
+    "kab_kota_nama": "KABUPATEN SERAM BAGIAN TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.06",
+    "kab_kota_nama": "KABUPATEN SERAM BAGIAN BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.07",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN ARU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.08",
+    "kab_kota_nama": "KABUPATEN MALUKU BARAT DAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.09",
+    "kab_kota_nama": "KABUPATEN BURU SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.71",
+    "kab_kota_nama": "KOTA AMBON",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "81",
+    "provinsi_nama": "MALUKU",
+    "kab_kota_kode": "81.72",
+    "kab_kota_nama": "KOTA TUAL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.01",
+    "kab_kota_nama": "KABUPATEN HALMAHERA BARAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.02",
+    "kab_kota_nama": "KABUPATEN HALMAHERA TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.03",
+    "kab_kota_nama": "KABUPATEN HALMAHERA UTARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.04",
+    "kab_kota_nama": "KABUPATEN HALMAHERA SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.05",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN SULA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.06",
+    "kab_kota_nama": "KABUPATEN HALMAHERA TIMUR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.07",
+    "kab_kota_nama": "KABUPATEN PULAU MOROTAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.08",
+    "kab_kota_nama": "KABUPATEN PULAU TALIABU",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.71",
+    "kab_kota_nama": "KOTA TERNATE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "82",
+    "provinsi_nama": "MALUKU UTARA",
+    "kab_kota_kode": "82.72",
+    "kab_kota_nama": "KOTA TIDORE KEPULAUAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.03",
+    "kab_kota_nama": "KABUPATEN JAYAPURA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.05",
+    "kab_kota_nama": "KABUPATEN KEPULAUAN YAPEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.06",
+    "kab_kota_nama": "KABUPATEN BIAK NUMFOR",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.10",
+    "kab_kota_nama": "KABUPATEN SARMI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.11",
+    "kab_kota_nama": "KABUPATEN KEEROM",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.15",
+    "kab_kota_nama": "KABUPATEN WAROPEN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.19",
+    "kab_kota_nama": "KABUPATEN SUPIORI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.20",
+    "kab_kota_nama": "KABUPATEN MAMBERAMO RAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "91",
+    "provinsi_nama": "PAPUA",
+    "kab_kota_kode": "91.71",
+    "kab_kota_nama": "KOTA JAYAPURA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.01",
+    "kab_kota_nama": "KABUPATEN SORONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.02",
+    "kab_kota_nama": "KABUPATEN MANOKWARI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.03",
+    "kab_kota_nama": "KABUPATEN FAK FAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.06",
+    "kab_kota_nama": "KABUPATEN TELUK BINTUNI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.07",
+    "kab_kota_nama": "KABUPATEN TELUK WONDAMA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.08",
+    "kab_kota_nama": "KABUPATEN KAIMANA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.11",
+    "kab_kota_nama": "KABUPATEN MANOKWARI SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "92",
+    "provinsi_nama": "PAPUA BARAT",
+    "kab_kota_kode": "92.12",
+    "kab_kota_nama": "KABUPATEN PEGUNUNGAN ARFAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "93",
+    "provinsi_nama": "PAPUA SELATAN",
+    "kab_kota_kode": "93.01",
+    "kab_kota_nama": "KABUPATEN MERAUKE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "93",
+    "provinsi_nama": "PAPUA SELATAN",
+    "kab_kota_kode": "93.02",
+    "kab_kota_nama": "KABUPATEN BOVEN DIGOEL",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "93",
+    "provinsi_nama": "PAPUA SELATAN",
+    "kab_kota_kode": "93.03",
+    "kab_kota_nama": "KABUPATEN MAPPI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "93",
+    "provinsi_nama": "PAPUA SELATAN",
+    "kab_kota_kode": "93.04",
+    "kab_kota_nama": "KABUPATEN ASMAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.01",
+    "kab_kota_nama": "KABUPATEN NABIRE",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.02",
+    "kab_kota_nama": "KABUPATEN PUNCAK JAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.03",
+    "kab_kota_nama": "KABUPATEN PANIAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.04",
+    "kab_kota_nama": "KABUPATEN MIMIKA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.05",
+    "kab_kota_nama": "KABUPATEN PUNCAK",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.06",
+    "kab_kota_nama": "KABUPATEN DOGIYAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.07",
+    "kab_kota_nama": "KABUPATEN INTAN JAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.08",
+    "kab_kota_nama": "KABUPATEN DEIYAI",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.01",
+    "kab_kota_nama": "KABUPATEN JAYAWIJAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.02",
+    "kab_kota_nama": "KABUPATEN PEGUNUNGAN BINTANG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.03",
+    "kab_kota_nama": "KABUPATEN YAHUKIMO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.04",
+    "kab_kota_nama": "KABUPATEN TOLIKARA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.05",
+    "kab_kota_nama": "KABUPATEN MAMBERAMO TENGAH",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.06",
+    "kab_kota_nama": "KABUPATEN YALIMO",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.07",
+    "kab_kota_nama": "KABUPATEN LANNY JAYA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "95",
+    "provinsi_nama": "PAPUA PEGUNUNGAN",
+    "kab_kota_kode": "95.08",
+    "kab_kota_nama": "KABUPATEN NDUGA",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "96",
+    "provinsi_nama": "PAPUA BARAT DAYA",
+    "kab_kota_kode": "96.01",
+    "kab_kota_nama": "KABUPATEN SORONG SELATAN",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "96",
+    "provinsi_nama": "PAPUA BARAT DAYA",
+    "kab_kota_kode": "96.02",
+    "kab_kota_nama": "KABUPATEN RAJA AMPAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "96",
+    "provinsi_nama": "PAPUA BARAT DAYA",
+    "kab_kota_kode": "96.03",
+    "kab_kota_nama": "KABUPATEN TAMBRAUW",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "96",
+    "provinsi_nama": "PAPUA BARAT DAYA",
+    "kab_kota_kode": "96.04",
+    "kab_kota_nama": "KABUPATEN MAYBRAT",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "96",
+    "provinsi_nama": "PAPUA BARAT DAYA",
+    "kab_kota_kode": "96.71",
+    "kab_kota_nama": "KOTA SORONG",
+    "kecamatan_kode": "",
+    "kecamatan_nama": ""
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.04",
+    "kab_kota_nama": "KABUPATEN BANDUNG",
+    "kecamatan_kode": "32.04.11",
+    "kecamatan_nama": "DAYEUHKOLOT"
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.04",
+    "kab_kota_nama": "KABUPATEN BANDUNG",
+    "kecamatan_kode": "32.04.12",
+    "kecamatan_nama": "BALEENDAH"
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.04",
+    "kab_kota_nama": "KABUPATEN BANDUNG",
+    "kecamatan_kode": "32.04.13",
+    "kecamatan_nama": "BOJONGSOANG"
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.03",
+    "kab_kota_nama": "KABUPATEN CIANJUR",
+    "kecamatan_kode": "32.03.01",
+    "kecamatan_nama": "CIANJUR"
+  },
+  {
+    "provinsi_kode": "32",
+    "provinsi_nama": "JAWA BARAT",
+    "kab_kota_kode": "32.03",
+    "kab_kota_nama": "KABUPATEN CIANJUR",
+    "kecamatan_kode": "32.03.05",
+    "kecamatan_nama": "CUGENANG"
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.74",
+    "kab_kota_nama": "KOTA JAKARTA SELATAN",
+    "kecamatan_kode": "31.74.05",
+    "kecamatan_nama": "KEBAYORAN LAMA"
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.74",
+    "kab_kota_nama": "KOTA JAKARTA SELATAN",
+    "kecamatan_kode": "31.74.06",
+    "kecamatan_nama": "KEBAYORAN BARU"
+  },
+  {
+    "provinsi_kode": "31",
+    "provinsi_nama": "DKI JAKARTA",
+    "kab_kota_kode": "31.72",
+    "kab_kota_nama": "KOTA JAKARTA UTARA",
+    "kecamatan_kode": "31.72.01",
+    "kecamatan_nama": "PENJARINGAN"
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.24",
+    "kab_kota_nama": "KABUPATEN LAMONGAN",
+    "kecamatan_kode": "35.24.01",
+    "kecamatan_nama": "LAMONGAN"
+  },
+  {
+    "provinsi_kode": "35",
+    "provinsi_nama": "JAWA TIMUR",
+    "kab_kota_kode": "35.24",
+    "kab_kota_nama": "KABUPATEN LAMONGAN",
+    "kecamatan_kode": "35.24.02",
+    "kecamatan_nama": "KALITENGAH"
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.08",
+    "kab_kota_nama": "KABUPATEN MAGELANG",
+    "kecamatan_kode": "33.08.01",
+    "kecamatan_nama": "BOROBUDUR"
+  },
+  {
+    "provinsi_kode": "33",
+    "provinsi_nama": "JAWA TENGAH",
+    "kab_kota_kode": "33.08",
+    "kab_kota_nama": "KABUPATEN MAGELANG",
+    "kecamatan_kode": "33.08.02",
+    "kecamatan_nama": "MUNTILAN"
+  },
+  {
+    "provinsi_kode": "11",
+    "provinsi_nama": "ACEH",
+    "kab_kota_kode": "11.14",
+    "kab_kota_nama": "KABUPATEN ACEH TAMIANG",
+    "kecamatan_kode": "11.14.01",
+    "kecamatan_nama": "KARANG BARU"
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.06",
+    "kab_kota_nama": "KABUPATEN AGAM",
+    "kecamatan_kode": "13.06.01",
+    "kecamatan_nama": "TANJUNG RAYA"
+  },
+  {
+    "provinsi_kode": "13",
+    "provinsi_nama": "SUMATERA BARAT",
+    "kab_kota_kode": "13.06",
+    "kab_kota_nama": "KABUPATEN AGAM",
+    "kecamatan_kode": "13.06.12",
+    "kecamatan_nama": "MALALAK"
+  },
+  {
+    "provinsi_kode": "94",
+    "provinsi_nama": "PAPUA TENGAH",
+    "kab_kota_kode": "94.01",
+    "kab_kota_nama": "KABUPATEN NABIRE",
+    "kecamatan_kode": "94.01.01",
+    "kecamatan_nama": "DISTRIK NABIRE"
+  }
+]
