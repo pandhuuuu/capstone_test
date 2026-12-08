@@ -19,7 +19,12 @@ if sys.stdout.encoding != 'utf-8':
 # Pastikan path modul terdeteksi
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from apps.ingestion.adapters import GoogleNewsAdapter, BMKGAdapter
+from apps.ingestion.adapters import (
+    GoogleNewsAdapter,
+    BMKGAdapter,
+    NationalMediaRSSAdapter,
+    USGSAdapter
+)
 from apps.analytics.deduplication import DeduplicationEngine
 from apps.analytics.kemendagri_matcher import KemendagriMatcher
 from apps.analytics.issue_tagger import detect_aid_issue
@@ -37,17 +42,29 @@ def run_pipeline():
     print("\n[LANGKAH 1] MENARIK DATA SUMBER TERBUKA (INGESTION)...")
     gn_adapter = GoogleNewsAdapter()
     bmkg_adapter = BMKGAdapter()
+    nat_adapter = NationalMediaRSSAdapter()
+    usgs_adapter = USGSAdapter()
 
     raw_articles = []
     
-    # Ambil data BMKG
+    # 1. Ambil data BMKG
     bmkg_data = bmkg_adapter.fetch_latest()
-    print(f"  [OK] Data BMKG diperoleh: {len(bmkg_data)} entri")
+    print(f"  [OK] Data Seismik BMKG diperoleh: {len(bmkg_data)} entri")
     raw_articles.extend(bmkg_data)
 
-    # Ambil data Google News
+    # 2. Ambil data Seismik USGS Wilayah RI
+    usgs_data = usgs_adapter.fetch_latest()
+    print(f"  [OK] Data Seismik USGS (Kawasan RI) diperoleh: {len(usgs_data)} entri")
+    raw_articles.extend(usgs_data)
+
+    # 3. Ambil data Portal Media Nasional Langsung (Antara, Detik, CNN, Tempo, Sindonews)
+    nat_data = nat_adapter.fetch_latest()
+    print(f"  [OK] Berita Portal Nasional (RSS Langsung) diperoleh: {len(nat_data)} entri")
+    raw_articles.extend(nat_data)
+
+    # 4. Ambil data Google News Multi-Cluster
     news_data = gn_adapter.fetch_latest()
-    print(f"  [OK] Berita Media Daring diperoleh: {len(news_data)} entri")
+    print(f"  [OK] Berita Agregator Google News Multi-Cluster diperoleh: {len(news_data)} entri")
     raw_articles.extend(news_data)
 
     print(f"  Total Data Mentah Terkumpul: {len(raw_articles)} artikel/peringatan.")
