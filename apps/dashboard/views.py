@@ -428,7 +428,7 @@ def export_wa_summary(request):
 def sync_now(request):
     """Trigger manual sinkronisasi data."""
     try:
-        from seed_and_ingest import run_seed_and_ingest
+        from apps.ingestion.services import run_seed_and_ingest
         run_seed_and_ingest()
         return JsonResponse({"status": "success", "message": "Sinkronisasi data berhasil dijalankan!"})
     except Exception as e:

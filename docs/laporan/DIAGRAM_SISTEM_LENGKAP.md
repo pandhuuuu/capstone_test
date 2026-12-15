@@ -385,20 +385,20 @@ classDiagram
 
 ```mermaid
 erDiagram
-    MASTER_WILAYAH ||--o{ MASTER_WILAYAH : "parent_of"
-    MASTER_WILAYAH ||--o{ KEJADIAN_BENCANA : "lokasi_kejadian"
-    SIKLUS_LAPORAN ||--o{ KEJADIAN_BENCANA : "periode_siklus"
-    KEJADIAN_BENCANA ||--|{ BERITA_BENCANA : "merujuk_artikel"
-    KEJADIAN_BENCANA ||--o{ LOG_AUDIT_VERIFIKASI : "merekam_jejak"
+    DATA_WILAYAH ||--o{ DATA_WILAYAH : "parent_of"
+    DATA_WILAYAH ||--o{ KEJADIAN_BENCANA : "lokasi_kejadian"
+    PERIODE_LAPORAN ||--o{ KEJADIAN_BENCANA : "periode_siklus"
+    KEJADIAN_BENCANA ||--|{ ARTIKEL_BERITA : "merujuk_artikel"
+    KEJADIAN_BENCANA ||--o{ RIWAYAT_VERIFIKASI : "merekam_jejak"
 
-    MASTER_WILAYAH {
+    DATA_WILAYAH {
         VARCHAR(20) id_wilayah PK "Kode Kemendagri"
         VARCHAR(100) nama_wilayah "Nama Provinsi/Kab/Kec"
         VARCHAR(20) level "PROVINSI/KAB_KOTA/KECAMATAN"
         VARCHAR(20) parent_id FK "Relasi ke induk"
     }
 
-    SIKLUS_LAPORAN {
+    PERIODE_LAPORAN {
         VARCHAR(30) kode_siklus PK "SIKLUS-YYYYMMDD"
         TIMESTAMPTZ waktu_buka "Pukul 07.00 WIB H"
         TIMESTAMPTZ waktu_tutup "Pukul 07.00 WIB H+1"
@@ -424,7 +424,7 @@ erDiagram
         BOOLEAN is_isu_bantuan "True jika keluhan logistik"
     }
 
-    BERITA_BENCANA {
+    ARTIKEL_BERITA {
         SERIAL id_berita PK "ID Berita"
         INTEGER id_kejadian FK "Relasi kejadian induk"
         VARCHAR(255) judul "Judul artikel media"
@@ -436,7 +436,7 @@ erDiagram
         BOOLEAN is_master_source "True jika rujukan utama"
     }
 
-    LOG_AUDIT_VERIFIKASI {
+    RIWAYAT_VERIFIKASI {
         SERIAL id_log PK "ID Log Forensik"
         INTEGER id_kejadian FK "Relasi kejadian"
         VARCHAR(100) id_user "Akun operator piket"

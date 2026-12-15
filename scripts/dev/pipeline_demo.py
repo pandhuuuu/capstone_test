@@ -16,8 +16,10 @@ if sys.stdout.encoding != 'utf-8':
     except Exception:
         pass
 
-# Pastikan path modul terdeteksi
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# Pastikan path modul terdeteksi (project root)
+project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
 
 from apps.ingestion.adapters import GoogleNewsAdapter, BMKGAdapter
 from apps.analytics.deduplication import DeduplicationEngine

@@ -7,9 +7,9 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
-base_dir = os.path.dirname(os.path.abspath(__file__))
-docs_dir = os.path.join(base_dir, 'docs', 'capstone')
-diagrams_dir = os.path.join(docs_dir, 'diagrams')
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+docs_dir = os.path.join(base_dir, 'docs', 'laporan')
+diagrams_dir = os.path.join(base_dir, 'docs', 'diagrams')
 master_md = os.path.join(docs_dir, 'LAPORAN_LENGKAP_CAPSTONE_BNPB.md')
 output_docx = os.path.join(docs_dir, 'Laporan_Akhir_Capstone_Pusdalops_BNPB.docx')
 

@@ -6,7 +6,8 @@ import requests
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 
-output_dir = os.path.join(os.path.dirname(__file__), 'docs', 'capstone', 'diagrams')
+base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+output_dir = os.path.join(base_dir, 'docs', 'diagrams')
 artifacts_dir = r'C:\Users\athal\.gemini\antigravity-ide\brain\058edde7-b12d-456e-919f-881f72bf7094'
 os.makedirs(output_dir, exist_ok=True)
 
@@ -266,18 +267,27 @@ WhatsAppFormatter ..> KejadianBencana : transforms
 # 3. ENTITY RELATIONSHIP DIAGRAM (Seto - NIM. 1202220005)
 # ==========================================
 PUML_ERD = f"""@startuml
-{PUML_COMMON_STYLE}
+skinparam BackgroundColor #ffffff
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 12
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 8
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.5
+skinparam ArrowFontSize 11
 skinparam linetype ortho
+
+' Desain Awal dengan Box Putih Murni
 skinparam EntityBackgroundColor #ffffff
 skinparam EntityBorderColor #0f766e
 skinparam EntityBorderThickness 1.8
-skinparam EntityHeaderBackgroundColor #ccfbf1
+skinparam EntityHeaderBackgroundColor #ffffff
 skinparam EntityFontSize 12
 skinparam EntityAttributeFontSize 11
 
-title ENTITY RELATIONSHIP DIAGRAM (3NF CROW'S FOOT) — BASIS DATA PUSDALOPS BNPB\\n<size:11><color:#64748b>Standar Notasi: Crow's Foot Relational 3NF | Penanggung Jawab: Seto (NIM. 1202220005)</color></size>
+title ENTITY RELATIONSHIP DIAGRAM (3NF CROW'S FOOT) - BASIS DATA PUSDALOPS BNPB\\n<size:11><color:#64748b>Standar Notasi: Crow's Foot Relational 3NF | Penanggung Jawab: Seto (NIM. 1202220005)</color></size>
 
-entity "MASTER_WILAYAH" as MasterWilayah {{
+entity "DATA_WILAYAH" as MasterWilayah {{
   * id_wilayah : VARCHAR(20) <<PK>>
   --
   * nama_wilayah : VARCHAR(100)
@@ -285,7 +295,7 @@ entity "MASTER_WILAYAH" as MasterWilayah {{
   parent_id : VARCHAR(20) <<FK>>
 }}
 
-entity "SIKLUS_LAPORAN" as SiklusLaporan {{
+entity "PERIODE_LAPORAN" as SiklusLaporan {{
   * kode_siklus : VARCHAR(30) <<PK>>
   --
   * waktu_buka : TIMESTAMPTZ
@@ -313,7 +323,7 @@ entity "KEJADIAN_BENCANA" as KejadianBencana {{
   * is_isu_bantuan : BOOLEAN
 }}
 
-entity "BERITA_BENCANA" as BeritaBencana {{
+entity "ARTIKEL_BERITA" as BeritaBencana {{
   * id_berita : SERIAL <<PK>>
   --
   * id_kejadian : INTEGER <<FK>>
@@ -326,7 +336,7 @@ entity "BERITA_BENCANA" as BeritaBencana {{
   * is_master_source : BOOLEAN
 }}
 
-entity "LOG_AUDIT_VERIFIKASI" as LogAudit {{
+entity "RIWAYAT_VERIFIKASI" as LogAudit {{
   * id_log : SERIAL <<PK>>
   --
   * id_kejadian : INTEGER <<FK>>
@@ -339,7 +349,7 @@ entity "LOG_AUDIT_VERIFIKASI" as LogAudit {{
   * waktu_aksi : TIMESTAMPTZ
 }}
 
-' Relationships Crow's Foot
+' Relasi Crow's Foot
 MasterWilayah ||--o{{ MasterWilayah : "parent_of"
 MasterWilayah ||--o{{ KejadianBencana : "lokasi_kejadian"
 SiklusLaporan ||--o{{ KejadianBencana : "periode_siklus"

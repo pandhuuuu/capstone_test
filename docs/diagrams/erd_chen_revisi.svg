@@ -1,0 +1,344 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3520 2280" width="3520" height="2280">
+<rect width="3520" height="2280" fill="#ffffff"/>
+<defs>
+  <filter id="shadow" x="-6%" y="-6%" width="114%" height="118%" filterUnits="userSpaceOnUse">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+  </filter>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#f8fafc" stroke-width="1"/>
+  </pattern>
+</defs>
+<rect width="3520" height="2280" fill="url(#grid)"/>
+<text x="1760.0" y="60" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="bold" fill="#0f172a">ENTITY RELATIONSHIP DIAGRAM (ERD) — SISTEM PEMANTAUAN DAN PELAPORAN KEBENCANAAN BNPB</text>
+<text x="1760.0" y="95" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" fill="#475569">Model Konseptual Notasi Chen — Pusdalops BNPB | 9 Entitas &amp; 13 Relasi</text>
+<line x1="560" y1="450" x2="195" y2="370" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="450" x2="195" y2="450" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="450" x2="195" y2="530" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1090" x2="190" y2="920" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1090" x2="190" y2="1005" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1090" x2="190" y2="1090" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1090" x2="190" y2="1175" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1090" x2="190" y2="1260" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="190" y2="1585" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="190" y2="1665" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="190" y2="1745" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="190" y2="1825" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="225" y2="1955" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="440" y2="1955" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="675" y2="1955" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="560" y1="1730" x2="925" y2="1955" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1135" y2="625" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1355" y2="605" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1585" y2="625" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1225" y2="725" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1485" y2="725" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1355" y2="825" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1340" y2="1300" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1205" y2="1395" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1455" y2="1395" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1200" y2="1495" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="1355" y1="1090" x2="1445" y2="1495" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="1715" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="1925" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2145" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2365" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2565" y2="190" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="1785" y2="285" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2035" y2="285" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2255" y2="285" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="450" x2="2475" y2="285" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1090" x2="1945" y2="935" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1090" x2="2345" y2="935" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1090" x2="1935" y2="1225" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1090" x2="2145" y2="1260" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1090" x2="2355" y2="1225" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="1730" y2="1965" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="1965" y2="1965" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="2195" y2="1965" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="2430" y2="1965" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="1735" y2="2060" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="1985" y2="2060" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="2275" y2="2060" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2145" y1="1810" x2="2545" y2="2060" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="2795" y2="240" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="3055" y2="240" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="3290" y2="355" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="3295" y2="450" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="3290" y2="545" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="450" x2="3255" y2="635" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3200" y2="785" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3365" y2="855" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3220" y2="930" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3375" y2="1005" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3220" y2="1080" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3375" y2="1155" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3220" y2="1230" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3375" y2="1305" stroke="#94a3b8" stroke-width="1.5"/>
+<line x1="2915" y1="1090" x2="3210" y2="1375" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M 488 414.0 Q 464 235 478.0 235" fill="none" stroke="#0f766e" stroke-width="2.8"/>
+<path d="M 642.0 235 Q 656 235 632 414.0" fill="none" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="560" y1="450" x2="940" y2="755" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="940" y1="755" x2="1355" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="560" y1="1090" x2="940" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="940" y1="1090" x2="1355" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="1355" y1="1090" x2="940" y2="1425" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="940" y1="1425" x2="560" y2="1730" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2145" y1="450" x2="1755" y2="760" stroke="#6d28d9" stroke-width="2.8"/>
+<line x1="1755" y1="760" x2="1355" y2="1090" stroke="#6d28d9" stroke-width="2.8"/>
+<line x1="2145" y1="1090" x2="1755" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="1755" y1="1090" x2="1355" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2145" y1="1090" x2="2145" y2="755" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2145" y1="755" x2="2145" y2="450" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="1090" x2="2915" y2="755" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="755" x2="2915" y2="450" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="1090" x2="2545" y2="760" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2545" y1="760" x2="2145" y2="450" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="1090" x2="2545" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2545" y1="1090" x2="2145" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="1090" x2="2145" y2="1455" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2145" y1="1455" x2="1355" y2="1090" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="1355" y1="1090" x2="1705" y2="1550" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="1705" y1="1550" x2="2145" y2="1810" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2915" y1="1090" x2="2585" y2="1545" stroke="#0f766e" stroke-width="2.8"/>
+<line x1="2585" y1="1545" x2="2145" y2="1810" stroke="#0f766e" stroke-width="2.8"/>
+<ellipse cx="195" cy="370" rx="76.0" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="195" y="375.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_wilayah</text>
+<ellipse cx="195" cy="450" rx="86.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="195" y="455.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nama_wilayah</text>
+<ellipse cx="195" cy="530" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="195" y="535.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">level</text>
+<ellipse cx="190" cy="920" rx="81.2" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="190" y="925.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_kategori</text>
+<ellipse cx="190" cy="1005" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1010.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nama_kategori</text>
+<ellipse cx="190" cy="1090" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1095.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kelompok_bencana</text>
+<ellipse cx="190" cy="1175" rx="86.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1180.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">warna_grafik</text>
+<ellipse cx="190" cy="1260" rx="76.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1265.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kata_kunci</text>
+<ellipse cx="190" cy="1585" rx="70.8" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="190" y="1590.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_berita</text>
+<ellipse cx="190" cy="1665" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1670.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">judul</text>
+<ellipse cx="190" cy="1745" rx="81.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1750.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">url_artikel</text>
+<ellipse cx="190" cy="1825" rx="81.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="190" y="1830.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nama_portal</text>
+<ellipse cx="225" cy="1955" rx="81.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="225" y="1960.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">isi_ringkas</text>
+<ellipse cx="440" cy="1955" rx="86.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="440" y="1960.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_terbit</text>
+<ellipse cx="675" cy="1955" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="675" y="1960.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">similarity_score</text>
+<ellipse cx="925" cy="1955" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="925" y="1960.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">is_master_source</text>
+<ellipse cx="1135" cy="625" rx="81.2" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="1135" y="630.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_kejadian</text>
+<ellipse cx="1355" cy="605" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1355" y="610.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kode_kejadian</text>
+<ellipse cx="1585" cy="625" rx="122.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1585" y="630.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_kejadian_riil</text>
+<ellipse cx="1225" cy="725" rx="122.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1225" y="730.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_kejadian_text</text>
+<ellipse cx="1485" cy="725" rx="102.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1485" y="730.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">is_manual_entry</text>
+<ellipse cx="1355" cy="825" rx="112.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1355" y="830.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">status_verifikasi</text>
+<ellipse cx="1340" cy="1300" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1340" y="1305.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">upaya</text>
+<ellipse cx="1205" cy="1395" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1205" y="1400.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">dampak_korban</text>
+<ellipse cx="1455" cy="1395" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1455" y="1400.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">dampak_kerusakan</text>
+<ellipse cx="1200" cy="1495" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1200" y="1500.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kondisi_mutakhir</text>
+<ellipse cx="1445" cy="1495" rx="96.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1445" y="1500.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">is_isu_bantuan</text>
+<ellipse cx="1715" cy="190" rx="76.0" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="1715" y="195.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_laporan</text>
+<ellipse cx="1925" cy="190" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1925" y="195.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nomor_laporan</text>
+<ellipse cx="2145" cy="190" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2145" y="195.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">judul_laporan</text>
+<ellipse cx="2365" cy="190" rx="96.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2365" y="195.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">status_laporan</text>
+<ellipse cx="2565" cy="190" rx="81.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2565" y="195.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">exported_at</text>
+<ellipse cx="1785" cy="285" rx="128.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1785" y="290.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kriteria_penyaringan</text>
+<ellipse cx="2035" cy="285" rx="86.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2035" y="290.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">narasi_draft</text>
+<ellipse cx="2255" cy="285" rx="91.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2255" y="290.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">file_docx_url</text>
+<ellipse cx="2475" cy="285" rx="86.4" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2475" y="290.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">file_pdf_url</text>
+<ellipse cx="1945" cy="935" rx="81.2" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="1945" y="940.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">kode_siklus</text>
+<ellipse cx="2345" cy="935" rx="76.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2345" y="940.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_buka</text>
+<ellipse cx="1935" cy="1225" rx="81.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1935" y="1230.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_tutup</text>
+<ellipse cx="2145" cy="1260" rx="70.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2145" y="1265.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">is_locked</text>
+<ellipse cx="2355" cy="1225" rx="70.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2355" y="1230.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">locked_at</text>
+<ellipse cx="1730" cy="1965" rx="62.0" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="1730" y="1970.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_log</text>
+<ellipse cx="1965" cy="1965" rx="76.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1965" y="1970.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">jenis_aksi</text>
+<ellipse cx="2195" cy="1965" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2195" y="1970.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">shift</text>
+<ellipse cx="2430" cy="1965" rx="76.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2430" y="1970.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">waktu_aksi</text>
+<ellipse cx="1735" cy="2060" rx="96.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1735" y="2065.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">status_sebelum</text>
+<ellipse cx="1985" cy="2060" rx="96.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="1985" y="2065.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">status_sesudah</text>
+<ellipse cx="2275" cy="2060" rx="133.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2275" y="2065.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kontak_bpbd_dihubungi</text>
+<ellipse cx="2545" cy="2060" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="2545" y="2065.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">catatan</text>
+<ellipse cx="2795" cy="240" rx="91.6" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="2795" y="245.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_pengaturan</text>
+<ellipse cx="3055" cy="240" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3055" y="245.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kunci_pengaturan</text>
+<ellipse cx="3290" cy="355" rx="107.2" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3290" y="360.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nilai_pengaturan</text>
+<ellipse cx="3295" cy="450" rx="122.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3295" y="455.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">kategori_pengaturan</text>
+<ellipse cx="3290" cy="545" rx="70.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3290" y="550.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">deskripsi</text>
+<ellipse cx="3255" cy="635" rx="76.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3255" y="640.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">updated_at</text>
+<ellipse cx="3200" cy="785" rx="62.0" ry="23.0" fill="#fef3c7" stroke="#d97706" stroke-width="2.2" filter="url(#shadow)"/>
+<text x="3200" y="790.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="bold" fill="#92400e" text-decoration="underline">id_user</text>
+<ellipse cx="3365" cy="855" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3365" y="860.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">nama</text>
+<ellipse cx="3220" cy="930" rx="65.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3220" y="935.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">username</text>
+<ellipse cx="3375" cy="1005" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3375" y="1010.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">email</text>
+<ellipse cx="3220" cy="1080" rx="65.6" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3220" y="1085.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">password</text>
+<ellipse cx="3375" cy="1155" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3375" y="1160.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">role</text>
+<ellipse cx="3220" cy="1230" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3220" y="1235.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">no_hp</text>
+<ellipse cx="3375" cy="1305" rx="62.0" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3375" y="1310.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">shift</text>
+<ellipse cx="3210" cy="1375" rx="70.8" ry="23.0" fill="#ffffff" stroke="#64748b" stroke-width="1.45" filter="url(#shadow)"/>
+<text x="3210" y="1380.2" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="normal" fill="#1e293b">is_active</text>
+<polygon points="560,200 642.0,235 560,270 478.0,235" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="560" y="240.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">parent_of</text>
+<polygon points="940,720 1045.0,755 940,790 835.0,755" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="940" y="760.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">lokasi_kejadian</text>
+<polygon points="940,1055 1045.0,1090 940,1125 835.0,1090" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="940" y="1095.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">mengkategorikan</text>
+<polygon points="940,1390 1045.0,1425 940,1460 835.0,1425" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="940" y="1430.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">merujuk_artikel</text>
+<polygon points="1755,725 1860.0,760 1755,795 1650.0,760" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="1755" y="765.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#5b21b6">memuat_kejadian</text>
+<polygon points="1755,1055 1855.0,1090 1755,1125 1655.0,1090" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="1755" y="1095.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">periode_siklus</text>
+<polygon points="2145,720 2255.0,755 2145,790 2035.0,755" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2145" y="760.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">memiliki_laporan</text>
+<polygon points="2915,720 3045.0,755 2915,790 2785.0,755" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2915" y="760.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">mengelola_pengaturan</text>
+<polygon points="2545,725 2655.0,760 2545,795 2435.0,760" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2545" y="765.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">menyusun_laporan</text>
+<polygon points="2545,1055 2655.0,1090 2545,1125 2435.0,1090" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2545" y="1095.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">mengelola_siklus</text>
+<polygon points="2145,1420 2260.0,1455 2145,1490 2030.0,1455" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2145" y="1460.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">mencatat_kejadian</text>
+<polygon points="1705,1515 1800.0,1550 1705,1585 1610.0,1550" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="1705" y="1555.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">merekam_jejak</text>
+<polygon points="2585,1510 2690.0,1545 2585,1580 2480.0,1545" fill="#f0f9ff" stroke="#0284c7" stroke-width="2.4" filter="url(#shadow)"/>
+<text x="2585" y="1550.5" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#0369a1">melakukan_audit</text>
+<rect x="426.0" y="414.0" width="268" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="560" y="456" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">MASTER_WILAYAH</text>
+<rect x="420.0" y="1054.0" width="280" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="560" y="1096" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">KATEGORI_BENCANA</text>
+<rect x="426.0" y="1694.0" width="268" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="560" y="1736" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">BERITA_BENCANA</text>
+<rect x="1200.0" y="1050.0" width="310" height="80" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="3.8" filter="url(#shadow)"/>
+<text x="1355" y="1096" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="bold" fill="#0f766e">KEJADIAN_BENCANA</text>
+<rect x="2011.0" y="414.0" width="268" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="2145" y="456" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">LAPORAN_HARIAN</text>
+<rect x="2011.0" y="1054.0" width="268" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="2145" y="1096" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">SIKLUS_LAPORAN</text>
+<rect x="1987.0" y="1774.0" width="316" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="2145" y="1816" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">LOG_AUDIT_VERIFIKASI</text>
+<rect x="2771.0" y="414.0" width="288" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="2915" y="456" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">PENGATURAN_SISTEM</text>
+<rect x="2792.5" y="1054.0" width="245" height="72" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2.8" filter="url(#shadow)"/>
+<text x="2915" y="1096" text-anchor="middle" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16.5" font-weight="bold" fill="#0f766e">PENGGUNA</text>
+<rect x="449.0" y="370.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="465.0" y="392.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="639.0" y="370.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="655.0" y="392.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="680.8" y="543.8" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="696.8" y="565.8" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="1156.4" y="926.6" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1172.4" y="948.6" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="726.4" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="742.4" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="1139.8" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1155.8" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="1156.4" y="1221.4" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1172.4" y="1243.4" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="680.8" y="1604.2" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="696.8" y="1626.2" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="1988.6" y="545.6" width="32" height="32" rx="6" fill="#7c3aed" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2004.6" y="567.6" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">M</text>
+<rect x="1515.0" y="928.8" width="32" height="32" rx="6" fill="#7c3aed" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1531.0" y="950.8" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="1949.6" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1965.6" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="1531.0" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1547.0" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2129.0" y="953.4" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2145.0" y="975.4" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="2129.0" y="537.7" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2145.0" y="559.7" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2899.0" y="960.1" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2915.0" y="982.1" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="2899.0" y="537.7" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2915.0" y="559.7" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2765.8" y="955.2" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2781.8" y="977.2" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="2273.0" y="545.6" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2289.0" y="567.6" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2728.8" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2744.8" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="2313.0" y="1074.0" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2329.0" y="1096.0" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2706.5" y="1165.2" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2722.5" y="1187.2" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="1670.8" y="1227.3" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1686.8" y="1249.3" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="1535.0" y="1331.6" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1551.0" y="1353.6" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="1970.6" y="1700.4" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="1986.6" y="1722.4" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="2780.2" y="1237.8" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2796.2" y="1259.8" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">1</text>
+<rect x="2287.4" y="1698.6" width="32" height="32" rx="6" fill="#0f766e" stroke="#ffffff" stroke-width="2.2"/>
+<text x="2303.4" y="1720.6" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="15.5" font-weight="bold" fill="#ffffff">N</text>
+<rect x="1150.0" y="2204" width="1220" height="56" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1176.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" font-weight="bold" fill="#334155">Keterangan:</text>
+<rect x="1294.0" y="2221" width="30" height="22" rx="3" fill="#ffffff" stroke="#0f766e" stroke-width="2.2"/>
+<text x="1332.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" fill="#1e293b">Entitas (9)</text>
+<polygon points="1454.0,2221 1470.0,2232 1454.0,2243 1438.0,2232" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+<text x="1478.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" fill="#1e293b">Relasi (13)</text>
+<ellipse cx="1608.0" cy="2232" rx="20" ry="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+<text x="1636.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" font-weight="bold" fill="#92400e" text-decoration="underline">Primary Key</text>
+<ellipse cx="1773.0" cy="2232" rx="20" ry="12" fill="#ffffff" stroke="#64748b" stroke-width="1.4"/>
+<text x="1801.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" fill="#1e293b">Atribut</text>
+<rect x="1879.0" y="2220" width="26" height="24" rx="4" fill="#0f766e"/>
+<text x="1892.0" y="2237" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="bold" fill="#ffffff">1/N</text>
+<text x="1913.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" fill="#1e293b">Relasi 1:N (12)</text>
+<rect x="2051.0" y="2220" width="28" height="24" rx="4" fill="#7c3aed"/>
+<text x="2065.0" y="2237" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="12" font-weight="bold" fill="#ffffff">M/N</text>
+<text x="2087.0" y="2238" font-family="Segoe UI, sans-serif" font-size="15" fill="#1e293b">Relasi M:N (1)</text>
+</svg>
