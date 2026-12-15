@@ -1,0 +1,162 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk Sistem | Pusdalops-PB BNPB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}?v=4">
+</head>
+<body class="login-shell">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2">
+            <polygon points="12 3 22 20 2 20"></polygon>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">PUSDALOPS-PB BNPB</span>
+          <span class="brand-sub">Sistem Pemantauan &amp; Pelaporan Kebencanaan 24 Jam</span>
+        </span>
+      </div>
+      <span class="mono" style="font-size:0.74rem; color:#CBD5E1;">SIKLUS 07:00 - 07:00 WIB</span>
+    </div>
+  </header>
+
+  <main class="login-main">
+    <section class="login-brief" aria-labelledby="briefHeading">
+      <div>
+        <div class="mono" style="font-size:0.72rem; color:#FDE68A; letter-spacing:0.04em; margin-bottom:0.45rem;">
+          RUANG KENDALI OPERASI PENANGGULANGAN BENCANA
+        </div>
+        <h2 id="briefHeading">Pemantauan Kebencanaan 24 Jam &amp; Lapsit Bagian A</h2>
+        <p>
+          Sistem terpadu untuk pencatatan berita bencana dari BMKG dan media daring, verifikasi lapangan bersama BPBD daerah, serta penyusunan Laporan Harian Situasi Bencana sesuai siklus dinas 07:00 hingga 07:00 WIB.
+        </p>
+
+        <table class="demo-table-dark">
+          <thead>
+            <tr>
+              <th>Peran Petugas</th>
+              <th>Username</th>
+              <th>Kata Sandi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Petugas Verifikasi</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Pemantauan, grafik, verifikasi, koreksi, entri manual</span></td>
+              <td class="mono">verifikator</td>
+              <td class="mono">verifikator123</td>
+            </tr>
+            <tr>
+              <td><strong>Petugas Penyusun Laporan</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Saring kriteria, draft Lapsit, ekspor DOCX, PDF &amp; WA</span></td>
+              <td class="mono">penyusun</td>
+              <td class="mono">penyusun123</td>
+            </tr>
+            <tr>
+              <td><strong>Administrator</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Siklus 24 jam, kelola akun &amp; peran, pengaturan, master</span></td>
+              <td class="mono">admin</td>
+              <td class="mono">admin123</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="border-top:1px solid var(--navy-border); padding-top:0.75rem; font-size:0.74rem; color:#CBD5E1;">
+        Setiap peran otomatis diarahkan ke ruang kerja utamanya setelah autentikasi berhasil.
+      </div>
+    </section>
+
+    <section class="login-card" aria-labelledby="loginHeading">
+      <h1 id="loginHeading">Masuk ke Meja Kerja</h1>
+      <p class="page-subtitle" style="margin-bottom:1.25rem;">
+        Masukkan username dan kata sandi petugas Pusdalops-PB BNPB.
+      </p>
+
+      {% if messages %}
+        {% for msg in messages %}
+        <div class="alert-banner is-info" role="status">
+          <span>{{ msg }}</span>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if error_message %}
+      <div class="alert-banner is-error" role="alert">
+        <span>{{ error_message }}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" style="display:flex; flex-direction:column; gap:0.95rem;">
+        {% csrf_token %}
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label" for="id_username">Username Petugas</label>
+          <input
+            type="text"
+            id="id_username"
+            name="username"
+            value="{{ username_val }}"
+            class="field-input"
+            autocomplete="username"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            enterkeyhint="next"
+            required
+            autofocus
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="id_password">Kata Sandi</label>
+          <div class="password-wrap">
+            <input
+              type="password"
+              id="id_password"
+              name="password"
+              class="field-input"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required
+            >
+            <button type="button" id="togglePasswordBtn" class="btn" aria-pressed="false" aria-controls="id_password">
+              Tampilkan
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="min-height:44px; margin-top:0.35rem;">
+          Masuk ke Meja Kerja
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Pusdalops-PB BNPB | Siklus Operasional 07:00 - 07:00 WIB</span>
+      <span>Capstone Project S1 Sistem Informasi Telkom University Jakarta</span>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("togglePasswordBtn")?.addEventListener("click", function () {
+      const input = document.getElementById("id_password");
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      this.textContent = show ? "Sembunyikan" : "Tampilkan";
+      this.setAttribute("aria-pressed", String(show));
+    });
+  </script>
+</body>
+</html>

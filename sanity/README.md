@@ -1,8 +1,6 @@
-# Skema Database Sanity CMS — Pusdalops BNPB
+# Sanity Studio & 9 Skema Database — Pusdalops BNPB
 
-Folder ini disiapkan untuk definisi skema dan konfigurasi **Sanity CMS** yang akan menjadi penyimpanan data utama aplikasi Django (di-deploy ke Vercel).
-
-Mengacu pada [REVISI_ERD_DAN_CLASS_DIAGRAM.md](../docs/specs/REVISI_ERD_DAN_CLASS_DIAGRAM.md), terdapat 9 tipe dokumen Sanity:
+Folder ini berisi konfigurasi **Sanity Studio v3** dan **9 skema dokumen** yang selaras 1:1 dengan [REVISI_ERD_DAN_CLASS_DIAGRAM.md](../docs/specs/REVISI_ERD_DAN_CLASS_DIAGRAM.md):
 
 1. `pengguna` (`PENGGUNA`)
 2. `pengaturanSistem` (`PENGATURAN_SISTEM`)
@@ -13,3 +11,21 @@ Mengacu pada [REVISI_ERD_DAN_CLASS_DIAGRAM.md](../docs/specs/REVISI_ERD_DAN_CLAS
 7. `beritaBencana` (`BERITA_BENCANA`)
 8. `logAuditVerifikasi` (`LOG_AUDIT_VERIFIKASI`)
 9. `laporanHarian` (`LAPORAN_HARIAN`)
+
+## Menjalankan Sanity Studio secara Lokal (Opsional untuk melihat isi database)
+
+```bash
+cd sanity
+npm install
+npm run dev
+```
+
+Buka `http://localhost:3333` setelah menambahkan `http://localhost:3333` pada menu **API → CORS origins** di dashboard Sanity (`n5iw5yjl`).
+
+## Deploy Sanity Studio ke Sanity Hosting (Opsional)
+
+```bash
+cd sanity
+npx sanity login
+npm run deploy
+```

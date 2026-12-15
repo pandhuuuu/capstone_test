@@ -1,304 +1,214 @@
-import datetime
-import json
-import zoneinfo
-from pathlib import Path
+"""
+Layanan scraping berita bencana & BMKG yang menulis langsung ke Sanity CMS
+dengan deduplikasi 2 lapis (TF-IDF Cosine Similarity) dan klasifikasi kategori otomatis.
+"""
+import html
+import re
+from typing import Any
 
-from django.conf import settings
-from django.utils import timezone
-
-from apps.disasters.models import (
-    BeritaBencana,
-    KejadianBencana,
-    LogAuditVerifikasi,
-    MasterWilayah,
-    SiklusLaporan,
-    default_dampak_kerusakan,
-    default_dampak_korban,
+from apps.analytics.deduplication import DeduplicationEngine, pairwise_similarity
+from apps.analytics.issue_tagger import detect_aid_issue
+from apps.analytics.kemendagri_matcher import KemendagriMatcher
+from apps.ingestion.adapters import BMKGAdapter, GoogleNewsAdapter
+from apps.sanity_client.client import make_id
+from apps.sanity_client.repositories import (
+    BeritaBencanaRepo,
+    KategoriBencanaRepo,
+    KejadianBencanaRepo,
+    MasterWilayahRepo,
+    PengaturanRepo,
+    SiklusLaporanRepo,
+    now_wib,
 )
 
-WIB = zoneinfo.ZoneInfo("Asia/Jakarta")
+
+def _strip_html(text: str) -> str:
+    cleaned = html.unescape(re.sub(r"<[^>]+>", " ", text or ""))
+    return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def seed_master_wilayah():
-    print("=== 1. SEEDING MASTER DATA WILAYAH KEMENDAGRI ===")
-    json_path = Path(settings.BASE_DIR) / "data" / "kemendagri_sample.json"
-    with open(json_path, "r", encoding="utf-8") as f:
-        wilayah_list = json.load(f)
+def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
+    """
+    Menarik data terkini dari BMKG Open Data & RSS Google News,
+    menjalankan deduplikasi terhadap kejadian di siklus aktif Sanity,
+    mencocokkan wilayah Kemendagri + kategori bencana, lalu menyimpan ke Sanity CMS.
+    """
+    cycle = SiklusLaporanRepo.get_or_create_current_cycle()
+    if cycle.get("is_locked"):
+        return {
+            "status": "locked",
+            "added_events": 0,
+            "merged_articles": 0,
+            "fetched_raw": 0,
+            "message": f"Siklus {cycle['kode_siklus']} sedang terkunci (Read-Only).",
+        }
 
-    for item in wilayah_list:
-        prov, _ = MasterWilayah.objects.get_or_create(
-            id_wilayah=item["provinsi_kode"],
-            defaults={
-                "nama_wilayah": item["provinsi_nama"],
-                "level": "PROVINSI",
-            },
+    # Baca threshold deduplikasi dari Pengaturan Sistem di Sanity
+    try:
+        threshold_1 = float(PengaturanRepo.get_by_key("threshold_dedup_lapis_1", "0.80"))
+    except ValueError:
+        threshold_1 = 0.80
+    try:
+        threshold_2 = float(PengaturanRepo.get_by_key("threshold_dedup_lapis_2", "0.60"))
+    except ValueError:
+        threshold_2 = 0.60
+
+    raw_articles: list[dict[str, Any]] = []
+    errors: list[str] = []
+
+    try:
+        raw_articles.extend(BMKGAdapter().fetch_latest())
+    except Exception as exc:
+        errors.append(f"BMKG: {exc}")
+
+    try:
+        raw_articles.extend(GoogleNewsAdapter().fetch_latest()[:15])
+    except Exception as exc:
+        errors.append(f"Google News: {exc}")
+
+    if not raw_articles:
+        return {
+            "status": "empty",
+            "added_events": 0,
+            "merged_articles": 0,
+            "fetched_raw": 0,
+            "errors": errors,
+            "message": "Tidak ada artikel baru yang berhasil ditarik dari sumber eksternal.",
+        }
+
+    # Deduplikasi antar artikel baru yang baru ditarik
+    clusters = DeduplicationEngine(threshold=threshold_2).cluster_articles(raw_articles)
+    existing_events = KejadianBencanaRepo.list_by_cycle(cycle["_id"])
+    categories = KategoriBencanaRepo.list_all()
+    wilayah_all = MasterWilayahRepo.list_all()
+    default_wilayah_id = wilayah_all[0]["_id"] if wilayah_all else make_id("wilayah", "31.74.05")
+    wilayah_id_set = {w["_id"] for w in wilayah_all}
+
+    matcher = KemendagriMatcher()
+    existing_urls = {
+        (b.get("url_artikel") or "").strip().lower()
+        for ev in existing_events
+        for b in (ev.get("berita_list") or [])
+    }
+
+    added_events = 0
+    merged_articles = 0
+    now = now_wib()
+
+    for cluster in clusters:
+        if added_events >= max_new_events:
+            break
+
+        lead = cluster["lead_article"]
+        lead_url = (lead.get("url") or "").strip()
+        lead_title = (lead.get("title") or "").strip()
+        lead_summary = _strip_html(lead.get("summary") or lead_title)[:500]
+        lead_portal = (lead.get("source_name") or "Media Online").strip()
+
+        if not lead_title or lead_url.lower() in existing_urls:
+            continue
+
+        combined_text = f"{lead_title} {lead_summary}"
+
+        # Cocokkan kategori bencana
+        matched_cat = KategoriBencanaRepo.match_from_text(combined_text, categories=categories)
+        if not matched_cat:
+            continue
+
+        # Cocokkan wilayah Kemendagri
+        loc_match = matcher.match_hierarchy_from_text(combined_text)
+        wilayah_id = default_wilayah_id
+        if loc_match and loc_match.get("id_wilayah"):
+            candidate_id = make_id("wilayah", loc_match["id_wilayah"])
+            if candidate_id in wilayah_id_set:
+                wilayah_id = candidate_id
+
+        # Cek duplikasi terhadap kejadian yang sudah ada di siklus aktif (2 lapis)
+        matched_existing = None
+        best_score = 0.0
+        for ev in existing_events:
+            ev_lead = ev.get("lead_article") or {}
+            ev_text = f"{ev_lead.get('judul', '')} {ev_lead.get('isi_ringkas', '')}"
+            score = pairwise_similarity(combined_text, ev_text)
+            same_cat = (ev.get("kategori") or {}).get("_id") == matched_cat["_id"]
+            same_loc = (ev.get("wilayah") or {}).get("_id") == wilayah_id
+            if score >= threshold_1 or (score >= threshold_2 and same_cat and same_loc):
+                if score > best_score:
+                    best_score = score
+                    matched_existing = ev
+
+        if matched_existing:
+            BeritaBencanaRepo.create(
+                kejadian_id=matched_existing["_id"],
+                judul=lead_title,
+                url_artikel=lead_url or "https://www.bnpb.go.id",
+                nama_portal=lead_portal,
+                isi_ringkas=lead_summary,
+                waktu_terbit=now.isoformat(),
+                similarity_score=round(best_score, 4),
+                is_master_source=False,
+            )
+            existing_urls.add(lead_url.lower())
+            merged_articles += 1
+            continue
+
+        # Buat kejadian bencana baru di Sanity (status awal PENDING)
+        kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(cycle["kode_siklus"])
+        aid_info = detect_aid_issue(combined_text)
+        is_isu_bantuan = bool(aid_info.get("is_aid_issue")) if isinstance(aid_info, dict) else bool(aid_info)
+
+        ev_doc = KejadianBencanaRepo.create_event(
+            kode_kejadian=kode_kejadian,
+            siklus_id=cycle["_id"],
+            wilayah_id=wilayah_id,
+            kategori_id=matched_cat["_id"],
+            waktu_kejadian_riil=now.isoformat(),
+            waktu_kejadian_text=now.strftime("%d/%m/%Y %H:%M WIB"),
+            upaya="Menunggu konfirmasi dan penanganan awal BPBD setempat.",
+            kondisi_mutakhir="Hasil penarikan otomatis sumber terbuka; menunggu verifikasi meja piket.",
+            status_verifikasi="PENDING",
+            is_manual_entry=False,
+            is_isu_bantuan=is_isu_bantuan,
         )
-        kab, _ = MasterWilayah.objects.get_or_create(
-            id_wilayah=item["kab_kota_kode"],
-            defaults={
-                "nama_wilayah": item["kab_kota_nama"],
-                "level": "KAB_KOTA",
-                "parent": prov,
-            },
+
+        # Simpan lead article & artikel susulan dalam klaster
+        for idx, art in enumerate(cluster["all_articles"]):
+            art_url = (art.get("url") or "https://www.bnpb.go.id").strip()
+            BeritaBencanaRepo.create(
+                kejadian_id=ev_doc["_id"],
+                judul=(art.get("title") or lead_title).strip(),
+                url_artikel=art_url,
+                nama_portal=(art.get("source_name") or lead_portal).strip(),
+                isi_ringkas=_strip_html(art.get("summary") or art.get("title") or "")[:500],
+                waktu_terbit=now.isoformat(),
+                similarity_score=1.0 if idx == 0 else float(art.get("similarity_score", 0.75)),
+                is_master_source=(idx == 0),
+            )
+            existing_urls.add(art_url.lower())
+
+        existing_events.append(
+            {
+                "_id": ev_doc["_id"],
+                "kategori": matched_cat,
+                "wilayah": {"_id": wilayah_id},
+                "lead_article": {"judul": lead_title, "isi_ringkas": lead_summary},
+            }
         )
-        MasterWilayah.objects.get_or_create(
-            id_wilayah=item["kecamatan_kode"],
-            defaults={
-                "nama_wilayah": item["kecamatan_nama"],
-                "level": "KECAMATAN",
-                "parent": kab,
-            },
-        )
-    print(f"Total Master Wilayah di database: {MasterWilayah.objects.count()} entri.")
+        added_events += 1
+
+    return {
+        "status": "success",
+        "added_events": added_events,
+        "merged_articles": merged_articles,
+        "fetched_raw": len(raw_articles),
+        "errors": errors,
+        "message": (
+            f"Sinkronisasi selesai: {len(raw_articles)} berita ditarik, "
+            f"{added_events} kejadian baru ditambahkan, {merged_articles} berita susulan digabungkan."
+        ),
+    }
 
 
 def run_seed_and_ingest():
-    seed_master_wilayah()
-
-    print("\n=== 2. MENYIAPKAN SIKLUS OPERASIONAL 24 JAM (07.00 - 07.00 WIB) ===")
-    cycle = SiklusLaporan.get_or_create_current_cycle()
-    print(f"Siklus Aktif: {cycle.kode_siklus} [{cycle.range_display}]")
-
-    print("\n=== 3. SEEDING KEJADIAN BENCANA & BERITA RUJUKAN ===")
-
-    wilayah_dayeuhkolot = MasterWilayah.objects.filter(id_wilayah="32.04.11").first()
-    wilayah_nabire = MasterWilayah.objects.filter(id_wilayah="94.01.01").first()
-    wilayah_agam = MasterWilayah.objects.filter(id_wilayah="13.06.01").first()
-    wilayah_penjaringan = MasterWilayah.objects.filter(id_wilayah="31.72.01").first()
-    wilayah_kebayoran = MasterWilayah.objects.filter(id_wilayah="31.74.05").first()
-
-    now = timezone.now().astimezone(WIB)
-
-    sample_incidents = [
-        {
-            "kode": f"BNPB-{cycle.kode_siklus.replace('SIKLUS-', '')}-001",
-            "jenis": "Banjir",
-            "wilayah": wilayah_dayeuhkolot,
-            "waktu_text": f"{now.strftime('%d/%m/%Y')} 13:45 WIB",
-            "waktu_riil": now - datetime.timedelta(minutes=15),
-            "status": "PENDING",
-            "is_isu_bantuan": False,
-            "is_manual": False,
-            "dampak_korban": {
-                "meninggal": 0,
-                "luka_berat": 0,
-                "luka_ringan": 2,
-                "hilang": 0,
-                "mengungsi": 450,
-                "lokasi_pengungsi": "Posko Kantor Desa Dayeuhkolot & Masjid As-Shofia",
-            },
-            "dampak_kerusakan": {
-                "rumah_rb": 0,
-                "rumah_rs": 0,
-                "rumah_rr": 0,
-                "rumah_terendam": 127,
-                "fasum": 1,
-                "luas_ha": 15,
-                "sarpras_keterangan": "Akses jalan penghubung Dayeuhkolot - Baleendah terputus",
-            },
-            "upaya": "TRC BPBD Kab. Bandung mendirikan 2 tenda darurat dan menerjunkan 3 unit perahu karet evakuasi warga kelompok rentan.",
-            "kondisi_mutakhir": "Tinggi muka air genangan 40-70 cm, cuaca gerimis, situasi evakuasi terkendali.",
-            "lead_judul": "Banjir Luapan Citarum Rendam Ratusan Rumah di Dayeuhkolot",
-            "lead_portal": "Detikcom",
-            "lead_url": "https://news.detik.com/berita/banjir-citarum-dayeuhkolot",
-            "lead_ringkas": "Tinggi muka air mencapai 80-150 cm akibat hujan deras berdurasi 4 jam di hulu sungai. Akses jalan terputus, 450 jiwa mengungsi di kantor desa.",
-            "extra_sources": [
-                (
-                    "Kompas.com",
-                    "https://kompas.com/regional/banjir-bandung",
-                    "Ketinggian air banjir Dayeuhkolot belum surut petang ini.",
-                ),
-                (
-                    "Antara News",
-                    "https://antaranews.com/berita/banjir-jabar",
-                    "BPBD Jabar salurkan bantuan selimut dan perahu ke Dayeuhkolot.",
-                ),
-            ],
-        },
-        {
-            "kode": f"BNPB-{cycle.kode_siklus.replace('SIKLUS-', '')}-002",
-            "jenis": "Karhutla",
-            "wilayah": wilayah_nabire,
-            "waktu_text": f"{now.strftime('%d/%m/%Y')} 11:20 WIB",
-            "waktu_riil": now - datetime.timedelta(hours=2, minutes=40),
-            "status": "PENDING",
-            "is_isu_bantuan": True,
-            "is_manual": False,
-            "dampak_korban": {
-                "meninggal": 0,
-                "luka_berat": 0,
-                "luka_ringan": 0,
-                "hilang": 0,
-                "mengungsi": 35,
-                "lokasi_pengungsi": "Puskesmas Nabire Kota",
-            },
-            "dampak_kerusakan": {
-                "rumah_rb": 0,
-                "rumah_rs": 0,
-                "rumah_rr": 0,
-                "rumah_terendam": 0,
-                "fasum": 0,
-                "luas_ha": 172,
-                "sarpras_keterangan": "Lahan gambut pesisir terbakar, jarak pandang < 400 meter",
-            },
-            "upaya": "Manggala Agni bersama BPBD memblokade rembetan titik api menuju perkampungan padat.",
-            "kondisi_mutakhir": "Asap pekat masih mengepul, kebutuhan mendesak: 5.000 masker N95 & tangki air portabel.",
-            "lead_judul": "Karhutla 172 Ha Lahan Gambut, Warga Keluhkan Bantuan Masker Terlambat",
-            "lead_portal": "Antara News",
-            "lead_url": "https://antaranews.com/karhutla-nabire-papua",
-            "lead_ringkas": "Kabut asap mulai mengganggu jarak pandang di pesisir Nabire hingga di bawah 400 meter. Kebutuhan mendesak: 5.000 masker N95 & tangki air portable.",
-            "extra_sources": [],
-        },
-        {
-            "kode": f"BNPB-{cycle.kode_siklus.replace('SIKLUS-', '')}-003",
-            "jenis": "Tanah Longsor",
-            "wilayah": wilayah_agam,
-            "waktu_text": f"{now.strftime('%d/%m/%Y')} 09:15 WIB",
-            "waktu_riil": now - datetime.timedelta(hours=4, minutes=30),
-            "status": "PENDING",
-            "is_isu_bantuan": False,
-            "is_manual": False,
-            "dampak_korban": {
-                "meninggal": 0,
-                "luka_berat": 1,
-                "luka_ringan": 0,
-                "hilang": 0,
-                "mengungsi": 80,
-                "lokasi_pengungsi": "Balai Pertemuan Nagari Tanjung Sani",
-            },
-            "dampak_kerusakan": {
-                "rumah_rb": 2,
-                "rumah_rs": 3,
-                "rumah_rr": 5,
-                "rumah_terendam": 0,
-                "fasum": 1,
-                "luas_ha": 3,
-                "sarpras_keterangan": "Akses jalan lingkar danau tertutup material longsor sepanjang 35 meter",
-            },
-            "upaya": "Dua alat berat loader dikerahkan dari posko Maninjau untuk pembersihan badan jalan.",
-            "kondisi_mutakhir": "Jalan dibuka darurat satu jalur, pembersihan material terus berlangsung.",
-            "lead_judul": "Material Longsor Tutup Badan Jalan Kelok 44, Tim TRC Bersihkan Jalur",
-            "lead_portal": "Padang Ekspres",
-            "lead_url": "https://padek.jawapos.com/longsor-kelok-44",
-            "lead_ringkas": "Tebing setinggi 12 meter runtuh menutupi tikungan ke-17. Dua alat berat loader dikerahkan dari posko Maninjau. Arus dialihkan via Pariaman.",
-            "extra_sources": [],
-        },
-        {
-            "kode": f"BNPB-{cycle.kode_siklus.replace('SIKLUS-', '')}-004",
-            "jenis": "Gempa Bumi / Tsunami",
-            "wilayah": wilayah_penjaringan,
-            "waktu_text": f"{now.strftime('%d/%m/%Y')} 08:30 WIB",
-            "waktu_riil": now - datetime.timedelta(hours=5, minutes=15),
-            "status": "HOAKS",
-            "is_isu_bantuan": False,
-            "is_manual": False,
-            "dampak_korban": default_dampak_korban(),
-            "dampak_kerusakan": default_dampak_kerusakan(),
-            "upaya": "Tim Siber Pusdalops BNPB mengklarifikasi video arsip tahun 2021 yang disebarkan ulang tanpa konteks.",
-            "kondisi_mutakhir": "Situasi perairan Teluk Jakarta normal, pasang surut sensor BMKG nihil anomali seismik.",
-            "lead_judul": "Beredar Video Bernarasi Tsunami Teluk Jakarta - Hasil Cek Fakta BMKG Nihil Aktivitas Seismik",
-            "lead_portal": "TikTok Viral & WAG",
-            "lead_url": "https://cekfakta.bnpb.go.id/hoaks-tsunami-jakarta",
-            "lead_ringkas": "Potongan video gelombang tinggi di pelabuhan adalah arsip tahun 2021. BMKG & InaRISK konfirmasi nihil anomali sensor pasut.",
-            "extra_sources": [],
-        },
-        {
-            "kode": f"BNPB-{cycle.kode_siklus.replace('SIKLUS-', '')}-005",
-            "jenis": "Banjir",
-            "wilayah": wilayah_kebayoran,
-            "waktu_text": f"{now.strftime('%d/%m/%Y')} 06:45 WIB",
-            "waktu_riil": now - datetime.timedelta(hours=7),
-            "status": "TERVERIFIKASI",
-            "is_isu_bantuan": False,
-            "is_manual": True,
-            "dampak_korban": {
-                "meninggal": 0,
-                "luka_berat": 0,
-                "luka_ringan": 0,
-                "hilang": 0,
-                "mengungsi": 25,
-                "lokasi_pengungsi": "Masjid Al-Ihsan Kebayoran Lama",
-            },
-            "dampak_kerusakan": {
-                "rumah_rb": 0,
-                "rumah_rs": 0,
-                "rumah_rr": 0,
-                "rumah_terendam": 40,
-                "fasum": 0,
-                "luas_ha": 2,
-                "sarpras_keterangan": "Genangan jalan Ciputat Raya 30-50 cm, surut dalam 2 jam",
-            },
-            "upaya": "Pompa mobil Dinas SDA DKI dan Damkar dikerahkan menyedot genangan ke kali Pesanggrahan.",
-            "kondisi_mutakhir": "Air telah surut total, warga membersihkan sisa lumpur, lalu lintas lancar.",
-            "lead_judul": "Genangan Air Luapan Kali Pesanggrahan di Kebayoran Lama Surut Total",
-            "lead_portal": "Panggilan Radio Satgas BPBD DKI",
-            "lead_url": "https://bpbd.jakarta.go.id/pantauan-kali-pesanggrahan",
-            "lead_ringkas": "Laporan manual ad-hoc DI-01 via radio satgas. Pompa mobil bergerak cepat mengatasi genangan.",
-            "extra_sources": [],
-        },
-    ]
-
-    for item in sample_incidents:
-        kejadian, created = KejadianBencana.objects.get_or_create(
-            kode_kejadian=item["kode"],
-            defaults={
-                "siklus": cycle,
-                "jenis_bencana": item["jenis"],
-                "wilayah": item["wilayah"],
-                "waktu_kejadian_text": item["waktu_text"],
-                "waktu_kejadian_riil": item["waktu_riil"],
-                "status_verifikasi": item["status"],
-                "is_isu_bantuan": item["is_isu_bantuan"],
-                "is_manual_entry": item["is_manual"],
-                "dampak_korban": item["dampak_korban"],
-                "dampak_kerusakan": item["dampak_kerusakan"],
-                "upaya": item["upaya"],
-                "kondisi_mutakhir": item["kondisi_mutakhir"],
-            },
-        )
-
-        if created:
-            BeritaBencana.objects.create(
-                kejadian=kejadian,
-                judul=item["lead_judul"],
-                url_artikel=item["lead_url"],
-                nama_portal=item["lead_portal"],
-                isi_ringkas=item["lead_ringkas"],
-                waktu_terbit=item["waktu_riil"],
-                similarity_score=1.0,
-                is_master_source=True,
-            )
-
-            for portal_name, url_extra, ringkas_extra in item.get("extra_sources", []):
-                BeritaBencana.objects.create(
-                    kejadian=kejadian,
-                    judul=f"{item['lead_judul']} ({portal_name})",
-                    url_artikel=url_extra,
-                    nama_portal=portal_name,
-                    isi_ringkas=ringkas_extra,
-                    waktu_terbit=item["waktu_riil"] + datetime.timedelta(minutes=10),
-                    similarity_score=0.88,
-                    is_master_source=False,
-                )
-
-            LogAuditVerifikasi.objects.create(
-                kejadian=kejadian,
-                id_user="Operator Shift 1 (Budi)",
-                shift="Shift 1 (07.00 - 15.00 WIB)",
-                status_sebelum="DRAFT_INGESTION",
-                status_sesudah=item["status"],
-                kontak_bpbd_dihubungi="TRC BPBD Setempat",
-                catatan="Penetapan data awal pada dasbor pemantauan siklus 24 jam.",
-            )
-
-    print("\n[SUKSES] Data Kejadian Berhasil Disiapkan:")
-    print(
-        f"  • Belum Terverifikasi (Pending) : {KejadianBencana.objects.filter(siklus=cycle, status_verifikasi='PENDING').count()}"
-    )
-    print(
-        f"  • Terverifikasi Resmi           : {KejadianBencana.objects.filter(siklus=cycle, status_verifikasi='TERVERIFIKASI').count()}"
-    )
-    print(
-        f"  • Hoaks / Ditolak               : {KejadianBencana.objects.filter(siklus=cycle, status_verifikasi='HOAKS').count()}"
-    )
-    print(f"  • Total Kejadian Siklus Ini     : {KejadianBencana.objects.filter(siklus=cycle).count()}")
+    """Alias kompatibilitas untuk memicu penarikan data ke Sanity CMS."""
+    return run_live_ingestion_to_sanity()

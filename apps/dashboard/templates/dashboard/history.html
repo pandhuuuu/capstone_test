@@ -1,0 +1,141 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Riwayat &amp; Arsip Bencana | Pusdalops-PB BNPB{% endblock %}
+
+{% block chart_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+{% endblock %}
+
+{% block workspace_header_left %}
+  <h1 class="workspace-title">Riwayat &amp; Arsip Kejadian Bencana</h1>
+  <p class="workspace-sub">Penelusuran lintas siklus 24 jam berdasarkan wilayah, kategori, dan status</p>
+{% endblock %}
+
+{% block content %}
+<div class="summary-bar" aria-label="Ringkasan hasil penyaringan arsip">
+  <span>Kejadian ditemukan: <strong class="mono">{{ impact_stats.total_kejadian }}</strong></span>
+  <span>Meninggal: <strong class="mono">{{ impact_stats.total_meninggal }}</strong></span>
+  <span>Mengungsi: <strong class="mono">{{ impact_stats.total_mengungsi }}</strong> jiwa</span>
+  <span>Rumah terdampak: <strong class="mono">{{ impact_stats.total_rumah }}</strong> unit</span>
+</div>
+
+<section class="charts-showcase" aria-label="Grafik ringkasan arsip">
+  <article class="chart-card">
+    <h2>Distribusi Kategori pada Arsip Terfilter</h2>
+    <p class="chart-desc">Perbandingan jumlah kejadian per kategori bencana sesuai filter arsip aktif.</p>
+    <div class="chart-canvas-wrap is-compact">
+      <canvas id="chartByCategory" role="img" aria-label="Grafik kategori arsip bencana"></canvas>
+    </div>
+  </article>
+  <article class="chart-card">
+    <h2>Provinsi Terdampak pada Arsip Terfilter</h2>
+    <p class="chart-desc">Sebaran kejadian per provinsi berdasarkan pencocokan master Kemendagri.</p>
+    <div class="chart-canvas-wrap is-compact">
+      <canvas id="chartByProvince" role="img" aria-label="Grafik provinsi arsip bencana"></canvas>
+    </div>
+  </article>
+</section>
+<script id="chartDataJson" type="application/json">{{ chart_data_json|safe }}</script>
+
+<section class="desk-panel" aria-label="Filter dan daftar arsip bencana">
+  <div class="desk-toolbar">
+    <form method="get" action="{% url 'disaster_history' %}" class="filter-bar">
+      <label for="histQ" class="sr-only">Cari arsip kejadian</label>
+      <input id="histQ" type="search" name="q" value="{{ q }}" class="field-input" placeholder="Cari kode, judul berita, wilayah...">
+
+      <label for="histStatus" class="sr-only">Filter status</label>
+      <select id="histStatus" name="status" class="field-select">
+        <option value="SEMUA" {% if status_filter == 'SEMUA' %}selected{% endif %}>Semua Status</option>
+        <option value="TERVERIFIKASI" {% if status_filter == 'TERVERIFIKASI' %}selected{% endif %}>Terverifikasi</option>
+        <option value="PENDING" {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
+        <option value="HOAKS" {% if status_filter == 'HOAKS' %}selected{% endif %}>Hoaks</option>
+      </select>
+
+      <label for="histCycle" class="sr-only">Filter siklus</label>
+      <select id="histCycle" name="cycle" class="field-select">
+        <option value="">Semua Siklus</option>
+        {% for cyc in all_cycles %}
+        <option value="{{ cyc.kode_siklus }}" {% if cycle_filter == cyc.kode_siklus %}selected{% endif %}>{{ cyc.kode_siklus }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="histKategori" class="sr-only">Filter kategori</label>
+      <select id="histKategori" name="kategori" class="field-select">
+        <option value="">Semua Kategori</option>
+        {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if kategori_filter == cat.id %}selected{% endif %}>{{ cat.nama_kategori }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="histProv" class="sr-only">Filter provinsi</label>
+      <select id="histProv" name="provinsi" class="field-select">
+        <option value="">Semua Provinsi</option>
+        {% for p in provinces %}
+        <option value="{{ p.nama_wilayah }}" {% if provinsi_filter == p.nama_wilayah %}selected{% endif %}>{{ p.nama_wilayah }}</option>
+        {% endfor %}
+      </select>
+
+      <button type="submit" class="btn btn-primary">Saring Arsip</button>
+      <a class="btn" href="{% url 'disaster_history' %}">Reset</a>
+    </form>
+  </div>
+
+  <div class="table-region" tabindex="0" role="region" aria-labelledby="historyCaption">
+    <table class="ops-table">
+      <caption id="historyCaption" class="sr-only">Arsip kejadian bencana lintas siklus</caption>
+      <thead>
+        <tr>
+          <th scope="col">Siklus &amp; Kode</th>
+          <th scope="col">Kategori</th>
+          <th scope="col">Wilayah</th>
+          <th scope="col">Ringkasan Kejadian</th>
+          <th scope="col">Status</th>
+          <th scope="col">Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td data-label="Siklus & Kode" style="white-space:nowrap;">
+            <div class="mono" style="font-weight:700;">{{ ev.kode_kejadian }}</div>
+            <div class="form-hint mono">{{ ev.siklus.kode_siklus|default:"-" }}</div>
+          </td>
+          <td data-label="Kategori">
+            <span class="cat-tag">
+              <span class="swatch" style="background:{{ ev.kategori_warna }};"></span>
+              {{ ev.jenis_bencana }}
+            </span>
+          </td>
+          <td data-label="Wilayah">{{ ev.wilayah_hierarchy }}</td>
+          <td data-label="Ringkasan">
+            <strong>{% if ev.lead_article %}{{ ev.lead_article.judul }}{% else %}{{ ev.jenis_bencana }}{% endif %}</strong>
+            <div class="form-hint">Pengungsi: {{ ev.korban_mengungsi }} | Rumah: {{ ev.rumah_terendam|add:ev.rumah_rusak_berat|add:ev.rumah_rusak_sedang|add:ev.rumah_rusak_ringan }}</div>
+          </td>
+          <td data-label="Status">
+            {% if ev.status_verifikasi == 'TERVERIFIKASI' %}
+            <span class="status-tag verified">Terverifikasi</span>
+            {% elif ev.status_verifikasi == 'HOAKS' %}
+            <span class="status-tag hoax">Hoaks</span>
+            {% else %}
+            <span class="status-tag pending">Pending</span>
+            {% endif %}
+          </td>
+          <td data-label="Detail">
+            <a class="btn btn-sm" href="{% url 'event_detail' ev.kode_kejadian %}">Buka</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <h3>Belum ada data arsip sesuai filter</h3>
+              <p style="margin:0;">Coba ubah filter status menjadi Semua Status atau pilih Semua Siklus.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
