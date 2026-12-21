@@ -117,6 +117,9 @@ def _aggregate_impacts(events: list[dict]) -> dict[str, Any]:
         "total_terendam": sum(e["rumah_terendam"] for e in events),
         "total_fasum": sum(e["fasum"] for e in events),
         "total_luas_ha": round(sum(e["luas_ha"] for e in events), 1),
+        "total_rumah_rb": sum(e["rumah_rusak_berat"] for e in events),
+        "total_rumah_rs": sum(e["rumah_rusak_sedang"] for e in events),
+        "total_rumah_rr": sum(e["rumah_rusak_ringan"] for e in events),
         "total_rumah": sum(
             e["rumah_rusak_berat"] + e["rumah_rusak_sedang"] + e["rumah_rusak_ringan"] + e["rumah_terendam"]
             for e in events
@@ -792,54 +795,79 @@ def _event_to_logbook_entry(ev: dict[str, Any], user_name: str = "") -> dict[str
     lead = ev.get("lead_article") or {}
     waktu = ev.get("waktu_kejadian_text") or "-"
     jenis = ev.get("jenis_bencana") or "Bencana"
-    waktu_jenis = f"{waktu}\n\n{jenis}\n({ev.get('kode_kejadian', '-')})"
+    waktu_jenis = f"{waktu}\n{jenis}\n({ev.get('kode_kejadian', '-')})"
 
-    lokasi = ev.get("wilayah_hierarchy") or "Wilayah Nasional"
+    wilayah_raw = ev.get("wilayah_hierarchy") or "Wilayah Nasional"
+    wilayah_parts = [p.strip() for p in wilayah_raw.split(",") if p.strip()]
+    if len(wilayah_parts) >= 2:
+        lokasi = f"Prov. {wilayah_parts[-1]}\n" + "\n".join(wilayah_parts[:-1])
+    else:
+        lokasi = wilayah_raw
 
     korban_lines = []
     if ev.get("korban_meninggal", 0) > 0:
-        korban_lines.append(f"- {ev['korban_meninggal']} jiwa MD")
+        korban_lines.append(f"• {ev['korban_meninggal']} jiwa MD")
     if ev.get("korban_luka_berat", 0) > 0:
-        korban_lines.append(f"- {ev['korban_luka_berat']} jiwa Luka Berat")
+        korban_lines.append(f"• {ev['korban_luka_berat']} jiwa Luka Berat")
     if ev.get("korban_luka_ringan", 0) > 0:
-        korban_lines.append(f"- {ev['korban_luka_ringan']} jiwa Luka Ringan")
+        korban_lines.append(f"• {ev['korban_luka_ringan']} jiwa Luka Ringan")
     if ev.get("korban_hilang", 0) > 0:
-        korban_lines.append(f"- {ev['korban_hilang']} jiwa Hilang")
+        korban_lines.append(f"• {ev['korban_hilang']} jiwa Hilang")
     if ev.get("korban_mengungsi", 0) > 0:
-        korban_lines.append(f"- {ev['korban_mengungsi']} jiwa Mengungsi")
+        korban_lines.append(f"• {ev['korban_mengungsi']} jiwa Mengungsi")
     if not korban_lines:
-        korban_lines.append("- Nihil")
+        korban_lines.append("• Nihil")
 
     materiil_lines = []
     if ev.get("rumah_rusak_berat", 0) > 0:
-        materiil_lines.append(f"- {ev['rumah_rusak_berat']} unit rumah RB")
+        materiil_lines.append(f"• {ev['rumah_rusak_berat']} unit rumah RB")
     if ev.get("rumah_rusak_sedang", 0) > 0:
-        materiil_lines.append(f"- {ev['rumah_rusak_sedang']} unit rumah RS")
+        materiil_lines.append(f"• {ev['rumah_rusak_sedang']} unit rumah RS")
     if ev.get("rumah_rusak_ringan", 0) > 0:
-        materiil_lines.append(f"- {ev['rumah_rusak_ringan']} unit rumah RR")
+        materiil_lines.append(f"• {ev['rumah_rusak_ringan']} unit rumah RR")
     if ev.get("rumah_terendam", 0) > 0:
-        materiil_lines.append(f"- {ev['rumah_terendam']} unit rumah terendam")
+        materiil_lines.append(f"• {ev['rumah_terendam']} unit rumah terendam")
     if ev.get("fasum", 0) > 0:
-        materiil_lines.append(f"- {ev['fasum']} unit fasum terdampak")
+        materiil_lines.append(f"• {ev['fasum']} unit fasum terdampak")
     if ev.get("luas_ha", 0) > 0:
-        materiil_lines.append(f"- +/- {ev['luas_ha']} Ha lahan terdampak")
+        materiil_lines.append(f"• ± {ev['luas_ha']} Ha lahan terdampak")
     if not materiil_lines:
-        materiil_lines.append("- Nihil / dalam pendataan")
+        materiil_lines.append("• Dalam pendataan")
 
-    dampak = "Korban Jiwa:\n" + "\n".join(korban_lines) + "\n\nKerugian Materiil:\n" + "\n".join(materiil_lines)
+    dampak = (
+        "Korban Jiwa:\n"
+        + "\n".join(korban_lines)
+        + "\n\nKerugian Materiil:\n"
+        + "\n".join(materiil_lines)
+    )
 
     kronologi = lead.get("isi_ringkas") or lead.get("judul") or "-"
-    upaya = ev.get("upaya") or "BPBD setempat melakukan asesmen cepat dan koordinasi penanganan."
-    kondisi = ev.get("kondisi_mutakhir") or "Situasi dalam pemantauan Pusdalops."
-    keterangan = f"Kronologis:\n- {kronologi}\n\nUpaya:\n- {upaya}\n\nKondisi Mutakhir:\n- {kondisi}"
-
+    upaya = ev.get("upaya") or "BPBD setempat melakukan asesmen cepat, kaji cepat, dan koordinasi penanganan darurat."
+    status_darurat = "Dalam pemantauan Pusdalops BNPB / BPBD."
+    unsur = "BPBD, TNI, Polri, Relawan, dan Masyarakat."
+    kondisi = ev.get("kondisi_mutakhir") or "Situasi kondusif dalam pemantauan."
     berita_list = ev.get("berita_list") or []
+    links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
+    dok_link = "\n".join(links) if links else "Link"
+
+    keterangan = (
+        f"Kronologi:\n{kronologi}\n\n"
+        f"Upaya:\n• {upaya}\n\n"
+        f"Status:\n• {status_darurat}\n\n"
+        f"Unsur yang terlibat:\n• {unsur}\n\n"
+        f"Kondisi Mutakhir:\n• {kondisi}\n\n"
+        f"Dokumentasi:\n{dok_link}"
+    )
+
     portals = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
-    portal_str = "\n".join(portals) if portals else "Pusdalops BPBD / BNPB"
-    links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:3]
-    link_str = "\n".join(links) if links else "-"
+    portal_str = ", ".join(portals) if portals else "Pusdalops BPBD"
     inputter = user_name or (ev.get("created_by") or {}).get("nama") or "Petugas Piket"
-    sumber_informasi = f"{portal_str}\n\nDokumentasi:\n{link_str}\n\nDiinput oleh:\n{inputter}"
+    sumber_informasi = (
+        f"Pusdalops BPBD / {portal_str}\nvia WA / Tlp.\n\n"
+        f"Dokumentasi Informasi:\n{dok_link}\n\n"
+        f"Diinput oleh:\n{inputter}\n\n"
+        f"Simampu: OK"
+    )
 
     return {
         "kejadian_id": ev.get("_id", ""),
@@ -905,6 +933,11 @@ def logbook_workspace(request):
         if buka_dt and tutup_dt
         else active_cycle.get("range_display", "-")
     )
+    default_hari_singkat = (
+        f"{_format_id_day(buka_dt)}, {_format_id_date(buka_dt)}"
+        if buka_dt
+        else active_cycle.get("kode_siklus", "-")
+    )
 
     date_part = active_cycle["kode_siklus"].replace("SIKLUS-", "")
     default_nomor = (
@@ -944,6 +977,12 @@ def logbook_workspace(request):
 
     selected_event_ids = {row.get("kejadian_id") for row in entries if row.get("kejadian_id")}
 
+    petugas_list = [p.strip() for p in default_petugas.splitlines() if p.strip()]
+    petugas_rows = [
+        {"no": idx + 1, "nama": petugas_list[idx] if idx < len(petugas_list) else ""}
+        for idx in range(10)
+    ]
+
     context = _base_context(request, active_menu="logbook", current_cycle=active_cycle)
     context.update(
         {
@@ -962,7 +1001,9 @@ def logbook_workspace(request):
             "default_judul": default_judul,
             "default_hari": default_hari_val,
             "default_tanggal": default_tanggal_val,
+            "default_hari_singkat": default_hari_singkat,
             "default_petugas": default_petugas,
+            "petugas_rows": petugas_rows,
             "default_catatan": default_catatan,
         }
     )
@@ -1135,50 +1176,65 @@ def export_logbook_pdf(request):
 # ==============================================================================
 # AKTOR 2B: DASHBOARD PETUGAS PENYUSUN LAPORAN (FILTER, LIVE EDIT, DOCX/PDF/WA)
 # ==============================================================================
-def _attach_report_preview_fields(events: list[dict], custom_events: dict[str, Any]) -> None:
-    """Menyiapkan teks awal dan teks hasil suntingan live untuk setiap kejadian di pratinjau A4."""
+def _attach_report_preview_fields(
+    events: list[dict],
+    custom_events: dict[str, Any],
+    default_update_text: str = "",
+) -> None:
+    """Menyiapkan teks awal dan teks hasil suntingan live sesuai format resmi Laporan Harian Dit. Koordalops BNPB."""
     for ev in events:
         ov = custom_events.get(ev["_id"]) or {}
         lead = ev.get("lead_article") or {}
         berita_list = ev.get("berita_list") or []
         sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
-        sources_str = ", ".join(sources) if sources else "Pusdalops BNPB / BPBD"
+        sources_str = ", ".join(sources) if sources else "Pusdalops BPBD"
+        links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
+
+        rumpun = (ev.get("rumpun_bencana") or "").upper()
+        jenis = ev.get("jenis_bencana") or "Bencana"
+        jenis_prefix = "Bencana Non Alam" if ("NON" in rumpun or "SOSIAL" in rumpun) else "Bencana Alam"
+        wilayah = ev.get("wilayah_hierarchy") or "Wilayah Indonesia"
 
         korban_parts = []
         if ev.get("korban_meninggal", 0) > 0:
-            korban_parts.append(f"{ev['korban_meninggal']} Meninggal Dunia")
+            korban_parts.append(f"• {ev['korban_meninggal']} Jiwa Meninggal Dunia")
         if ev.get("korban_luka", 0) > 0:
-            korban_parts.append(f"{ev['korban_luka']} Luka-Luka")
+            korban_parts.append(f"• {ev['korban_luka']} Jiwa Luka-Luka")
         if ev.get("korban_hilang", 0) > 0:
-            korban_parts.append(f"{ev['korban_hilang']} Hilang")
+            korban_parts.append(f"• {ev['korban_hilang']} Jiwa Hilang")
         if ev.get("korban_mengungsi", 0) > 0:
-            korban_parts.append(f"{ev['korban_mengungsi']} Mengungsi")
-        default_korban = "; ".join(korban_parts) if korban_parts else "Nihil korban jiwa"
+            korban_parts.append(f"• {ev['korban_mengungsi']} Jiwa Mengungsi")
+        default_korban = "\n".join(korban_parts) if korban_parts else "• Nihil"
 
         kerusakan_parts = []
         if ev.get("rumah_rusak_berat", 0) > 0:
-            kerusakan_parts.append(f"{ev['rumah_rusak_berat']} rumah rusak berat")
+            kerusakan_parts.append(f"• {ev['rumah_rusak_berat']} unit rumah rusak berat (RB)")
         if ev.get("rumah_rusak_sedang", 0) > 0:
-            kerusakan_parts.append(f"{ev['rumah_rusak_sedang']} rumah rusak sedang")
+            kerusakan_parts.append(f"• {ev['rumah_rusak_sedang']} unit rumah rusak sedang (RS)")
         if ev.get("rumah_rusak_ringan", 0) > 0:
-            kerusakan_parts.append(f"{ev['rumah_rusak_ringan']} rumah rusak ringan")
+            kerusakan_parts.append(f"• {ev['rumah_rusak_ringan']} unit rumah rusak ringan (RR)")
         if ev.get("rumah_terendam", 0) > 0:
-            kerusakan_parts.append(f"{ev['rumah_terendam']} rumah terendam")
+            kerusakan_parts.append(f"• {ev['rumah_terendam']} unit rumah terendam")
         if ev.get("fasum", 0) > 0:
-            kerusakan_parts.append(f"{ev['fasum']} fasilitas umum")
+            kerusakan_parts.append(f"• {ev['fasum']} unit fasilitas umum terdampak")
         if ev.get("luas_ha", 0) > 0:
-            kerusakan_parts.append(f"{ev['luas_ha']} Ha lahan terdampak")
-        default_kerusakan = "; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat"
+            kerusakan_parts.append(f"• ± {ev['luas_ha']} Ha lahan terdampak")
+        default_kerusakan = "\n".join(kerusakan_parts) if kerusakan_parts else "• Dalam pendataan"
 
-        ev["rpt_judul"] = ov.get("judul") or lead.get("judul") or f"Kejadian {ev['jenis_bencana']}"
-        ev["rpt_lokasi"] = ov.get("lokasi") or ev["wilayah_hierarchy"]
-        ev["rpt_waktu"] = ov.get("waktu") or ev.get("waktu_kejadian_text") or "Dalam konfirmasi"
-        ev["rpt_kronologi"] = ov.get("kronologi") or lead.get("isi_ringkas") or "-"
+        default_judul = f"{jenis_prefix} {jenis} di {wilayah}"
+        ev["rpt_judul"] = ov.get("judul") or default_judul
+        ev["rpt_update"] = ov.get("update") or ov.get("waktu") or ev.get("waktu_kejadian_text") or default_update_text or "Dalam konfirmasi"
+        ev["rpt_lokasi"] = ov.get("lokasi") or wilayah
+        ev["rpt_waktu"] = ev["rpt_update"]
+        ev["rpt_kronologi"] = ov.get("kronologi") or lead.get("isi_ringkas") or lead.get("judul") or "-"
         ev["rpt_dampak_korban"] = ov.get("dampak_korban") or default_korban
         ev["rpt_kerusakan"] = ov.get("kerusakan") or default_kerusakan
-        ev["rpt_upaya"] = ov.get("upaya") or ev.get("upaya") or "Dalam koordinasi BPBD setempat."
-        ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or ev.get("kondisi_mutakhir") or "Situasi dalam pemantauan."
-        ev["rpt_sumber"] = ov.get("sumber") or f"{ev['kode_kejadian']} — {sources_str} ({len(berita_list)} rujukan)"
+        ev["rpt_upaya"] = ov.get("upaya") or (f"• {ev['upaya']}" if ev.get("upaya") else "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.")
+        ev["rpt_status"] = ov.get("status") or "• Dalam pemantauan Pusdalops BNPB dan BPBD setempat."
+        ev["rpt_unsur"] = ov.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat."
+        ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or (f"• {ev['kondisi_mutakhir']}" if ev.get("kondisi_mutakhir") else "• Situasi kondusif dalam pemantauan.")
+        ev["rpt_dokumentasi"] = ov.get("dokumentasi") or (", ".join(links) if links else "Link")
+        ev["rpt_sumber"] = ov.get("sumber") or f"Pusdalops BPBD / {sources_str} ({ev['kode_kejadian']})"
 
 
 @roles_required(ROLE_PENYUSUN)
@@ -1233,24 +1289,63 @@ def report_workspace(request):
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(filtered_events, categories)
     stats = _aggregate_impacts(filtered_events)
 
+    buka_dt = active_cycle.get("waktu_buka_dt")
+    tutup_dt = active_cycle.get("waktu_tutup_dt")
+    hari_buka = _format_id_day(buka_dt) if buka_dt else "-"
+    tgl_buka = _format_id_date(buka_dt) if buka_dt else active_cycle["kode_siklus"]
+    hari_tutup = _format_id_day(tutup_dt) if tutup_dt else "-"
+    tgl_tutup = _format_id_date(tutup_dt) if tutup_dt else active_cycle["kode_siklus"]
+    tahun_laporan = str(buka_dt.year) if buka_dt else "2026"
+
     custom_payload = _parse_json_dict((active_draft or {}).get("isi_laporan_custom", ""))
-    _attach_report_preview_fields(filtered_events, custom_payload.get("events") or {})
+    default_tanggal_laporan = custom_payload.get("tanggal_laporan") or (
+        f"{hari_buka}, {tgl_buka}" if buka_dt else active_cycle.get("range_display", "-")
+    )
+    _attach_report_preview_fields(
+        filtered_events,
+        custom_payload.get("events") or {},
+        default_update_text=f"{default_tanggal_laporan}, Pkl. 07.00 WIB",
+    )
     default_catatan_penutup = custom_payload.get("catatan_penutup", "")
+
+    if custom_payload.get("petugas_piket"):
+        default_petugas_piket = custom_payload["petugas_piket"]
+    else:
+        all_users = PenggunaRepo.list_all()
+        active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
+        if request.sanity_user.get("nama") and request.sanity_user["nama"] not in active_names:
+            active_names.insert(0, request.sanity_user["nama"])
+        default_petugas_piket = "\n".join(active_names[:10])
+
+    piket_names = [n.strip() for n in default_petugas_piket.splitlines() if n.strip()]
+    petugas_piket_rows = [
+        {"no": idx + 1, "nama": piket_names[idx] if idx < len(piket_names) else ""}
+        for idx in range(10)
+    ]
+
+    cat_counter: dict[str, int] = {}
+    for ev in filtered_events:
+        j = ev.get("jenis_bencana") or "Lainnya"
+        cat_counter[j] = cat_counter.get(j, 0) + 1
+    category_summary = [
+        {"nama": k, "jumlah": v}
+        for k, v in sorted(cat_counter.items(), key=lambda x: (-x[1], x[0]))
+    ]
 
     date_part = active_cycle["kode_siklus"].replace("SIKLUS-", "")
     default_nomor = active_draft["nomor_laporan"] if active_draft else f"LAPSIT-{date_part}-{len(drafts) + 1:02d}"
     default_judul = (
         active_draft["judul_laporan"]
         if active_draft
-        else f"Laporan Harian Situasi Bencana (Bagian A) — {active_cycle['kode_siklus']}"
+        else "LAPORAN HARIAN"
     )
     default_narasi = (
         active_draft["narasi_draft"]
         if active_draft
         else (
-            f"Pada siklus operasional {active_cycle['kode_siklus']} ({active_cycle['range_display']}), "
-            f"tercatat {len(filtered_events)} kejadian bencana yang memenuhi kriteria pelaporan "
-            f"dengan total {stats['total_mengungsi']} jiwa mengungsi dan {stats['total_rumah']} unit rumah terdampak."
+            f"Dilaporkan kejadian bencana di Wilayah Indonesia yang dihimpun oleh Direktorat "
+            f"Koordinasi Pengendalian Operasi Darurat BNPB sejak hari {hari_buka}, {tgl_buka} "
+            f"pukul 07.00 WIB sampai dengan hari {hari_tutup}, {tgl_tutup} pukul 07.00 WIB, sebagai berikut:"
         )
     )
     selected_event_ids = (
@@ -1273,11 +1368,16 @@ def report_workspace(request):
             "provinces": provinces,
             "criteria": criteria,
             "stats": stats,
+            "category_summary": category_summary,
+            "tahun_laporan": tahun_laporan,
             "chart_data_json": json.dumps(chart_data, ensure_ascii=False),
             "default_nomor": default_nomor,
             "default_judul": default_judul,
+            "default_tanggal_laporan": default_tanggal_laporan,
             "default_narasi": default_narasi,
             "default_catatan_penutup": default_catatan_penutup,
+            "default_petugas_piket": default_petugas_piket,
+            "petugas_piket_rows": petugas_piket_rows,
             "custom_payload_json": json.dumps(custom_payload, ensure_ascii=False),
             "total_all_cycle": len(all_cycle_events),
         }

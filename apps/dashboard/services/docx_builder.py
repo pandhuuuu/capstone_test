@@ -1,11 +1,14 @@
 # apps/dashboard/services/docx_builder.py
 import io
 from pathlib import Path
+
 from django.conf import settings
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Inches, Pt, RGBColor
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import nsdecls, qn
+from docx.shared import Cm, Inches, Pt, RGBColor
 
 
 def _get_logo_path() -> Path:
@@ -16,6 +19,43 @@ def _get(obj, key, default=""):
     if isinstance(obj, dict):
         return obj.get(key, default)
     return getattr(obj, key, default)
+
+
+def _set_cell_shading(cell, fill_hex: str) -> None:
+    shading = parse_xml(f'<w:shd {nsdecls("w")} w:fill="{fill_hex}"/>')
+    cell._tc.get_or_add_tcPr().append(shading)
+
+
+def _set_cell_margins(cell, top=60, bottom=60, left=100, right=100) -> None:
+    tcPr = cell._tc.get_or_add_tcPr()
+    tcMar = OxmlElement("w:tcMar")
+    for m, val in (("top", top), ("bottom", bottom), ("left", left), ("right", right)):
+        node = OxmlElement(f"w:{m}")
+        node.set(qn("w:w"), str(val))
+        node.set(qn("w:type"), "dxa")
+        tcMar.append(node)
+    tcPr.append(tcMar)
+
+
+def _add_bottom_border(paragraph, color_hex="000000", sz="16") -> None:
+    pPr = paragraph._p.get_or_add_pPr()
+    pBdr = parse_xml(
+        f'<w:pBdr {nsdecls("w")}>'
+        f'<w:bottom w:val="single" w:sz="{sz}" w:space="4" w:color="{color_hex}"/>'
+        f"</w:pBdr>"
+    )
+    pPr.append(pBdr)
+
+
+def _set_table_no_borders(table) -> None:
+    tblPr = table._tbl.tblPr
+    borders = parse_xml(
+        f'<w:tblBorders {nsdecls("w")}>'
+        '<w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/>'
+        '<w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>'
+        "</w:tblBorders>"
+    )
+    tblPr.append(borders)
 
 
 def build_sitrep_docx(
@@ -29,63 +69,218 @@ def build_sitrep_docx(
     custom_payload: dict | None = None,
 ) -> io.BytesIO:
     """
-    Menghasilkan dokumen resmi Microsoft Word (.docx) format SITREP Bagian A Pusdalops BNPB.
-    Kompatibel dengan struktur data Sanity CMS.
+    Menghasilkan dokumen resmi Microsoft Word (.docx) sesuai template resmi
+    Laporan Harian Direktorat Koordinasi Pengendalian Operasi Darurat (Dit. Koordalops) BNPB.
     """
     doc = Document()
     for s in doc.sections:
-        s.top_margin = Inches(0.9)
-        s.bottom_margin = Inches(0.9)
-        s.left_margin = Inches(1.0)
-        s.right_margin = Inches(0.9)
+        s.top_margin = Inches(0.75)
+        s.bottom_margin = Inches(0.75)
+        s.left_margin = Inches(0.85)
+        s.right_margin = Inches(0.85)
 
-    # Kop Pusdalops BNPB (Logo Resmi + Teks Kop)
+    custom = custom_payload or {}
+    tanggal_laporan = (custom.get("tanggal_laporan") or "").strip() or _get(current_cycle, "range_display", "-")
+    heading_title = (judul_laporan or "LAPORAN HARIAN").strip()
+
+    # KOP SURAT RESMI DIT. KOORDALOPS BNPB
     logo_path = _get_logo_path()
     if logo_path.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p_logo.paragraph_format.space_after = Pt(4)
-        p_logo.add_run().add_picture(str(logo_path), width=Inches(0.68))
+        p_logo.paragraph_format.space_after = Pt(1)
+        p_logo.add_run().add_picture(str(logo_path), width=Inches(0.62))
+
+    p_bnpb = doc.add_paragraph()
+    p_bnpb.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_bnpb.paragraph_format.space_after = Pt(2)
+    r_bnpb = p_bnpb.add_run("BNPB")
+    r_bnpb.font.name = "Arial"
+    r_bnpb.font.size = Pt(10)
+    r_bnpb.font.bold = True
+    r_bnpb.font.color.rgb = RGBColor(27, 42, 89)
 
     p_kop = doc.add_paragraph()
-    r_kop = p_kop.add_run(
-        "BADAN NASIONAL PENANGGULANGAN BENCANA\n"
-        "PUSAT PENGENDALIAN OPERASI PENANGGULANGAN BENCANA (PUSDALOPS-PB)"
-    )
-    r_kop.font.name = "Arial"
-    r_kop.font.size = Pt(12.5)
-    r_kop.font.bold = True
-    r_kop.font.color.rgb = RGBColor(11, 25, 44)
     p_kop.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_kop.paragraph_format.space_after = Pt(2)
+    r_kop = p_kop.add_run("BADAN NASIONAL PENANGGULANGAN BENCANA")
+    r_kop.font.name = "Arial"
+    r_kop.font.size = Pt(11)
+    r_kop.font.bold = True
+    r_kop.font.color.rgb = RGBColor(0, 0, 0)
 
-    range_display = _get(current_cycle, "range_display", "-")
-    kode_siklus = _get(current_cycle, "kode_siklus", "-")
-    heading_title = judul_laporan or "LAPORAN HARIAN SITUASI BENCANA (LAPSIT BAGIAN A)"
+    p_addr = doc.add_paragraph()
+    p_addr.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_addr.paragraph_format.space_after = Pt(8)
+    r_addr = p_addr.add_run(
+        "Gedung Graha BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120\n"
+        "Dit. Koordalops BNPB: 117, Whatsapp: 0812-123-7575\n"
+        "E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id"
+    )
+    r_addr.font.name = "Arial"
+    r_addr.font.size = Pt(8.5)
 
-    p_sub = doc.add_paragraph()
-    sub_lines = [heading_title.upper(), f"PERIODE SIKLUS: {range_display.upper()} ({kode_siklus})"]
+    p_title = doc.add_paragraph()
+    p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_title.paragraph_format.space_after = Pt(8)
+    r_t1 = p_title.add_run(f"{heading_title.upper()}\n")
+    r_t1.font.name = "Arial"
+    r_t1.font.size = Pt(11)
+    r_t1.font.bold = True
+    r_t2 = p_title.add_run(tanggal_laporan)
+    r_t2.font.name = "Arial"
+    r_t2.font.size = Pt(10)
+    r_t2.font.bold = True
     if nomor_laporan:
-        sub_lines.append(f"NOMOR: {nomor_laporan}")
-    r_sub = p_sub.add_run("\n".join(sub_lines))
-    r_sub.font.name = "Arial"
-    r_sub.font.size = Pt(10.5)
-    r_sub.font.bold = True
-    p_sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r_t3 = p_title.add_run(f"\nNomor: {nomor_laporan}")
+        r_t3.font.name = "Arial"
+        r_t3.font.size = Pt(8.5)
+        r_t3.font.color.rgb = RGBColor(71, 85, 105)
+    _add_bottom_border(p_title, color_hex="000000", sz="16")
 
-    # Ringkasan Eksekutif
+    # PARAGRAF PEMBUKA
     if narasi_draft:
-        p_nar_h = doc.add_paragraph()
-        r_nh = p_nar_h.add_run("I. RINGKASAN SITUASI UMUM")
-        r_nh.font.name = "Arial"
-        r_nh.font.size = Pt(10.5)
-        r_nh.font.bold = True
-
         p_nar = doc.add_paragraph()
+        p_nar.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p_nar.paragraph_format.space_before = Pt(4)
+        p_nar.paragraph_format.space_after = Pt(8)
         r_n = p_nar.add_run(narasi_draft)
         r_n.font.name = "Arial"
-        r_n.font.size = Pt(10)
+        r_n.font.size = Pt(9.5)
 
-    # Tabel Rekapitulasi Dampak
+    # BAGIAN A. KEJADIAN BENCANA
+    p_sec_a = doc.add_paragraph()
+    p_sec_a.paragraph_format.space_before = Pt(2)
+    p_sec_a.paragraph_format.space_after = Pt(6)
+    r_sec_a = p_sec_a.add_run("A. Kejadian Bencana")
+    r_sec_a.font.name = "Arial"
+    r_sec_a.font.size = Pt(10.5)
+    r_sec_a.font.bold = True
+
+    if not verified_events:
+        p_empty = doc.add_paragraph()
+        r_empty = p_empty.add_run(
+            "(Nihil kejadian bencana yang memenuhi kriteria laporan pada periode siklus ini.)"
+        )
+        r_empty.font.name = "Arial"
+        r_empty.font.size = Pt(9.5)
+        r_empty.font.italic = True
+    else:
+        custom_events = custom.get("events") or {}
+        for idx, ev in enumerate(verified_events, 1):
+            ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
+            ov = custom_events.get(ev_id) or {}
+            lead = _get(ev, "lead_article") or {}
+            jenis = _get(ev, "jenis_bencana", "Bencana")
+            rumpun = str(_get(ev, "rumpun_bencana", "")).upper()
+            prefix = "Bencana Non Alam" if ("NON" in rumpun or "SOSIAL" in rumpun) else "Bencana Alam"
+            wilayah = _get(ev, "wilayah_hierarchy") or "Wilayah Indonesia"
+            title = ov.get("judul") or f"{prefix} {jenis} di {wilayah}"
+
+            # Gray shaded event header bar (#A6A6A6)
+            bar_tbl = doc.add_table(rows=1, cols=1)
+            bar_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+            _set_table_no_borders(bar_tbl)
+            bar_cell = bar_tbl.rows[0].cells[0]
+            bar_cell.width = Cm(17.2)
+            _set_cell_shading(bar_cell, "A6A6A6")
+            _set_cell_margins(bar_cell, top=55, bottom=55, left=100, right=100)
+            p_bar = bar_cell.paragraphs[0]
+            p_bar.paragraph_format.space_before = Pt(0)
+            p_bar.paragraph_format.space_after = Pt(0)
+            r_bar = p_bar.add_run(f"{idx}. {title}")
+            r_bar.font.name = "Arial"
+            r_bar.font.size = Pt(9.5)
+            r_bar.font.bold = True
+
+            berita_list = _get(ev, "berita_list") or []
+            sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
+            sources_str = ", ".join(sources) if sources else "Pusdalops BPBD"
+            links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
+
+            korban_parts = []
+            if int(_get(ev, "korban_meninggal", 0)) > 0:
+                korban_parts.append(f"• {_get(ev, 'korban_meninggal')} Jiwa Meninggal Dunia")
+            if int(_get(ev, "korban_luka", 0)) > 0:
+                korban_parts.append(f"• {_get(ev, 'korban_luka')} Jiwa Luka-Luka")
+            if int(_get(ev, "korban_hilang", 0)) > 0:
+                korban_parts.append(f"• {_get(ev, 'korban_hilang')} Jiwa Hilang")
+            if int(_get(ev, "korban_mengungsi", 0)) > 0:
+                korban_parts.append(f"• {_get(ev, 'korban_mengungsi')} Jiwa Mengungsi")
+            korban_text = ov.get("dampak_korban") or ("\n".join(korban_parts) if korban_parts else "• Nihil")
+
+            kerusakan_parts = []
+            if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
+                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_berat')} unit rumah rusak berat (RB)")
+            if int(_get(ev, "rumah_rusak_sedang", 0)) > 0:
+                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_sedang')} unit rumah rusak sedang (RS)")
+            if int(_get(ev, "rumah_rusak_ringan", 0)) > 0:
+                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_ringan')} unit rumah rusak ringan (RR)")
+            if int(_get(ev, "rumah_terendam", 0)) > 0:
+                kerusakan_parts.append(f"• {_get(ev, 'rumah_terendam')} unit rumah terendam")
+            if int(_get(ev, "fasum", 0)) > 0:
+                kerusakan_parts.append(f"• {_get(ev, 'fasum')} unit fasilitas umum terdampak")
+            if float(_get(ev, "luas_ha", 0)) > 0:
+                kerusakan_parts.append(f"• ± {_get(ev, 'luas_ha')} Ha lahan terdampak")
+            kerusakan_text = ov.get("kerusakan") or ("\n".join(kerusakan_parts) if kerusakan_parts else "• Dalam pendataan")
+
+            attrs = [
+                ("Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan, False),
+                ("Kronologis", ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-", False),
+                ("Lokasi", ov.get("lokasi") or wilayah, False),
+                ("Korban Jiwa", korban_text, True),
+                ("Kerugian Materiil", kerusakan_text, True),
+                ("Upaya", ov.get("upaya") or _get(ev, "upaya") or "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.", True),
+                ("Status", ov.get("status") or "• Dalam pemantauan Pusdalops BNPB dan BPBD setempat.", True),
+                ("Unsur yang terlibat", ov.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat.", True),
+                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "• Situasi kondusif dalam pemantauan.", True),
+                ("Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link"), False),
+            ]
+
+            for label, val, is_multiline in attrs:
+                p_line = doc.add_paragraph()
+                p_line.paragraph_format.left_indent = Inches(0.22)
+                p_line.paragraph_format.space_before = Pt(1.5)
+                p_line.paragraph_format.space_after = Pt(1.5)
+
+                r_label = p_line.add_run(f"➢ {label}: ")
+                r_label.font.name = "Arial"
+                r_label.font.size = Pt(9.2)
+                r_label.font.bold = True
+
+                val_str = str(val).strip()
+                if is_multiline and "\n" in val_str:
+                    for sub_line in val_str.splitlines():
+                        p_sub = doc.add_paragraph()
+                        p_sub.paragraph_format.left_indent = Inches(0.45)
+                        p_sub.paragraph_format.space_before = Pt(0.5)
+                        p_sub.paragraph_format.space_after = Pt(1)
+                        r_sv = p_sub.add_run(sub_line.strip())
+                        r_sv.font.name = "Arial"
+                        r_sv.font.size = Pt(9.2)
+                else:
+                    r_val = p_line.add_run(val_str)
+                    r_val.font.name = "Arial"
+                    r_val.font.size = Pt(9.2)
+                    if label == "Dokumentasi":
+                        r_val.font.bold = True
+                        r_val.font.underline = True
+                        r_val.font.color.rgb = RGBColor(29, 78, 216)
+
+            sumber_val = ov.get("sumber") or f"Pusdalops BPBD / {sources_str} ({_get(ev, 'kode_kejadian')})"
+            p_src = doc.add_paragraph()
+            p_src.paragraph_format.left_indent = Inches(0.42)
+            p_src.paragraph_format.space_before = Pt(2)
+            p_src.paragraph_format.space_after = Pt(8)
+            r_sl = p_src.add_run("Sumber: ")
+            r_sl.font.name = "Arial"
+            r_sl.font.size = Pt(9.2)
+            r_sl.font.bold = True
+            r_sv = p_src.add_run(str(sumber_val))
+            r_sv.font.name = "Arial"
+            r_sv.font.size = Pt(9.2)
+
+    # BAGIAN B. INFOGRAFIS BENCANA INDONESIA (RINGKASAN REKAPITULASI)
     total_meninggal = sum(int(_get(e, "korban_meninggal", 0)) for e in verified_events)
     total_luka = sum(int(_get(e, "korban_luka", 0)) for e in verified_events)
     total_hilang = sum(int(_get(e, "korban_hilang", 0)) for e in verified_events)
@@ -98,148 +293,129 @@ def build_sitrep_docx(
         for e in verified_events
     )
 
-    p_rekap = doc.add_paragraph()
-    r_rk = p_rekap.add_run("II. REKAPITULASI DAMPAK TERVERIFIKASI")
-    r_rk.font.name = "Arial"
-    r_rk.font.size = Pt(10.5)
-    r_rk.font.bold = True
+    p_sec_b = doc.add_paragraph()
+    p_sec_b.paragraph_format.space_before = Pt(8)
+    p_sec_b.paragraph_format.space_after = Pt(5)
+    r_sec_b = p_sec_b.add_run("B. Infografis Bencana Indonesia")
+    r_sec_b.font.name = "Arial"
+    r_sec_b.font.size = Pt(10.5)
+    r_sec_b.font.bold = True
 
-    table = doc.add_table(rows=2, cols=6)
-    table.style = "Table Grid"
-    table.alignment = WD_TABLE_ALIGNMENT.CENTER
-    headers = ["Total Kejadian", "Meninggal", "Luka-Luka", "Hilang", "Mengungsi", "Rumah Terdampak"]
+    tbl = doc.add_table(rows=2, cols=6)
+    tbl.style = "Table Grid"
+    tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
+    headers = ["Total Kejadian", "Meninggal", "Hilang", "Luka-Luka", "Mengungsi", "Rumah Terdampak"]
     values = [
         str(len(verified_events)),
         str(total_meninggal),
-        str(total_luka),
         str(total_hilang),
+        str(total_luka),
         str(total_mengungsi),
         str(total_rumah),
     ]
     for i, h in enumerate(headers):
-        cell = table.rows[0].cells[i]
+        cell = tbl.rows[0].cells[i]
+        _set_cell_shading(cell, "1B2A59")
+        _set_cell_margins(cell, top=70, bottom=70, left=60, right=60)
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r = p.add_run(h)
         r.font.name = "Arial"
-        r.font.size = Pt(9)
+        r.font.size = Pt(8.5)
         r.font.bold = True
+        r.font.color.rgb = RGBColor(250, 204, 21)
     for i, v in enumerate(values):
-        cell = table.rows[1].cells[i]
+        cell = tbl.rows[1].cells[i]
+        _set_cell_margins(cell, top=70, bottom=70, left=60, right=60)
         p = cell.paragraphs[0]
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         r = p.add_run(v)
         r.font.name = "Arial"
         r.font.size = Pt(9.5)
+        r.font.bold = True
 
-    p_sec = doc.add_paragraph()
-    p_sec.paragraph_format.space_before = Pt(10)
-    r_sec = p_sec.add_run("III. BAGIAN A — RINCIAN KEJADIAN BENCANA")
-    r_sec.font.name = "Arial"
-    r_sec.font.size = Pt(10.5)
-    r_sec.font.bold = True
+    p_cap = doc.add_paragraph()
+    p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_cap.paragraph_format.space_before = Pt(3)
+    p_cap.paragraph_format.space_after = Pt(8)
+    r_cap = p_cap.add_run("Sumber: Pusat Data Informasi dan Komunikasi Kebencanaan BNPB")
+    r_cap.font.name = "Arial"
+    r_cap.font.size = Pt(8.5)
+    r_cap.font.italic = True
 
-    if not verified_events:
-        p_empty = doc.add_paragraph()
-        r_empty = p_empty.add_run(
-            "(Nihil kejadian bencana yang memenuhi kriteria laporan pada periode siklus ini.)"
-        )
-        r_empty.font.name = "Arial"
-        r_empty.font.italic = True
-    else:
-        custom_events = (custom_payload or {}).get("events") or {}
-        for idx, ev in enumerate(verified_events, 1):
-            ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
-            ov = custom_events.get(ev_id) or {}
-            lead = _get(ev, "lead_article") or {}
-            jenis = _get(ev, "jenis_bencana", "Bencana")
-            title = ov.get("judul") or _get(lead, "judul") or f"Kejadian {jenis}"
+    # BAGIAN H. PETUGAS PIKET (10 BARIS RESMI DIT. KOORDALOPS BNPB)
+    p_sec_h = doc.add_paragraph()
+    p_sec_h.paragraph_format.space_before = Pt(8)
+    p_sec_h.paragraph_format.space_after = Pt(5)
+    r_sec_h = p_sec_h.add_run(f"H. Petugas Piket: {tanggal_laporan}")
+    r_sec_h.font.name = "Arial"
+    r_sec_h.font.size = Pt(10.5)
+    r_sec_h.font.bold = True
 
-            p_ev_t = doc.add_paragraph()
-            p_ev_t.paragraph_format.space_before = Pt(6)
-            p_ev_t.paragraph_format.space_after = Pt(2)
-            r_ev_t = p_ev_t.add_run(f"{idx}. [{jenis.upper()}] {str(title).upper()}")
-            r_ev_t.font.name = "Arial"
-            r_ev_t.font.size = Pt(10)
-            r_ev_t.font.bold = True
+    piket_raw = (custom.get("petugas_piket") or "").strip()
+    officers = [ln.strip() for ln in piket_raw.splitlines() if ln.strip()]
+    if not officers and disusun_oleh:
+        officers = [disusun_oleh]
 
-            berita_list = _get(ev, "berita_list") or []
-            sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
-            sources_str = ", ".join(sources) if sources else "Pusdalops BNPB / BPBD"
+    t_piket = doc.add_table(rows=12, cols=2)
+    t_piket.style = "Table Grid"
+    t_piket.alignment = WD_TABLE_ALIGNMENT.LEFT
 
-            korban_parts = []
-            if int(_get(ev, "korban_meninggal", 0)) > 0:
-                korban_parts.append(f"{_get(ev, 'korban_meninggal')} Meninggal Dunia")
-            if int(_get(ev, "korban_luka", 0)) > 0:
-                korban_parts.append(f"{_get(ev, 'korban_luka')} Luka-Luka")
-            if int(_get(ev, "korban_hilang", 0)) > 0:
-                korban_parts.append(f"{_get(ev, 'korban_hilang')} Hilang")
-            if int(_get(ev, "korban_mengungsi", 0)) > 0:
-                korban_parts.append(f"{_get(ev, 'korban_mengungsi')} Mengungsi")
-            korban_text = ov.get("dampak_korban") or ("; ".join(korban_parts) if korban_parts else "Nihil korban jiwa")
+    # Row 0: Merged banner "OPERATOR DIT. KOORDALOPS BNPB"
+    hdr_banner = t_piket.rows[0].cells[0].merge(t_piket.rows[0].cells[1])
+    _set_cell_shading(hdr_banner, "D9D9D9")
+    _set_cell_margins(hdr_banner, top=60, bottom=60, left=90, right=90)
+    r_hb = hdr_banner.paragraphs[0].add_run("OPERATOR DIT. KOORDALOPS BNPB")
+    r_hb.font.name = "Arial"
+    r_hb.font.size = Pt(9)
+    r_hb.font.bold = True
 
-            kerusakan_parts = []
-            if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'rumah_rusak_berat')} rumah rusak berat")
-            if int(_get(ev, "rumah_rusak_sedang", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'rumah_rusak_sedang')} rumah rusak sedang")
-            if int(_get(ev, "rumah_rusak_ringan", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'rumah_rusak_ringan')} rumah rusak ringan")
-            if int(_get(ev, "rumah_terendam", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'rumah_terendam')} rumah terendam")
-            if int(_get(ev, "fasum", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'fasum')} fasilitas umum terdampak")
-            if float(_get(ev, "luas_ha", 0)) > 0:
-                kerusakan_parts.append(f"{_get(ev, 'luas_ha')} Ha lahan terdampak")
-            kerusakan_text = ov.get("kerusakan") or ("; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat")
+    # Row 1: Column headers "No." | "PETUGAS SHIFT"
+    for i, (lbl, width, align) in enumerate(
+        (("No.", Cm(1.4), WD_ALIGN_PARAGRAPH.CENTER), ("PETUGAS SHIFT", Cm(10.5), WD_ALIGN_PARAGRAPH.LEFT))
+    ):
+        c = t_piket.rows[1].cells[i]
+        c.width = width
+        _set_cell_shading(c, "D9D9D9")
+        _set_cell_margins(c, top=55, bottom=55, left=80, right=80)
+        p = c.paragraphs[0]
+        p.alignment = align
+        r = p.add_run(lbl)
+        r.font.name = "Arial"
+        r.font.size = Pt(9)
+        r.font.bold = True
 
-            attrs = [
-                ("Waktu Kejadian", ov.get("waktu") or _get(ev, "waktu_kejadian_text") or "Dalam konfirmasi"),
-                ("Lokasi Kejadian", ov.get("lokasi") or _get(ev, "wilayah_hierarchy") or "Wilayah Nasional"),
-                ("Kronologi Ringkas", ov.get("kronologi") or _get(lead, "isi_ringkas") or "-"),
-                ("Korban Jiwa & Pengungsi", korban_text),
-                ("Kerusakan Materil & Sarpras", kerusakan_text),
-                ("Upaya Penanganan TRC", ov.get("upaya") or _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."),
-                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "Situasi dalam pemantauan."),
-                ("Kode & Status", f"{_get(ev, 'kode_kejadian')} ({_get(ev, 'status_verifikasi')})"),
-                ("Sumber Rujukan", ov.get("sumber") or f"{sources_str} ({len(berita_list)} rujukan)"),
-            ]
+    # Rows 2..11: Always 10 numbered rows (1..10)
+    for idx in range(10):
+        row = t_piket.rows[idx + 2]
+        c0, c1 = row.cells[0], row.cells[1]
+        c0.width = Cm(1.4)
+        c1.width = Cm(10.5)
+        _set_cell_margins(c0, top=45, bottom=45, left=70, right=70)
+        _set_cell_margins(c1, top=45, bottom=45, left=80, right=80)
+        p0 = c0.paragraphs[0]
+        p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r0 = p0.add_run(str(idx + 1))
+        r0.font.name = "Arial"
+        r0.font.size = Pt(9)
+        name_val = officers[idx] if idx < len(officers) else ""
+        r1 = c1.paragraphs[0].add_run(name_val)
+        r1.font.name = "Arial"
+        r1.font.size = Pt(9)
 
-            for label, val in attrs:
-                p_line = doc.add_paragraph()
-                p_line.paragraph_format.left_indent = Inches(0.25)
-                p_line.paragraph_format.space_after = Pt(1.5)
-
-                r_label = p_line.add_run(f"• {label}: ")
-                r_label.font.name = "Arial"
-                r_label.font.size = Pt(9.5)
-                r_label.font.bold = True
-
-                r_val = p_line.add_run(str(val))
-                r_val.font.name = "Arial"
-                r_val.font.size = Pt(9.5)
-
-    catatan_penutup = ((custom_payload or {}).get("catatan_penutup") or "").strip()
+    catatan_penutup = (custom.get("catatan_penutup") or "").strip()
     if catatan_penutup:
         p_cp_h = doc.add_paragraph()
         p_cp_h.paragraph_format.space_before = Pt(10)
-        r_cph = p_cp_h.add_run("IV. CATATAN TAMBAHAN & PENUTUP")
+        r_cph = p_cp_h.add_run("Catatan Tambahan & Penutup")
         r_cph.font.name = "Arial"
-        r_cph.font.size = Pt(10.5)
+        r_cph.font.size = Pt(10)
         r_cph.font.bold = True
 
         p_cp = doc.add_paragraph()
         r_cp = p_cp.add_run(catatan_penutup)
         r_cp.font.name = "Arial"
-        r_cp.font.size = Pt(9.5)
-
-    if disusun_oleh:
-        p_foot = doc.add_paragraph()
-        p_foot.paragraph_format.space_before = Pt(14)
-        p_foot.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        r_f = p_foot.add_run(f"Disusun oleh:\nPetugas Penyusun Laporan Pusdalops-PB BNPB\n{disusun_oleh}")
-        r_f.font.name = "Arial"
-        r_f.font.size = Pt(9.5)
+        r_cp.font.size = Pt(9.2)
 
     buffer = io.BytesIO()
     doc.save(buffer)

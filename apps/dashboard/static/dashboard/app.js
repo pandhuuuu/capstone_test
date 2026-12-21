@@ -376,7 +376,17 @@ function serializeLiveReportEdits() {
   });
 
   const catatanEl = document.getElementById("previewCatatanPenutup");
+  const tanggalEl = document.getElementById("previewTanggalLaporan");
+  const piketCells = sheet.querySelectorAll("#petugasPiketTableBody [data-piket-row]");
+  const piketLines = [];
+  piketCells.forEach((cell) => {
+    const val = (cell.innerText || "").replace(/\r\n/g, " ").trim();
+    if (val) piketLines.push(val);
+  });
+
   const payload = {
+    tanggal_laporan: tanggalEl ? (tanggalEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
+    petugas_piket: piketLines.join("\n"),
     events: eventsMap,
     catatan_penutup: catatanEl ? (catatanEl.innerText || "").replace(/\r\n/g, "\n").trim() : "",
   };
@@ -467,6 +477,10 @@ function initLiveReportPreview() {
   const prevNomor = document.getElementById("previewNomor");
   const prevJudul = document.getElementById("previewJudul");
   const prevNarasi = document.getElementById("previewNarasi");
+  const prevTanggal = document.getElementById("previewTanggalLaporan");
+  const prevTanggalPiket = document.getElementById("previewTanggalPiket");
+  const piketTextarea = document.getElementById("petugasPiketReport");
+  const piketTableBody = document.getElementById("petugasPiketTableBody");
   const prevEmpty = document.getElementById("previewEmptyNote");
   const selectedCounter = document.getElementById("selectedEventCounter");
   const badge = document.getElementById("liveEditStatusBadge");
@@ -479,6 +493,37 @@ function initLiveReportPreview() {
       badge.classList.add("is-dirty");
     }
   };
+
+  // Sync tanggal laporan ke judul H. Petugas Piket
+  prevTanggal?.addEventListener("input", () => {
+    if (prevTanggalPiket) prevTanggalPiket.textContent = (prevTanggal.innerText || "").trim();
+    serializeLiveReportEdits();
+    markDirty();
+  });
+
+  // Bidirectional sync Petugas Shift textarea <-> 10-row A4 table
+  piketTextarea?.addEventListener("input", () => {
+    if (!piketTableBody) return;
+    const names = piketTextarea.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const cells = piketTableBody.querySelectorAll("[data-piket-row]");
+    cells.forEach((cell, idx) => {
+      cell.textContent = names[idx] || "";
+    });
+    serializeLiveReportEdits();
+    markDirty();
+  });
+
+  piketTableBody?.addEventListener("input", () => {
+    if (!piketTextarea) return;
+    const vals = [];
+    piketTableBody.querySelectorAll("[data-piket-row]").forEach((cell) => {
+      const t = (cell.innerText || "").trim();
+      if (t) vals.push(t);
+    });
+    piketTextarea.value = vals.join("\n");
+    serializeLiveReportEdits();
+    markDirty();
+  });
 
   // Form -> A4 sync
   nomorIn?.addEventListener("input", () => {
@@ -576,25 +621,25 @@ function renderLogbookRows() {
   }
 
   const fieldDefs = [
-    { key: "waktu_jenis", placeholder: "Hari, Tanggal / Jam WIB\nJenis Kejadian..." },
-    { key: "lokasi", placeholder: "Desa/Kel, Kec, Kab/Kota, Provinsi..." },
-    { key: "dampak", placeholder: "Korban jiwa, pengungsi, rumah terdampak..." },
-    { key: "keterangan", placeholder: "Kronologi, upaya penanganan, kondisi mutakhir..." },
-    { key: "sumber_informasi", placeholder: "BPBD / Portal Berita / Pusdalops..." },
+    { key: "waktu_jenis", placeholder: "Tanggal/Jam WIB\nJenis Kejadian...", centered: true },
+    { key: "lokasi", placeholder: "Prov. ...\nKab./Kota ...\nKec. / Ds. ...", centered: true },
+    { key: "dampak", placeholder: "Korban Jiwa:\n• ...\n\nKerugian Materiil:\n• ...", centered: false },
+    { key: "keterangan", placeholder: "Kronologi:\n...\n\nUpaya:\n• ...", centered: false },
+    { key: "sumber_informasi", placeholder: "Pusdalops BPBD\nvia WA / Tlp.\n\nDiinput oleh:\n...", centered: true },
   ];
 
   __logbookEntries.forEach((entry, idx) => {
     const tr = document.createElement("tr");
 
     const tdNo = document.createElement("td");
-    tdNo.className = "lb-no-cell mono";
-    tdNo.textContent = String(idx + 1);
+    tdNo.className = "lb-no-cell";
+    tdNo.textContent = `${idx + 1}.`;
     tr.appendChild(tdNo);
 
     fieldDefs.forEach((f) => {
       const td = document.createElement("td");
       const ta = document.createElement("textarea");
-      ta.className = "logbook-cell-input";
+      ta.className = f.centered ? "logbook-cell-input is-centered" : "logbook-cell-input";
       ta.placeholder = f.placeholder;
       ta.value = entry[f.key] || "";
       ta.addEventListener("input", () => {
@@ -703,6 +748,34 @@ function initLogbookEditor() {
   const form = document.getElementById("logbookForm");
   form?.addEventListener("submit", () => {
     syncLogbookEntriesInput();
+  });
+
+  // Live sync metadata header & 10-row Petugas Piket Pusdalops table
+  const lbJudulIn = document.getElementById("lbJudul");
+  const lbHariIn = document.getElementById("lbHari");
+  const lbTanggalIn = document.getElementById("lbTanggal");
+  const lbPetugasIn = document.getElementById("lbPetugas");
+  const lbSheetJudul = document.getElementById("lbSheetJudul");
+  const lbSheetHari = document.getElementById("lbSheetHari");
+  const lbSheetTanggal = document.getElementById("lbSheetTanggal");
+  const lbPiketBody = document.getElementById("lbPiketPreviewBody");
+
+  lbJudulIn?.addEventListener("input", () => {
+    if (lbSheetJudul) lbSheetJudul.textContent = lbJudulIn.value || "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB";
+  });
+  lbHariIn?.addEventListener("input", () => {
+    if (lbSheetHari) lbSheetHari.textContent = lbHariIn.value || "-";
+  });
+  lbTanggalIn?.addEventListener("input", () => {
+    if (lbSheetTanggal) lbSheetTanggal.textContent = lbTanggalIn.value || "-";
+  });
+  lbPetugasIn?.addEventListener("input", () => {
+    if (!lbPiketBody) return;
+    const names = lbPetugasIn.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const nameCells = lbPiketBody.querySelectorAll(".piket-name");
+    nameCells.forEach((cell, idx) => {
+      cell.textContent = names[idx] || "";
+    });
   });
 
   renderLogbookRows();

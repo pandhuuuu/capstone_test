@@ -1962,6 +1962,426 @@ dialog.ops-dialog[open] {
   font-style: italic;
 }
 
+/* =========================================================
+   OFFICIAL BNPB DOCUMENT TEMPLATES (LOGBOOK & LAPORAN HARIAN)
+   ========================================================= */
+.doc-sheet-landscape {
+  background: #FFFFFF;
+  padding: 1.35rem 1.45rem 1.65rem;
+  font-family: Arial, "Segoe UI", sans-serif;
+  color: #000000;
+}
+
+.lb-doc-header {
+  text-align: center;
+  margin-bottom: 0.9rem;
+}
+
+.lb-doc-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #000000;
+}
+
+.lb-doc-subtitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #000000;
+  margin-top: 0.15rem;
+}
+
+.lb-meta-table {
+  border-collapse: collapse;
+  margin-bottom: 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.lb-meta-table td {
+  padding: 0.12rem 0.25rem 0.12rem 0;
+  vertical-align: top;
+}
+
+.lb-meta-label {
+  width: 72px;
+}
+
+.lb-meta-sep {
+  width: 14px;
+  text-align: center;
+}
+
+.logbook-table.is-official {
+  font-family: Arial, "Segoe UI", sans-serif;
+  color: #000000;
+}
+
+.logbook-table.is-official thead th {
+  background: #F4B183;
+  color: #000000;
+  border: 1px solid #000000;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 0.55rem 0.45rem;
+}
+
+.logbook-table.is-official tbody td {
+  border: 1px solid #000000;
+  background: #FFFFFF;
+  padding: 0.28rem;
+}
+
+.logbook-table.is-official tbody tr:nth-child(even) td {
+  background: #FFFFFF;
+}
+
+.logbook-table.is-official .lb-no-cell {
+  color: #000000;
+  font-family: Arial, "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+}
+
+.logbook-cell-input.is-centered {
+  text-align: center;
+}
+
+.lb-piket-wrap {
+  margin-top: 1.4rem;
+  max-width: 440px;
+}
+
+.lb-piket-date {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #000000;
+  margin-bottom: 0.4rem;
+}
+
+.doc-piket-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: Arial, "Segoe UI", sans-serif;
+  font-size: 0.78rem;
+  color: #000000;
+}
+
+.doc-piket-table th,
+.doc-piket-table td {
+  border: 1px solid #000000;
+  padding: 0.34rem 0.55rem;
+  vertical-align: middle;
+}
+
+.doc-piket-table.is-logbook thead th {
+  background: #FF9900;
+  color: #000000;
+  font-weight: 700;
+}
+
+.doc-piket-table.is-report thead th {
+  background: #D9D9D9;
+  color: #000000;
+  font-weight: 700;
+}
+
+.doc-piket-table .piket-no {
+  text-align: center;
+  font-weight: 600;
+  width: 48px;
+}
+
+.doc-piket-table .piket-name {
+  min-height: 1.3rem;
+}
+
+/* Official Laporan Harian Dit. Koordalops BNPB A4 Sheet */
+.a4-sheet.is-bnpb-official {
+  font-family: Arial, "Segoe UI", sans-serif;
+  color: #000000;
+  background: #FFFFFF;
+  line-height: 1.45;
+  padding: 1.75rem 1.85rem;
+}
+
+.doc-kop-official {
+  text-align: center;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 2.5px solid #000000;
+}
+
+.doc-kop-logo-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 0.35rem;
+}
+
+.doc-kop-logo-wrap img {
+  display: block;
+  object-fit: contain;
+}
+
+.doc-kop-bnpb-abbr {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1B2A59;
+  letter-spacing: 0.08em;
+  margin-top: 0.1rem;
+}
+
+.doc-kop-instansi {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #000000;
+  letter-spacing: 0.01em;
+}
+
+.doc-kop-addr {
+  font-size: 0.74rem;
+  color: #111827;
+  line-height: 1.38;
+}
+
+.doc-main-title-block {
+  margin-top: 0.85rem;
+}
+
+.doc-main-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #000000;
+  text-transform: uppercase;
+}
+
+.doc-main-date {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #000000;
+  margin-top: 0.1rem;
+}
+
+.doc-main-nomor {
+  font-size: 0.72rem;
+  color: #475569;
+  margin-top: 0.2rem;
+}
+
+.doc-opening-narasi {
+  font-size: 0.82rem;
+  text-align: justify;
+  margin: 0 0 0.95rem;
+  white-space: pre-line;
+  color: #000000;
+}
+
+.doc-sec-heading {
+  margin: 0 0 0.55rem;
+  font-family: Arial, "Segoe UI", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #000000;
+}
+
+.a4-event-item.is-official-ev {
+  margin-bottom: 1rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.doc-event-bar {
+  background: #A6A6A6;
+  color: #000000;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0.28rem 0.5rem;
+  margin-bottom: 0.45rem;
+  line-height: 1.35;
+}
+
+.doc-event-bar .a4-editable:hover,
+.doc-event-bar .a4-editable:focus {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.doc-arrow-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.doc-arrow-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.doc-arrow-mark {
+  flex: 0 0 auto;
+  color: #000000;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.doc-arrow-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.doc-multiline-val {
+  white-space: pre-line;
+  margin-top: 0.08rem;
+  padding-left: 0.35rem;
+}
+
+.doc-link-val {
+  font-weight: 700;
+  text-decoration: underline;
+  color: #1D4ED8;
+  word-break: break-all;
+}
+
+.doc-sumber-line {
+  margin-top: 0.4rem;
+  padding-left: 1.15rem;
+  font-size: 0.8rem;
+}
+
+/* Section B: Infografis Bencana Indonesia (Navy #1B2A59 + Yellow #FACC15) */
+.doc-infografis-card {
+  background: linear-gradient(135deg, #1B2A59 0%, #101D42 100%);
+  color: #FFFFFF;
+  border-radius: 4px;
+  padding: 0.9rem 1rem;
+  border: 2px solid #0F172A;
+}
+
+.doc-info-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.doc-info-kicker {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #CBD5E1;
+}
+
+.doc-info-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #FACC15;
+  letter-spacing: 0.02em;
+}
+
+.doc-info-total {
+  background: #FACC15;
+  color: #0F172A;
+  border-radius: 4px;
+  padding: 0.35rem 0.65rem;
+  text-align: center;
+  min-width: 104px;
+}
+
+.doc-info-total-num {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.doc-info-total-lbl {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.doc-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.doc-info-box {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  padding: 0.55rem 0.65rem;
+}
+
+.doc-info-box-head {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #FACC15;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.4rem;
+}
+
+.doc-info-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.doc-info-metrics > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.doc-info-metrics strong {
+  font-size: 0.92rem;
+  color: #FFFFFF;
+}
+
+.doc-info-metrics span {
+  font-size: 0.64rem;
+  color: #CBD5E1;
+}
+
+.doc-info-cat-strip {
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.doc-info-cat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.doc-info-cat-pill {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 3px;
+  padding: 0.16rem 0.45rem;
+  font-size: 0.7rem;
+  color: #F8FAFC;
+}
+
+.doc-info-caption {
+  text-align: center;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: #334155;
+  margin-top: 0.35rem;
+}
+
 @media (max-width: 900px) {
   .charts-grid-2 {
     grid-template-columns: 1fr;

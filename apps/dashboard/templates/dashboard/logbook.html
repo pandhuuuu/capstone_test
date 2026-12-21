@@ -128,12 +128,12 @@
     </div>
   </details>
 
-  <!-- PANEL 3: TABEL LOGBOOK LIVE-EDITABLE (FORMAT RESMI 6 KOLOM BNPB) -->
+  <!-- PANEL 3: LEMBAR RESMI CATATAN HARIAN / LOG BOOK (FORMAT LANDSCAPE 6 KOLOM BNPB) -->
   <section class="panel" aria-labelledby="lbTableHeading">
     <div class="panel-head">
       <div>
-        <h2 id="lbTableHeading" class="panel-title">3. Isi Catatan Harian / Log Book (Edit Langsung)</h2>
-        <p class="panel-sub">Klik langsung pada kolom tabel untuk menyunting teks sebelum disimpan, dipublikasikan, atau diunduh ke DOCX/PDF.</p>
+        <h2 id="lbTableHeading" class="panel-title">3. Lembar Resmi Catatan Harian / Log Book (Edit Langsung)</h2>
+        <p class="panel-sub">Tampilan menyerupai dokumen resmi Pusdalops BNPB. Klik langsung pada sel tabel untuk menyunting sebelum disimpan, dipublikasikan, atau diunduh ke DOCX/PDF.</p>
       </div>
       <div class="action-row">
         <button type="button" class="btn btn-sm" onclick="addManualLogbookRow()">+ Tambah Baris Manual</button>
@@ -142,23 +142,66 @@
       </div>
     </div>
 
-    <div class="table-region" tabindex="0" role="region" aria-label="Tabel penyusunan logbook bencana">
-      <table class="logbook-table" id="logbookEditorTable">
-        <thead>
+    <div class="doc-sheet-landscape">
+      <div class="lb-doc-header">
+        <div class="lb-doc-title" id="lbSheetJudul">{{ default_judul }}</div>
+        <div class="lb-doc-subtitle">Kejadian Bencana di Indonesia</div>
+      </div>
+
+      <table class="lb-meta-table" aria-label="Periode logbook">
+        <tbody>
           <tr>
-            <th style="width:46px;">No.</th>
-            <th style="min-width:170px;">Tanggal/Waktu &amp;<br>Jenis Kejadian</th>
-            <th style="min-width:170px;">Lokasi Kejadian</th>
-            <th style="min-width:210px;">Dampak Bencana</th>
-            <th style="min-width:260px;">Keterangan (Kronologi, Upaya, Kondisi)</th>
-            <th style="min-width:185px;">Sumber Informasi</th>
-            <th style="width:54px;">Aksi</th>
+            <td class="lb-meta-label">Hari</td>
+            <td class="lb-meta-sep">:</td>
+            <td id="lbSheetHari">{{ default_hari }}</td>
           </tr>
-        </thead>
-        <tbody id="logbookTableBody">
-          <!-- Diisi dan dikelola secara live oleh initLogbookEditor() di app.js -->
+          <tr>
+            <td class="lb-meta-label">Tanggal</td>
+            <td class="lb-meta-sep">:</td>
+            <td id="lbSheetTanggal">{{ default_tanggal }}</td>
+          </tr>
         </tbody>
       </table>
+
+      <div class="table-region" tabindex="0" role="region" aria-label="Tabel penyusunan logbook bencana">
+        <table class="logbook-table is-official" id="logbookEditorTable">
+          <thead>
+            <tr>
+              <th style="width:44px;">No.</th>
+              <th style="min-width:170px;">Tanggal/Waktu &amp;<br>Jenis Kejadian</th>
+              <th style="min-width:175px;">Lokasi Kejadian</th>
+              <th style="min-width:215px;">Dampak Bencana</th>
+              <th style="min-width:270px;">Keterangan</th>
+              <th style="min-width:190px;">Sumber Informasi</th>
+              <th style="width:54px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="logbookTableBody">
+            <!-- Diisi dan dikelola secara live oleh initLogbookEditor() di app.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABEL PETUGAS PIKET PUSDALOPS (FORMAT HALAMAN TERAKHIR LOGBOOK BNPB) -->
+      <div class="lb-piket-wrap">
+        <div class="lb-piket-date" id="lbSheetDateHeading">{{ default_hari_singkat }}</div>
+        <table class="doc-piket-table is-logbook" aria-label="Daftar petugas piket Pusdalops">
+          <thead>
+            <tr>
+              <th style="width:52px; text-align:center;">No.</th>
+              <th style="text-align:center;">PETUGAS PIKET PUSDALOPS</th>
+            </tr>
+          </thead>
+          <tbody id="lbPiketPreviewBody">
+            {% for row in petugas_rows %}
+            <tr>
+              <td class="piket-no">{{ row.no }}</td>
+              <td class="piket-name">{{ row.nama }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </section>
 </form>

@@ -151,7 +151,7 @@ def build_logbook_docx(
                 cell.width = col_widths[i]
                 _set_cell_margins(cell, top=70, bottom=70, left=80, right=80)
                 p = cell.paragraphs[0]
-                p.alignment = WD_ALIGN_PARAGRAPH.CENTER if i in (0, 1, 5) else WD_ALIGN_PARAGRAPH.LEFT
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER if i in (0, 1, 2, 5) else WD_ALIGN_PARAGRAPH.LEFT
                 r = p.add_run(str(val))
                 r.font.name = "Arial"
                 r.font.size = Pt(8.5)
@@ -170,41 +170,40 @@ def build_logbook_docx(
         r_nv.font.size = Pt(9)
 
     officers = [line.strip() for line in (petugas_piket or "").splitlines() if line.strip()]
-    if officers:
-        p_piket = doc.add_paragraph()
-        p_piket.paragraph_format.space_before = Pt(12)
-        p_piket.paragraph_format.space_after = Pt(4)
-        r_pk = p_piket.add_run(f"PETUGAS PIKET PUSDALOPS ({tanggal_periode or current_cycle.get('kode_siklus', '')})")
-        r_pk.font.name = "Arial"
-        r_pk.font.size = Pt(9.5)
-        r_pk.font.bold = True
+    p_piket = doc.add_paragraph()
+    p_piket.paragraph_format.space_before = Pt(12)
+    p_piket.paragraph_format.space_after = Pt(4)
+    r_pk = p_piket.add_run(f"{tanggal_periode or current_cycle.get('kode_siklus', '')}")
+    r_pk.font.name = "Arial"
+    r_pk.font.size = Pt(9.5)
+    r_pk.font.bold = True
 
-        t_off = doc.add_table(rows=1, cols=2)
-        t_off.style = "Table Grid"
-        t_off.rows[0].cells[0].width = Cm(1.4)
-        t_off.rows[0].cells[1].width = Cm(8.5)
-        for i, lbl in enumerate(("No.", "PETUGAS PIKET PUSDALOPS")):
-            c = t_off.rows[0].cells[i]
-            _set_cell_shading(c, "F59E0B")
-            p = c.paragraphs[0]
-            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            r = p.add_run(lbl)
-            r.font.name = "Arial"
-            r.font.size = Pt(9)
-            r.font.bold = True
+    t_off = doc.add_table(rows=1, cols=2)
+    t_off.style = "Table Grid"
+    t_off.rows[0].cells[0].width = Cm(1.4)
+    t_off.rows[0].cells[1].width = Cm(8.5)
+    for i, lbl in enumerate(("No.", "PETUGAS PIKET PUSDALOPS")):
+        c = t_off.rows[0].cells[i]
+        _set_cell_shading(c, "FF9900")
+        p = c.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(lbl)
+        r.font.name = "Arial"
+        r.font.size = Pt(9)
+        r.font.bold = True
 
-        for idx, name in enumerate(officers, 1):
-            rc = t_off.add_row().cells
-            rc[0].width = Cm(1.4)
-            rc[1].width = Cm(8.5)
-            p0 = rc[0].paragraphs[0]
-            p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            r0 = p0.add_run(str(idx))
-            r0.font.name = "Arial"
-            r0.font.size = Pt(9)
-            r1 = rc[1].paragraphs[0].add_run(name)
-            r1.font.name = "Arial"
-            r1.font.size = Pt(9)
+    for idx in range(10):
+        rc = t_off.add_row().cells
+        rc[0].width = Cm(1.4)
+        rc[1].width = Cm(8.5)
+        p0 = rc[0].paragraphs[0]
+        p0.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r0 = p0.add_run(str(idx + 1))
+        r0.font.name = "Arial"
+        r0.font.size = Pt(9)
+        r1 = rc[1].paragraphs[0].add_run(officers[idx] if idx < len(officers) else "")
+        r1.font.name = "Arial"
+        r1.font.size = Pt(9)
 
     if disusun_oleh:
         p_sign = doc.add_paragraph()
@@ -257,10 +256,10 @@ def build_logbook_pdf(
     )
 
     styles = getSampleStyleSheet()
-    navy = colors.HexColor("#0B192C")
+    navy = colors.HexColor("#000000")
     header_peach = colors.HexColor("#F4B183")
-    amber = colors.HexColor("#F59E0B")
-    border_col = colors.HexColor("#64748B")
+    amber = colors.HexColor("#FF9900")
+    border_col = colors.HexColor("#000000")
 
     st_title = ParagraphStyle(
         "LbTitle",
@@ -356,7 +355,7 @@ def build_logbook_pdf(
                 [
                     Paragraph(f"<b>{idx}.</b>", st_td_center),
                     Paragraph(_nl(item.get("waktu_jenis")), st_td_center),
-                    Paragraph(_nl(item.get("lokasi")), st_td),
+                    Paragraph(_nl(item.get("lokasi")), st_td_center),
                     Paragraph(_nl(item.get("dampak")), st_td),
                     Paragraph(_nl(item.get("keterangan")), st_td),
                     Paragraph(_nl(item.get("sumber_informasi")), st_td_center),
@@ -384,26 +383,26 @@ def build_logbook_pdf(
         story.append(Paragraph(f"<b>Catatan Shift / Tindak Lanjut:</b><br/>{_nl(catatan_shift)}", st_td))
 
     officers = [line.strip() for line in (petugas_piket or "").splitlines() if line.strip()]
-    if officers:
-        story.append(Spacer(1, 10))
-        story.append(Paragraph("<b>PETUGAS PIKET PUSDALOPS</b>", st_meta))
-        off_rows = [[Paragraph("No.", st_th), Paragraph("PETUGAS PIKET PUSDALOPS", st_th)]]
-        for idx, name in enumerate(officers, 1):
-            off_rows.append([Paragraph(str(idx), st_td_center), Paragraph(escape(name), st_td)])
-        t_off = Table(off_rows, colWidths=[1.3 * cm, 8.5 * cm], hAlign="LEFT")
-        t_off.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, 0), amber),
-                    ("GRID", (0, 0), (-1, -1), 0.5, border_col),
-                    ("TOPPADDING", (0, 0), (-1, -1), 4),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ]
-            )
+    story.append(Spacer(1, 10))
+    story.append(Paragraph(f"<b>{escape(tanggal_periode or str(current_cycle.get('kode_siklus', '')))}</b>", st_meta))
+    off_rows = [[Paragraph("No.", st_th), Paragraph("PETUGAS PIKET PUSDALOPS", st_th)]]
+    for idx in range(10):
+        name = officers[idx] if idx < len(officers) else ""
+        off_rows.append([Paragraph(str(idx + 1), st_td_center), Paragraph(escape(name), st_td)])
+    t_off = Table(off_rows, colWidths=[1.3 * cm, 8.5 * cm], hAlign="LEFT")
+    t_off.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), amber),
+                ("GRID", (0, 0), (-1, -1), 0.6, border_col),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+            ]
         )
-        story.append(t_off)
+    )
+    story.append(t_off)
 
     if disusun_oleh:
         story.append(Spacer(1, 8))
