@@ -1,0 +1,68 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-10 MELIHAT DASHBOARD DAN DETAIL KEJADIAN\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Penyusun Laporan & Administrator</color></size>
+
+actor "Petugas Penyusun Laporan /\nAdministrator" as User #dcfce7
+boundary "Dasbor Pusdalops\n(:DashboardReadOnlyView)" as UI #ffffff
+control "Dashboard Controller\n(:DashboardController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Dashboard Pemantauan Kejadian
+activate UI
+
+UI -> Ctrl : GET /dashboard/ (mode='READ_ONLY')
+activate Ctrl
+
+Ctrl -> DB : SELECT COUNT(*) FROM kejadian_bencana GROUP BY status
+activate DB
+DB --> Ctrl : Agregasi Statistik Ringkasan Kejadian
+deactivate DB
+
+Ctrl -> DB : SELECT * FROM kejadian_bencana ORDER BY waktu_kejadian DESC LIMIT 50
+activate DB
+DB --> Ctrl : Daftar Kejadian Bencana Terkini
+deactivate DB
+
+Ctrl --> UI : 200 OK (Render Ringkasan KPI & Feed Kejadian)
+deactivate Ctrl
+UI --> User : Tampilkan Dashboard Statistik & Daftar Kejadian (Mode Baca Saja)
+
+User -> UI : Klik Salah Satu Kartu Kejadian untuk Melihat Rincian
+activate UI
+UI -> Ctrl : GET /disasters/event/{id}/read-only/
+activate Ctrl
+Ctrl -> DB : SELECT * FROM kejadian_bencana WHERE id={id}
+activate DB
+DB --> Ctrl : Rekaman Data Kejadian Terpilih
+deactivate DB
+Ctrl --> UI : 200 OK (Detail Kejadian Mode Baca Saja)
+deactivate Ctrl
+UI --> User : Tampilkan Detail Kejadian (Tanpa Akses Ubah / Koreksi)
+deactivate UI
+
+@enduml

@@ -1,0 +1,92 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-07 MENGUNCI DAN MEMBUKA SIKLUS 24 JAM\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Administrator</color></size>
+
+actor "Administrator" as Admin #fee2e2
+boundary "Pengelolaan Siklus\n(:SiklusManagementUI)" as UI #ffffff
+control "Siklus Controller\n(:SiklusController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+Admin -> UI : Buka Menu Pengelolaan Siklus 24 Jam
+activate UI
+
+UI -> Ctrl : GET /api/siklus/list/
+activate Ctrl
+Ctrl -> DB : SELECT siklus_harian ORDER BY tanggal DESC
+activate DB
+DB --> Ctrl : Daftar Rekaman Siklus Harian Beserta Statusnya
+deactivate DB
+Ctrl --> UI : Tampilkan Tabel Siklus (Terbuka / Terkunci)
+deactivate Ctrl
+UI --> Admin : Tampilkan Daftar Siklus 24 Jam Operasional
+
+Admin -> UI : Pilih Siklus Target & Pilih Aksi (Kunci / Buka Kembali)
+activate UI
+UI --> Admin : Tampilkan Dialog Konfirmasi Tindakan Otoritas Admin
+deactivate UI
+
+Admin -> UI : Konfirmasi Tindakan
+activate UI
+
+alt Aksi KUNCI SIKLUS (Lock Snapshot) [Sub Flow S-1]
+  UI -> Ctrl : POST /api/siklus/{kode}/lock/
+  activate Ctrl
+  Ctrl -> DB : UPDATE siklus_harian SET status='LOCKED', locked_at=NOW(), locked_by=Admin
+  activate DB
+  DB --> Ctrl : Siklus Terkunci
+  deactivate DB
+  Ctrl -> DB : INSERT INTO audit_log (action='LOCK_CYCLE', siklus=kode, user=Admin)
+  activate DB
+  DB --> Ctrl : Audit Recorded
+  deactivate DB
+  Ctrl --> UI : 200 OK (Siklus Berhasil Dikunci - Data Dibekukan dari Mutasi)
+  UI --> Admin : Tampilkan Badge Terkunci & Notifikasi Keberhasilan
+
+else Aksi BUKA KEMBALI SIKLUS (Unlock) [Sub Flow S-2]
+  UI -> Ctrl : POST /api/siklus/{kode}/unlock/
+  activate Ctrl
+  Ctrl -> DB : UPDATE siklus_harian SET status='OPEN', unlocked_at=NOW(), unlocked_by=Admin
+  activate DB
+  DB --> Ctrl : Siklus Terbuka
+  deactivate DB
+  Ctrl -> DB : INSERT INTO audit_log (action='UNLOCK_CYCLE', siklus=kode, user=Admin)
+  activate DB
+  DB --> Ctrl : Audit Recorded
+  deactivate DB
+  Ctrl --> UI : 200 OK (Siklus Dibuka Kembali untuk Pembaruan Data)
+  UI --> Admin : Tampilkan Badge Terbuka & Notifikasi Keberhasilan
+
+else Kegagalan Operasi Sistem [Alternate Flow A-1]
+  Ctrl --> UI : 500 Internal Error (Gagal Memperbarui Status Siklus)
+  UI --> Admin : Tampilkan Pesan Galat (Status Sebelumnya Tetap Berlaku)
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

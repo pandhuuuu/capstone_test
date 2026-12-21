@@ -127,12 +127,36 @@ def seed_all_to_sanity() -> dict:
     for c in categories:
         mutations.append({"createIfNotExists": c})
 
-    # 3. MASTER WILAYAH KEMENDAGRI (Provinsi -> Kab/Kota -> Kecamatan)
-    json_path = Path(settings.BASE_DIR) / "data" / "kemendagri_sample.json"
-    with open(json_path, "r", encoding="utf-8") as f:
-        wilayah_list = json.load(f)
+    # 3. MASTER WILAYAH KEMENDAGRI (38 Provinsi lengkap + sampel Kab/Kota & Kecamatan)
+    full_wilayah_path = Path(settings.BASE_DIR) / "data" / "kemendagri_indonesia.json"
+    sample_wilayah_path = Path(settings.BASE_DIR) / "data" / "kemendagri_sample.json"
 
     seen_wilayah: set[str] = set()
+    if full_wilayah_path.exists():
+        with open(full_wilayah_path, "r", encoding="utf-8") as f:
+            for item in json.load(f):
+                prov_code = (item.get("provinsi_kode") or "").strip()
+                prov_name = (item.get("provinsi_nama") or "").strip()
+                if not prov_code or not prov_name:
+                    continue
+                prov_id = make_id("wilayah", prov_code)
+                if prov_id not in seen_wilayah:
+                    seen_wilayah.add(prov_id)
+                    mutations.append(
+                        {
+                            "createIfNotExists": {
+                                "_id": prov_id,
+                                "_type": "masterWilayah",
+                                "id_wilayah": prov_code,
+                                "nama_wilayah": prov_name,
+                                "level": "PROVINSI",
+                            }
+                        }
+                    )
+
+    with open(sample_wilayah_path, "r", encoding="utf-8") as f:
+        wilayah_list = json.load(f)
+
     for item in wilayah_list:
         prov_id = make_id("wilayah", item["provinsi_kode"])
         if prov_id not in seen_wilayah:
@@ -243,8 +267,9 @@ def seed_all_to_sanity() -> dict:
         }
     )
 
-    # Eksekusi batch 1 (referensi induk harus ada sebelum dokumen anak merujuknya)
-    client.mutate(mutations)
+    # Eksekusi batch 1 dalam potongan 35 mutasi agar payload tetap ringan
+    for i in range(0, len(mutations), 35):
+        client.mutate(mutations[i : i + 35])
 
     # 6. KEJADIAN BENCANA + 7. BERITA + 8. LOG AUDIT
     child_mutations: list[dict] = []

@@ -21,10 +21,13 @@ class BMKGAdapter(BaseScraperAdapter):
                         f"Waktu: {data.get('Tanggal')} {data.get('Jam')}. "
                         f"Koordinat: {data.get('Coordinates')}. Potensi: {data.get('Potensi')}."
                     )
+                    shakemap = data.get("Shakemap")
+                    url = f"https://data.bmkg.go.id/DataMKG/TEWS/{shakemap}" if shakemap else "https://www.bmkg.go.id/gempabumi/gempabumi-terkini.bmkg"
+                    
                     results.append({
                         "title": title,
                         "summary": summary,
-                        "url": "https://www.bmkg.go.id",
+                        "url": url,
                         "source_name": "BMKG Open Data",
                         "source_type": "API_GOV",
                         "published_at": f"{data.get('Tanggal')} {data.get('Jam')}"
@@ -46,7 +49,7 @@ class BMKGAdapter(BaseScraperAdapter):
                     results.append({
                         "title": title,
                         "summary": summary,
-                        "url": "https://www.bmkg.go.id",
+                        "url": "https://www.bmkg.go.id/gempabumi/gempabumi-terkini.bmkg",
                         "source_name": "BMKG Open Data",
                         "source_type": "API_GOV",
                         "published_at": f"{g.get('Tanggal')} {g.get('Jam')}"

@@ -1,0 +1,211 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 12
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 8
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.5
+skinparam ArrowFontSize 11
+
+autonumber
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.5
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #475569
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+
+title SEQUENCE DIAGRAM — OPERASIONAL MULTI-PERAN SISTEM INFORMASI PUSDALOPS BNPB\n<size:11><color:#64748b>Standar Notasi: OMG UML 2.5.1 | Penanggung Jawab: Pandhu (NIM. 1202220006)</color></size>
+
+actor "Tim Piket\n(TIM_PIKET)" as TP #e0f2fe
+actor "Tim Laporan\n(TIM_LAPORAN)" as TL #dcfce7
+actor "Administrator\n(SUPERUSER)" as AD #fee2e2
+
+boundary "Dasbor Web\n(UI Pusdalops)" as UI #ffffff
+control "Auth & RBAC\nController" as Auth #f1f5f9
+control "Pusdalops\nController" as Controller #eff6ff
+control "Deduplication\nNLP Engine" as Dedup #f0fdf4
+database "Basis Data\n(Django ORM)" as DB #fefce8
+control "Sitrep Report\nGenerator" as DocxGen #faf5ff
+
+== SKENARIO 1: AUTENTIKASI PENGGUNA & INISIALISASI PERAN (RBAC) ==
+group Skenario 1: Login & Kontrol Akses Berbasis Peran
+  TP -> UI : Akses Halaman Login & Masukkan Kredensial
+  activate UI
+  UI -> Auth : POST /login/ (username, password)
+  activate Auth
+  Auth -> DB : SELECT user, group (TIM_PIKET, TIM_LAPORAN, ADMIN)
+  activate DB
+  DB --> Auth : Kredensial Valid & Data Peran
+  deactivate DB
+  Auth --> UI : 200 OK (Sesi Aktif & Identitas Pengguna)
+  deactivate Auth
+  UI --> TP : Tampilkan Dasbor (Mode Tulis Penuh: Sync, Verifikasi, Merge Aktif)
+  deactivate UI
+
+  TL -> UI : Login sebagai Tim Penyusunan Laporan
+  activate UI
+  UI -> Auth : POST /login/ (kredensial TL)
+  activate Auth
+  Auth -> DB : Cek Peran Pengguna
+  activate DB
+  DB --> Auth : Peran: TIM_LAPORAN
+  deactivate DB
+  Auth --> UI : 200 OK (Hak Akses Terbatas)
+  deactivate Auth
+  UI --> TL : Tampilkan Dasbor (Mode Baca Saja: Tombol Edit/Sync Nonaktif, Pusat Ekspor Aktif)
+  deactivate UI
+end
+
+== SKENARIO 2: SIKLUS KERJA TIM PIKET (INGESTION, MERGE & VERIFIKASI) ==
+group Skenario 2A: Penarikan Berita (Sync Now) & Deduplikasi Otomatis
+  TP -> UI : Klik tombol [🔄 Sync Now]
+  activate UI
+  UI -> Controller : POST /api/ingest/sync/
+  activate Controller
+  Controller -> Controller : Ambil Multi-Feed (Google News, Antara, Detik, BMKG, USGS)
+  Controller -> Dedup : evaluate_duplicate(raw_feeds)
+  activate Dedup
+  Dedup -> Dedup : Vektorisasi TF-IDF & Cosine Similarity 2 Lapis (>= 0.50)
+  Dedup --> Controller : Hasil Klaster (Berita Unik & Berita Kembar)
+  deactivate Dedup
+  Controller -> DB : INSERT kejadian_bencana & berita_bencana (status='PENDING')
+  activate DB
+  DB --> Controller : Data Tersimpan dalam Siklus Operasional 24 Jam
+  deactivate DB
+  Controller --> UI : 200 OK (Notifikasi Kejadian Baru)
+  deactivate Controller
+  UI --> TP : Perbarui Antrean di Tab PENDING (Alarm Isu Bantuan Aktif)
+  deactivate UI
+end
+
+group Skenario 2B: Penggabungan Berita Duplikat Susulan (Merge)
+  TP -> UI : Klik tombol [🔗 Merge] pada Berita Susulan
+  activate UI
+  UI --> TP : Tampilkan Modal Merge (Daftar Kejadian Induk Sasaran)
+  TP -> UI : Pilih Kejadian Induk & Konfirmasi Penggabungan
+  UI -> Controller : POST /api/kejadian/merge/ (source_id, target_id)
+  activate Controller
+  Controller -> DB : UPDATE berita_bencana SET kejadian_id = target_id
+  activate DB
+  Controller -> DB : DELETE kejadian_bencana WHERE id = source_id
+  Controller -> DB : INSERT log_audit_verifikasi (Aksi Merge oleh Tim Piket)
+  DB --> Controller : Berita Tergabung & Jejak Audit Tercatat
+  deactivate DB
+  Controller --> UI : 200 OK (Berita Dialihkan ke Induk)
+  deactivate Controller
+  UI --> TP : Baris Duplikat Terhapus & Badge (+N Portal) Bertambah
+  deactivate UI
+end
+
+group Skenario 2C: Verifikasi & Koreksi Metadata Lapangan 5 Blok
+  TP -> UI : Klik [✏️ Verifikasi] pada Antrean Kejadian
+  activate UI
+  UI --> TP : Buka Modal 5 Blok (Toponimi, Waktu, Dampak, Upaya, Kontak BPBD)
+  TP -> UI : Konfirmasi TRC BPBD, Input Dampak Riil & Pilih Status [TERVERIFIKASI]
+  TP -> UI : Klik [💾 Simpan & Perbarui Status]
+  UI -> Controller : POST /api/kejadian/{id}/verify/ (metadata_5_blok)
+  activate Controller
+  Controller -> DB : UPDATE kejadian_bencana (status='TERVERIFIKASI', dampak, upaya)
+  activate DB
+  Controller -> DB : INSERT log_audit_verifikasi (user=TP, shift, kontak_bpbd, waktu)
+  DB --> Controller : Data Kejadian & Log Audit Tersimpan
+  deactivate DB
+  Controller --> UI : 200 OK (Status Kejadian Valid)
+  deactivate Controller
+  UI --> TP : Kartu Kejadian Berpindah ke Tab TERVERIFIKASI (Hijau)
+  deactivate UI
+end
+
+== SKENARIO 3: SIKLUS KERJA ADMINISTRATOR (PENGESAHAN & KONTROL SISTEM) ==
+group Skenario 3A: Penguncian Siklus 24 Jam (Lock Snapshot) Menjelang Cut-Off 07.00 WIB
+  AD -> UI : Buka Pusat Ekspor & Klik [🔒 Lock Snapshot]
+  activate UI
+  UI -> Controller : POST /api/siklus/{kode}/lock/ (catatan_pengesahan)
+  activate Controller
+  Controller -> DB : UPDATE siklus_laporan SET is_locked=TRUE, locked_by=AD, locked_at=NOW()
+  activate DB
+  Controller -> DB : INSERT log_audit_verifikasi (Status: TERKUNCI_RESMI)
+  DB --> Controller : Siklus Resmi Terkunci
+  deactivate DB
+  Controller --> UI : 200 OK (Mode Read-Only Seluruh Sistem Aktif)
+  deactivate Controller
+  UI --> AD : Badge Indikator Terkunci Aktif (Perubahan Dibatasi)
+  deactivate UI
+end
+
+group Skenario 3B: Buka Kunci Darurat (Emergency Unlock) & Kelola Master Data
+  AD -> UI : Klik [🔓 Buka Kunci Darurat] & Input Alasan Ralat Dinas
+  activate UI
+  UI -> Controller : POST /api/siklus/{kode}/unlock/ (alasan_darurat)
+  activate Controller
+  Controller -> DB : UPDATE siklus_laporan SET is_locked=FALSE
+  activate DB
+  Controller -> DB : INSERT log_audit_verifikasi (Alasan Emergency Unlock Tercatat)
+  DB --> Controller : Siklus Terbuka Kembali
+  deactivate DB
+  Controller --> UI : 200 OK (Data Kembali Dapat Dimutakhirkan)
+  deactivate Controller
+  UI --> AD : Notifikasi Sukses Buka Kunci Darurat
+  deactivate UI
+
+  AD -> UI : Akses Panel Django Admin (/admin/)
+  activate UI
+  UI -> DB : Sinkronisasi Master Wilayah Kemendagri & Manajemen Akun Role
+  activate DB
+  DB --> UI : Master Data & Akun Pengguna Terbarui
+  deactivate DB
+  UI --> AD : Konfirmasi Pembaruan Pengaturan Sistem
+  deactivate UI
+end
+
+== SKENARIO 4: SIKLUS KERJA TIM LAPORAN (PENYUSUNAN LAPSIT & DISEMINASI) ==
+group Skenario 4: Penyusunan Lapsit Bagian A (.docx) & Ringkasan WhatsApp
+  TL -> UI : Buka Dasbor (Tinjau Kejadian Terverifikasi dlm Mode Baca)
+  activate UI
+  UI --> TL : Tampilkan Antrean Data Valid (Tanpa Tombol Edit/Sync)
+  deactivate UI
+
+  TL -> UI : Buka Pusat Ekspor & Klik [📄 Unduh Word (.docx) Bagian A]
+  activate UI
+  UI -> Controller : GET /export/docx/?siklus=SIKLUS-YYYYMMDD
+  activate Controller
+  Controller -> DB : SELECT * FROM kejadian_bencana WHERE status='TERVERIFIKASI'
+  activate DB
+  DB --> Controller : Kumpulan Kejadian Faktual Valid Siklus Ini
+  deactivate DB
+  Controller -> DocxGen : build_sitrep_docx(verified_events, current_cycle)
+  activate DocxGen
+  DocxGen -> DocxGen : Terapkan Kop Resmi Pusdalops, Layout A4, & Tabel Klaster Bencana
+  DocxGen --> Controller : Berkas .docx Stream (Waktu Generate <= 5s)
+  deactivate DocxGen
+  Controller --> UI : HTTP Response (Content-Disposition: attachment)
+  deactivate Controller
+  UI --> TL : Berkas Laporan Harian Situasi Bencana (.docx) Berhasil Diunduh
+  deactivate UI
+
+  TL -> UI : Klik [📋 Salin Format WA]
+  activate UI
+  UI -> Controller : GET /export/wa-summary/
+  activate Controller
+  Controller -> DB : SELECT kejadian_bencana WHERE status='TERVERIFIKASI'
+  activate DB
+  DB --> Controller : Data Bencana Valid
+  deactivate DB
+  Controller -> DocxGen : format_wa_sitrep(verified_events, current_cycle)
+  activate DocxGen
+  DocxGen --> Controller : Teks Terklaster Format Siaran Komando
+  deactivate DocxGen
+  Controller --> UI : 200 OK (JSON: {text: wa_summary})
+  deactivate Controller
+  UI --> TL : Teks Lapsit Tersalin Otomatis ke Clipboard (Siap Dikirim ke Grup Pimpinan)
+  deactivate UI
+end
+
+@enduml

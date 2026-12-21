@@ -1,19 +1,26 @@
 # apps/dashboard/services/pdf_builder.py
 import io
+from pathlib import Path
 from xml.sax.saxutils import escape
 
+from django.conf import settings
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     HRFlowable,
+    Image,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
     Table,
     TableStyle,
 )
+
+
+def _get_logo_path() -> Path:
+    return Path(settings.BASE_DIR) / "apps" / "dashboard" / "static" / "dashboard" / "images" / "logo_bnpb.png"
 
 
 def _get(obj, key, default=""):
@@ -118,6 +125,13 @@ def build_sitrep_pdf(
     )
 
     story = []
+    logo_path = _get_logo_path()
+    if logo_path.exists():
+        img = Image(str(logo_path), width=1.45 * cm, height=1.85 * cm, kind="proportional")
+        img.hAlign = "CENTER"
+        story.append(img)
+        story.append(Spacer(1, 4))
+
     story.append(
         Paragraph(
             "BADAN NASIONAL PENANGGULANGAN BENCANA<br/>"

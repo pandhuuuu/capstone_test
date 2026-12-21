@@ -1,0 +1,78 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-04 MENGOREKSI DATA KEJADIAN\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Verifikasi & Administrator</color></size>
+
+actor "Petugas Verifikasi /\nAdministrator" as User #e0f2fe
+boundary "Form Koreksi Kejadian\n(:EditEventModalView)" as UI #ffffff
+control "Disaster Event Controller\n(:DisasterEventController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Daftar Kejadian & Klik [✏️ Edit / Koreksi Data]
+activate UI
+
+UI -> Ctrl : GET /api/disasters/event/{id}/edit/
+activate Ctrl
+Ctrl -> DB : SELECT kejadian_bencana WHERE id={id}
+activate DB
+DB --> Ctrl : Record Kejadian Eksisting
+deactivate DB
+Ctrl --> UI : Render Form Koreksi dengan Data Eksisting
+deactivate Ctrl
+UI --> User : Tampilkan Form Isian Koreksi (Lokasi, Dampak, Kerusakan)
+deactivate UI
+
+User -> UI : Ubah Nilai Metadata & Klik [💾 Simpan Perubahan]
+activate UI
+
+UI -> Ctrl : PUT /api/disasters/event/{id}/update/ (data_koreksi)
+activate Ctrl
+
+Ctrl -> Ctrl : Validasi Format Nilai Koreksi
+
+alt Data Valid
+  Ctrl -> DB : UPDATE kejadian_bencana SET metadata=new_data, updated_at=NOW()
+  activate DB
+  DB --> Ctrl : Update Berhasil
+  deactivate DB
+
+  Ctrl -> DB : INSERT INTO audit_log (action='EDIT_EVENT', changes=diff_data, user=User)
+  activate DB
+  DB --> Ctrl : Audit Recorded
+  deactivate DB
+
+  Ctrl --> UI : 200 OK (Data Kejadian Berhasil Diperbarui)
+  UI --> User : Tampilkan Pesan Sukses & Perbarui Tampilan Rincian
+else Data Koreksi Tidak Valid [Alternate Flow A-1]
+  Ctrl --> UI : 422 Unprocessable Entity (Detail Field Tidak Sesuai)
+  UI --> User : Tampilkan Pesan Kesalahan (User Memperbaiki Isian)
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

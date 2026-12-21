@@ -1,6 +1,7 @@
 """
-Layanan scraping berita bencana & BMKG yang menulis langsung ke Sanity CMS
-dengan deduplikasi 2 lapis (TF-IDF Cosine Similarity) dan klasifikasi kategori otomatis.
+Layanan scraping multi-sumber (BMKG, USGS Indonesia, RSS Media Nasional, & Google News)
+yang menulis langsung ke Sanity CMS dengan deduplikasi 2 lapis (TF-IDF Python murni),
+pencocokan wilayah 38 Provinsi / 514 Kab-Kota Kemendagri (auto-upsert), dan klasifikasi otomatis.
 """
 import html
 import re
@@ -9,8 +10,13 @@ from typing import Any
 from apps.analytics.deduplication import DeduplicationEngine, pairwise_similarity
 from apps.analytics.issue_tagger import detect_aid_issue
 from apps.analytics.kemendagri_matcher import KemendagriMatcher
-from apps.ingestion.adapters import BMKGAdapter, GoogleNewsAdapter
-from apps.sanity_client.client import make_id
+from apps.ingestion.adapters import (
+    BMKGAdapter,
+    GoogleNewsAdapter,
+    NationalMediaRSSAdapter,
+    USGSAdapter,
+)
+from apps.sanity_client.client import get_sanity_client, make_id, ref
 from apps.sanity_client.repositories import (
     BeritaBencanaRepo,
     KategoriBencanaRepo,
@@ -27,11 +33,104 @@ def _strip_html(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+def _ensure_wilayah_in_sanity(
+    loc_match: dict[str, Any],
+    matcher: KemendagriMatcher,
+    wilayah_id_set: set[str],
+) -> str | None:
+    """
+    Memastikan dokumen masterWilayah (Provinsi -> Kab/Kota -> Kecamatan) hasil pencocokan
+    KemendagriMatcher tersedia di Sanity CMS sebelum direferensikan oleh kejadianBencana.
+    """
+    code = (loc_match.get("id_wilayah") or "").strip()
+    if not code:
+        return None
+
+    target_id = make_id("wilayah", code)
+    if target_id in wilayah_id_set:
+        return target_id
+
+    # Cari baris sumber lengkap pada master_data Kemendagri
+    level = loc_match.get("matched_level", "PROVINSI")
+    matched_row = None
+    for row in matcher.master_data:
+        if level == "KECAMATAN" and row.get("kecamatan_kode") == code:
+            matched_row = row
+            break
+        if level == "KAB_KOTA" and row.get("kab_kota_kode") == code:
+            matched_row = row
+            break
+        if level == "PROVINSI" and row.get("provinsi_kode") == code:
+            matched_row = row
+            break
+
+    if not matched_row:
+        return None
+
+    mutations: list[dict[str, Any]] = []
+    prov_code = (matched_row.get("provinsi_kode") or "").strip()
+    prov_name = (matched_row.get("provinsi_nama") or "").strip()
+    prov_id = make_id("wilayah", prov_code) if prov_code else None
+    if prov_id and prov_id not in wilayah_id_set:
+        mutations.append(
+            {
+                "createIfNotExists": {
+                    "_id": prov_id,
+                    "_type": "masterWilayah",
+                    "id_wilayah": prov_code,
+                    "nama_wilayah": prov_name,
+                    "level": "PROVINSI",
+                }
+            }
+        )
+        wilayah_id_set.add(prov_id)
+
+    kab_code = (matched_row.get("kab_kota_kode") or "").strip()
+    kab_name = (matched_row.get("kab_kota_nama") or "").strip()
+    kab_id = make_id("wilayah", kab_code) if kab_code else None
+    if level in ("KAB_KOTA", "KECAMATAN") and kab_id and kab_id not in wilayah_id_set:
+        kab_doc: dict[str, Any] = {
+            "_id": kab_id,
+            "_type": "masterWilayah",
+            "id_wilayah": kab_code,
+            "nama_wilayah": kab_name,
+            "level": "KAB_KOTA",
+        }
+        if prov_id:
+            kab_doc["parent"] = ref(prov_id)
+        mutations.append({"createIfNotExists": kab_doc})
+        wilayah_id_set.add(kab_id)
+
+    kec_code = (matched_row.get("kecamatan_kode") or "").strip()
+    kec_name = (matched_row.get("kecamatan_nama") or "").strip()
+    kec_id = make_id("wilayah", kec_code) if kec_code else None
+    if level == "KECAMATAN" and kec_id and kec_id not in wilayah_id_set:
+        kec_doc: dict[str, Any] = {
+            "_id": kec_id,
+            "_type": "masterWilayah",
+            "id_wilayah": kec_code,
+            "nama_wilayah": kec_name,
+            "level": "KECAMATAN",
+        }
+        if kab_id:
+            kec_doc["parent"] = ref(kab_id)
+        mutations.append({"createIfNotExists": kec_doc})
+        wilayah_id_set.add(kec_id)
+
+    if mutations:
+        get_sanity_client().mutate(mutations)
+
+    return target_id if target_id in wilayah_id_set else prov_id
+
+
 def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     """
-    Menarik data terkini dari BMKG Open Data & RSS Google News,
-    menjalankan deduplikasi terhadap kejadian di siklus aktif Sanity,
-    mencocokkan wilayah Kemendagri + kategori bencana, lalu menyimpan ke Sanity CMS.
+    Menarik data terkini dari 4 sumber terbuka:
+    1. BMKG Open Data (gempa signifikan + shakemap)
+    2. USGS Earthquake GeoJSON (gempa M >= 4.5 wilayah Indonesia)
+    3. RSS Media Nasional Langsung (Antara, CNN, Detik, Sindonews, Tempo)
+    4. Google News RSS Multi-Cluster Tematik
+    Lalu deduplikasi 2 lapis, pencocokan 38 Provinsi/514 Kab-Kota Kemendagri, dan simpan ke Sanity CMS.
     """
     cycle = SiklusLaporanRepo.get_or_create_current_cycle()
     if cycle.get("is_locked"):
@@ -43,7 +142,6 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             "message": f"Siklus {cycle['kode_siklus']} sedang terkunci (Read-Only).",
         }
 
-    # Baca threshold deduplikasi dari Pengaturan Sistem di Sanity
     try:
         threshold_1 = float(PengaturanRepo.get_by_key("threshold_dedup_lapis_1", "0.80"))
     except ValueError:
@@ -56,15 +154,18 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     raw_articles: list[dict[str, Any]] = []
     errors: list[str] = []
 
-    try:
-        raw_articles.extend(BMKGAdapter().fetch_latest())
-    except Exception as exc:
-        errors.append(f"BMKG: {exc}")
-
-    try:
-        raw_articles.extend(GoogleNewsAdapter().fetch_latest()[:15])
-    except Exception as exc:
-        errors.append(f"Google News: {exc}")
+    adapters = [
+        ("BMKG", BMKGAdapter()),
+        ("USGS", USGSAdapter(feed_level="4.5_day")),
+        ("RSS Nasional", NationalMediaRSSAdapter()),
+        ("Google News", GoogleNewsAdapter(limit_per_cluster=6)),
+    ]
+    for label, adapter in adapters:
+        try:
+            fetched = adapter.fetch_latest()
+            raw_articles.extend(fetched[:20])
+        except Exception as exc:
+            errors.append(f"{label}: {exc}")
 
     if not raw_articles:
         return {
@@ -76,12 +177,14 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             "message": "Tidak ada artikel baru yang berhasil ditarik dari sumber eksternal.",
         }
 
-    # Deduplikasi antar artikel baru yang baru ditarik
     clusters = DeduplicationEngine(threshold=threshold_2).cluster_articles(raw_articles)
     existing_events = KejadianBencanaRepo.list_by_cycle(cycle["_id"])
     categories = KategoriBencanaRepo.list_all()
     wilayah_all = MasterWilayahRepo.list_all()
-    default_wilayah_id = wilayah_all[0]["_id"] if wilayah_all else make_id("wilayah", "31.74.05")
+    default_wilayah_id = next(
+        (w["_id"] for w in wilayah_all if w.get("id_wilayah") == "31"),
+        wilayah_all[0]["_id"] if wilayah_all else make_id("wilayah", "31"),
+    )
     wilayah_id_set = {w["_id"] for w in wilayah_all}
 
     matcher = KemendagriMatcher()
@@ -105,25 +208,22 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         lead_summary = _strip_html(lead.get("summary") or lead_title)[:500]
         lead_portal = (lead.get("source_name") or "Media Online").strip()
 
-        if not lead_title or lead_url.lower() in existing_urls:
+        if not lead_title or (lead_url and lead_url.lower() in existing_urls):
             continue
 
         combined_text = f"{lead_title} {lead_summary}"
 
-        # Cocokkan kategori bencana
         matched_cat = KategoriBencanaRepo.match_from_text(combined_text, categories=categories)
         if not matched_cat:
             continue
 
-        # Cocokkan wilayah Kemendagri
         loc_match = matcher.match_hierarchy_from_text(combined_text)
         wilayah_id = default_wilayah_id
-        if loc_match and loc_match.get("id_wilayah"):
-            candidate_id = make_id("wilayah", loc_match["id_wilayah"])
-            if candidate_id in wilayah_id_set:
-                wilayah_id = candidate_id
+        if loc_match:
+            resolved_id = _ensure_wilayah_in_sanity(loc_match, matcher, wilayah_id_set)
+            if resolved_id:
+                wilayah_id = resolved_id
 
-        # Cek duplikasi terhadap kejadian yang sudah ada di siklus aktif (2 lapis)
         matched_existing = None
         best_score = 0.0
         for ev in existing_events:
@@ -148,11 +248,11 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
                 similarity_score=round(best_score, 4),
                 is_master_source=False,
             )
-            existing_urls.add(lead_url.lower())
+            if lead_url:
+                existing_urls.add(lead_url.lower())
             merged_articles += 1
             continue
 
-        # Buat kejadian bencana baru di Sanity (status awal PENDING)
         kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(cycle["kode_siklus"])
         aid_info = detect_aid_issue(combined_text)
         is_isu_bantuan = bool(aid_info.get("is_aid_issue")) if isinstance(aid_info, dict) else bool(aid_info)
@@ -165,13 +265,12 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             waktu_kejadian_riil=now.isoformat(),
             waktu_kejadian_text=now.strftime("%d/%m/%Y %H:%M WIB"),
             upaya="Menunggu konfirmasi dan penanganan awal BPBD setempat.",
-            kondisi_mutakhir="Hasil penarikan otomatis sumber terbuka; menunggu verifikasi meja piket.",
+            kondisi_mutakhir="Hasil penarikan otomatis multi-sumber; menunggu verifikasi meja piket.",
             status_verifikasi="PENDING",
             is_manual_entry=False,
             is_isu_bantuan=is_isu_bantuan,
         )
 
-        # Simpan lead article & artikel susulan dalam klaster
         for idx, art in enumerate(cluster["all_articles"]):
             art_url = (art.get("url") or "https://www.bnpb.go.id").strip()
             BeritaBencanaRepo.create(
@@ -203,7 +302,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         "fetched_raw": len(raw_articles),
         "errors": errors,
         "message": (
-            f"Sinkronisasi selesai: {len(raw_articles)} berita ditarik, "
+            f"Sinkronisasi selesai: {len(raw_articles)} berita dari BMKG, USGS, & RSS nasional diproses; "
             f"{added_events} kejadian baru ditambahkan, {merged_articles} berita susulan digabungkan."
         ),
     }

@@ -1,0 +1,69 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-02 MENAMBAHKAN KEJADIAN MANUAL\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Verifikasi & Administrator</color></size>
+
+actor "Petugas Verifikasi /\nAdministrator" as User #e0f2fe
+boundary "Form Kejadian Manual\n(:ManualEventFormView)" as UI #ffffff
+control "Disaster Event Controller\n(:DisasterEventController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Formulir Tambah Kejadian Manual
+activate UI
+UI --> User : Tampilkan Form 5 Blok Kejadian (Tanggal, Jenis, Wilayah, Korban, Kerusakan)
+deactivate UI
+
+User -> UI : Isi Data Kejadian BPBD & Klik [💾 Simpan Kejadian]
+activate UI
+
+UI -> Ctrl : POST /api/disasters/manual-create/ (payload data)
+activate Ctrl
+
+Ctrl -> Ctrl : Validasi Kelengkapan Field Wajib (Tanggal, Jenis, Lokasi)
+
+alt Data Wajib Lengkap & Valid
+  Ctrl -> DB : INSERT INTO kejadian_bencana (status='PENDING', sumber='MANUAL_BPBD')
+  activate DB
+  DB --> Ctrl : Event ID Tersimpan
+  deactivate DB
+
+  Ctrl -> DB : INSERT INTO audit_log (action='CREATE_MANUAL', user=User)
+  activate DB
+  DB --> Ctrl : Log Audit Recorded
+  deactivate DB
+
+  Ctrl --> UI : 201 Created (Kejadian Berhasil Disimpan, Perlu Diverifikasi)
+  UI --> User : Tampilkan Pesan Sukses & Arahkan ke Antrean Verifikasi
+else Data Wajib Belum Lengkap [Alternate Flow A-1]
+  Ctrl --> UI : 400 Bad Request (Pesan Kesalahan Field Belum Diisi)
+  UI --> User : Tampilkan Peringatan Validasi (User Melengkapi Data Kembali)
+end
+
+deactivate Ctrl
+deactivate UI
+
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-13 MENYALIN FORMAT LAPORAN WHATSAPP\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Penyusun Laporan & Administrator</color></size>
+
+actor "Petugas Penyusun Laporan /\nAdministrator" as User #dcfce7
+boundary "Pusat Ekspor Laporan\n(:ExportCenterView)" as UI #ffffff
+control "Export Controller\n(:ExportController)" as Ctrl #eff6ff
+control "WA Summary Formatter\n(:WhatsAppFormatter)" as Formatter #faf5ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Pusat Ekspor, Pilih Periode & Klik [📋 Format WhatsApp]
+activate UI
+
+UI -> Ctrl : GET /export/whatsapp/?siklus={siklus_id}
+activate Ctrl
+
+Ctrl -> DB : SELECT kejadian_bencana WHERE siklus_id={siklus_id} AND status='VALID'
+activate DB
+DB --> Ctrl : Data Kejadian Terverifikasi
+deactivate DB
+
+alt Data Laporan Tersedia
+  Ctrl -> Formatter : format_wa_sitrep(kejadian_list, siklus_info)
+  activate Formatter
+  Formatter -> Formatter : Format Teks Siaran Komando (Emoji, Bold, Klaster Bencana, Rekap)
+  Formatter --> Ctrl : String Teks Siaran WhatsApp Terstruktur
+  deactivate Formatter
+
+  Ctrl --> UI : 200 OK JSON ({ text: wa_text })
+  deactivate Ctrl
+
+  UI --> User : Tampilkan Kotak Tinjauan Teks WhatsApp & Aktifkan Tombol [Salin Teks]
+  
+  User -> UI : Klik [Salin ke Clipboard]
+  UI -> UI : navigator.clipboard.writeText(wa_text)
+  UI --> User : Tampilkan Alert "Teks Laporan Berhasil Disalin ke Clipboard"
+
+else Data Belum Tersedia [Alternate Flow A-1]
+  Ctrl --> UI : 404 Not Found (Data Belum Tersedia)
+  UI --> User : Tampilkan Notifikasi "Teks laporan belum dapat disiapkan untuk periode ini"
+end
+
+deactivate UI
+
+@enduml

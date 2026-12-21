@@ -1,4 +1,5 @@
 {% extends 'dashboard/base.html' %}
+{% load static %}
 
 {% block title %}Penyusunan Laporan Harian | Pusdalops-PB BNPB{% endblock %}
 
@@ -244,6 +245,7 @@
     </div>
     <article class="a4-sheet" aria-label="Pratinjau naskah laporan harian">
       <div class="doc-kop">
+        <img src="{% static 'dashboard/images/logo_bnpb.png' %}" alt="Logo BNPB" width="44" height="44" style="display:block; margin:0 auto 0.45rem; object-fit:contain;">
         <h3>BADAN NASIONAL PENANGGULANGAN BENCANA<br>PUSAT PENGENDALIAN OPERASI PENANGGULANGAN BENCANA (PUSDALOPS-PB)</h3>
         <p>
           <strong id="previewJudul">{{ default_judul }}</strong><br>

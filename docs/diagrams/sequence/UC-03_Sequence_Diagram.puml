@@ -1,0 +1,100 @@
+@startuml
+
+skinparam BackgroundColor #ffffff
+skinparam Shadowing true
+skinparam DefaultFontName "Segoe UI"
+skinparam DefaultFontSize 11
+skinparam DefaultFontColor #1e293b
+skinparam RoundCorner 6
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.3
+skinparam ArrowFontSize 10
+skinparam SequenceLifeLineBackgroundColor #ffffff
+skinparam SequenceLifeLineBorderColor #2563eb
+skinparam SequenceParticipantBackgroundColor #f8fafc
+skinparam SequenceParticipantBorderColor #1e293b
+skinparam SequenceParticipantBorderThickness 1.3
+skinparam SequenceParticipantFontSize 11
+skinparam SequenceParticipantFontStyle bold
+skinparam SequenceGroupBackgroundColor #f8fafc
+skinparam SequenceGroupBorderColor #64748b
+skinparam SequenceGroupHeaderFontColor #0f172a
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam NoteBackgroundColor #fef9c3
+skinparam NoteBorderColor #ca8a04
+skinparam NoteFontColor #854d0e
+
+autonumber
+title SEQUENCE DIAGRAM: UC-03 MEMVERIFIKASI BERITA & MEMPERBARUI STATUS\n<size:10><color:#64748b>Standar: OMG UML 2.5.1 | Aktor: Petugas Verifikasi & Administrator</color></size>
+
+actor "Petugas Verifikasi /\nAdministrator" as User #e0f2fe
+boundary "Modal Verifikasi 5 Blok\n(:VerificationModalView)" as UI #ffffff
+control "Verification Controller\n(:VerificationController)" as Ctrl #eff6ff
+database "Basis Data\n(:Django ORM)" as DB #fefce8
+
+User -> UI : Buka Berita Status Pending & Klik [🔍 Verifikasi]
+activate UI
+
+UI -> Ctrl : GET /api/disasters/event/{id}/detail/
+activate Ctrl
+Ctrl -> DB : SELECT berita_bencana JOIN master_wilayah WHERE id={id}
+activate DB
+DB --> Ctrl : Data Metadata Awal Berita
+deactivate DB
+Ctrl --> UI : Tampilkan Modal Form Verifikasi 5 Blok
+deactivate Ctrl
+UI --> User : Tampilkan Rincian Berita & Isian 5 Blok
+
+note over User
+  Aktor memeriksa rincian informasi dan dapat
+  menghubungi BPBD (via Telp/WA) untuk konfirmasi faktual
+end note
+
+alt Verifikasi Dinyatakan VALID
+  User -> UI : Lengkapi 5 Blok & Klik [✅ Simpan & Verifikasi Valid]
+  UI -> Ctrl : POST /api/disasters/event/{id}/verify/ (status='TERVERIFIKASI')
+  activate Ctrl
+
+  Ctrl -> DB : UPDATE berita_bencana SET status='TERVERIFIKASI'
+  activate DB
+  DB --> Ctrl : OK
+  deactivate DB
+
+  Ctrl -> DB : INSERT INTO kejadian_bencana (status='VALID', masuk_logbook=True)
+  activate DB
+  DB --> Ctrl : Record Logbook Tersimpan
+  deactivate DB
+
+  Ctrl -> DB : INSERT INTO audit_log (action='VERIFIED', actor=User)
+  activate DB
+  DB --> Ctrl : Audit Recorded
+  deactivate DB
+
+  Ctrl --> UI : 200 OK (Data Valid Berhasil Masuk Logbook)
+  deactivate Ctrl
+  UI --> User : Tampilkan Pesan Sukses & Pindahkan ke Tab Terverifikasi
+
+else Berita Dinyatakan HOAKS [Alternate Flow A-2]
+  User -> UI : Pilih [❌ Tandai Sebagai Hoaks]
+  UI -> Ctrl : POST /api/disasters/event/{id}/mark-hoax/ (alasan='DISINFORMASI')
+  activate Ctrl
+  Ctrl -> DB : UPDATE berita_bencana SET status='HOAKS', is_hoax=True
+  activate DB
+  DB --> Ctrl : Status Updated
+  deactivate DB
+  Ctrl -> DB : INSERT INTO audit_log (action='MARK_HOAX', actor=User)
+  activate DB
+  DB --> Ctrl : Log Recorded
+  deactivate DB
+  Ctrl --> UI : 200 OK (Berita Diarsipkan Sebagai Hoaks)
+  deactivate Ctrl
+  UI --> User : Tampilkan Notifikasi & Pindahkan ke Tab Hoaks
+
+else Informasi Belum Pasti [Alternate Flow A-1]
+  User -> UI : Tutup Modal / Simpan Catatan Sementara
+  UI --> User : Data Tetap Berstatus PENDING (Belum Masuk Logbook)
+end
+
+deactivate UI
+
+@enduml

@@ -1,9 +1,15 @@
 # apps/dashboard/services/docx_builder.py
 import io
+from pathlib import Path
+from django.conf import settings
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt, RGBColor
+
+
+def _get_logo_path() -> Path:
+    return Path(settings.BASE_DIR) / "apps" / "dashboard" / "static" / "dashboard" / "images" / "logo_bnpb.png"
 
 
 def _get(obj, key, default=""):
@@ -32,7 +38,14 @@ def build_sitrep_docx(
         s.left_margin = Inches(1.0)
         s.right_margin = Inches(0.9)
 
-    # Kop Pusdalops BNPB
+    # Kop Pusdalops BNPB (Logo Resmi + Teks Kop)
+    logo_path = _get_logo_path()
+    if logo_path.exists():
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_after = Pt(4)
+        p_logo.add_run().add_picture(str(logo_path), width=Inches(0.68))
+
     p_kop = doc.add_paragraph()
     r_kop = p_kop.add_run(
         "BADAN NASIONAL PENANGGULANGAN BENCANA\n"
