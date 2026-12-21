@@ -1,0 +1,15 @@
+# Exclude non-runtime files from Vercel serverless bundle
+env/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+sanity/
+tests/
+scripts/
+*.sqlite3
+*.db
+.env
+.env.*
+.git/
+staticfiles/
