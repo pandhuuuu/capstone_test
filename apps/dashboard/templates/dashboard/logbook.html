@@ -1,0 +1,243 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Penyusunan Logbook Harian | Pusdalops-PB BNPB{% endblock %}
+
+{% block workspace_header_left %}
+  <h1 class="workspace-title">Penyusunan Logbook Harian Pusdalops</h1>
+  <p class="workspace-sub">Catatan Harian / Log Book Bencana &mdash; {{ current_cycle.range_display }}</p>
+{% endblock %}
+
+{% block workspace_header_right %}
+  <div class="cycle-inline" aria-label="Pilih siklus logbook">
+    <form method="get" action="{% url 'logbook_workspace' %}" style="margin:0;">
+      <label for="lbCycleSelect" class="sr-only">Pilih siklus logbook</label>
+      <select id="lbCycleSelect" name="cycle" onchange="this.form.submit()">
+        {% for cyc in all_cycles %}
+        <option value="{{ cyc.kode_siklus }}" {% if cyc.kode_siklus == current_cycle.kode_siklus %}selected{% endif %}>
+          {{ cyc.kode_siklus }}{% if cyc.is_locked %} (Terkunci){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+  <a class="btn" href="{% url 'logbook_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">+ Logbook Baru</a>
+  <button type="button" class="btn btn-pdf" onclick="exportLiveLogbook('pdf')">
+    Unduh Logbook PDF (.pdf)
+  </button>
+  <button type="button" class="btn btn-info" onclick="exportLiveLogbook('docx')">
+    Unduh Logbook Word (.docx)
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="summary-bar" aria-label="Ringkasan logbook">
+  <span>Kejadian Terverifikasi Siklus: <strong class="mono">{{ verified_count }}</strong> dari {{ all_cycle_events|length }} kejadian</span>
+  <span>Baris pada Logbook: <strong class="mono" id="logbookRowCount">{{ entries|length }}</strong> baris</span>
+  <span>Status Dokumen:
+    <strong class="mono">
+      {% if active_logbook %}{{ active_logbook.status_logbook }}{% else %}DRAFT BARU{% endif %}
+    </strong>
+  </span>
+</div>
+
+{% if auto_synced_count %}
+<div class="alert-banner is-info" role="status">
+  <span>
+    <strong>Sinkronisasi Otomatis:</strong> {{ auto_synced_count }} kejadian yang baru diverifikasi otomatis ditambahkan ke tabel logbook. Klik <strong>Simpan Draft</strong> atau <strong>Publish Logbook</strong> untuk menyimpan perubahannya.
+  </span>
+</div>
+{% endif %}
+
+<form id="logbookForm" method="post" action="{% url 'save_logbook' %}" style="display:flex; flex-direction:column; gap:1rem;">
+  {% csrf_token %}
+  <input type="hidden" name="siklus_id" value="{{ current_cycle.id }}">
+  {% if active_logbook %}
+  <input type="hidden" name="logbook_id" value="{{ active_logbook.id }}">
+  {% endif %}
+  <input type="hidden" id="logbookEntriesJsonInput" name="entries_json" value="{{ entries_json }}">
+
+  <!-- PANEL 1: METADATA LOGBOOK & PETUGAS PIKET -->
+  <section class="panel panel-accent-top" aria-labelledby="lbMetaHeading">
+    <div class="panel-head">
+      <div>
+        <h2 id="lbMetaHeading" class="panel-title">1. Identitas &amp; Petugas Piket Logbook</h2>
+        <p class="panel-sub">Sesuai format resmi Catatan Harian / Log Book Bencana Pusdalops BNPB (6 kolom landscape).</p>
+      </div>
+      {% if active_logbook %}
+      <span class="status-tag {% if active_logbook.status_logbook == 'PUBLISHED' %}verified{% else %}pending{% endif %}">
+        {{ active_logbook.status_logbook }}
+      </span>
+      {% endif %}
+    </div>
+    <div class="panel-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="lbNomor">Nomor Logbook</label>
+          <input id="lbNomor" type="text" name="nomor_logbook" value="{{ default_nomor }}" class="field-input mono" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lbStatus">Status Logbook</label>
+          <select id="lbStatus" name="status_logbook" class="field-select">
+            <option value="DRAFT" {% if not active_logbook or active_logbook.status_logbook == 'DRAFT' %}selected{% endif %}>DRAFT (Dalam Penyusunan)</option>
+            <option value="PUBLISHED" {% if active_logbook and active_logbook.status_logbook == 'PUBLISHED' %}selected{% endif %}>PUBLISHED (Terbit Resmi)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lbHari">Hari Periode</label>
+          <input id="lbHari" type="text" name="hari_periode" value="{{ default_hari }}" class="field-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lbTanggal">Tanggal Periode</label>
+          <input id="lbTanggal" type="text" name="tanggal_periode" value="{{ default_tanggal }}" class="field-input">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="lbJudul">Judul Dokumen Logbook</label>
+        <input id="lbJudul" type="text" name="judul_logbook" value="{{ default_judul }}" class="field-input" required>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="lbPetugas">Daftar Petugas Piket Pusdalops (1 nama per baris, maks. 5)</label>
+          <textarea id="lbPetugas" name="petugas_piket" class="field-textarea" style="min-height:95px;">{{ default_petugas }}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lbCatatan">Catatan Umum Shift / Tindak Lanjut (Opsional)</label>
+          <textarea id="lbCatatan" name="catatan_shift" class="field-textarea" style="min-height:95px;" placeholder="Catatan serah terima piket, pembaruan SIMAMPU, atau tindak lanjut...">{{ default_catatan }}</textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PANEL 2: PILIH KEJADIAN DARI SIKLUS UNTUK DIMASUKKAN KE LOGBOOK -->
+  <details class="criteria-drawer">
+    <summary>
+      <span>2. Tambah Kejadian dari Data Siklus ({{ all_cycle_events|length }} kejadian tersedia)</span>
+      <span class="form-hint">Klik untuk memilih / menyisipkan kejadian terverifikasi ke tabel logbook</span>
+    </summary>
+    <div class="panel-body">
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:0.5rem; max-height:230px; overflow-y:auto;">
+        {% for ev in all_cycle_events %}
+        <div class="logbook-event-chip">
+          <div style="min-width:0;">
+            <div style="display:flex; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+              <strong class="mono" style="font-size:0.75rem;">{{ ev.kode_kejadian }}</strong>
+              <span class="status-tag {% if ev.status_verifikasi == 'TERVERIFIKASI' %}verified{% elif ev.status_verifikasi == 'HOAKS' %}hoax{% else %}pending{% endif %}" style="font-size:0.65rem;">{{ ev.status_verifikasi }}</span>
+            </div>
+            <div style="font-size:0.77rem; font-weight:600; color:var(--ink);">{{ ev.jenis_bencana }} &mdash; {{ ev.wilayah_hierarchy }}</div>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="addEventToLogbook('{{ ev.id }}')">+ Sisipkan</button>
+        </div>
+        {% empty %}
+        <p class="form-hint" style="margin:0;">Belum ada kejadian pada siklus ini.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </details>
+
+  <!-- PANEL 3: LEMBAR RESMI CATATAN HARIAN / LOG BOOK (FORMAT LANDSCAPE 6 KOLOM BNPB) -->
+  <section class="panel" aria-labelledby="lbTableHeading">
+    <div class="panel-head">
+      <div>
+        <h2 id="lbTableHeading" class="panel-title">3. Lembar Resmi Catatan Harian / Log Book (Edit Langsung)</h2>
+        <p class="panel-sub">Tampilan menyerupai dokumen resmi Pusdalops BNPB. Klik langsung pada sel tabel untuk menyunting sebelum disimpan, dipublikasikan, atau diunduh ke DOCX/PDF.</p>
+      </div>
+      <div class="action-row">
+        <button type="button" class="btn btn-sm" onclick="addManualLogbookRow()">+ Tambah Baris Manual</button>
+        <button type="submit" name="submit_action" value="draft" class="btn btn-sm btn-navy">Simpan Draft</button>
+        <button type="submit" name="submit_action" value="publish" class="btn btn-sm btn-success">Publish Logbook</button>
+      </div>
+    </div>
+
+    <div class="doc-sheet-landscape">
+      <div class="lb-doc-header">
+        <div class="lb-doc-title" id="lbSheetJudul">{{ default_judul }}</div>
+        <div class="lb-doc-subtitle">Kejadian Bencana di Indonesia</div>
+      </div>
+
+      <table class="lb-meta-table" aria-label="Periode logbook">
+        <tbody>
+          <tr>
+            <td class="lb-meta-label">Hari</td>
+            <td class="lb-meta-sep">:</td>
+            <td id="lbSheetHari">{{ default_hari }}</td>
+          </tr>
+          <tr>
+            <td class="lb-meta-label">Tanggal</td>
+            <td class="lb-meta-sep">:</td>
+            <td id="lbSheetTanggal">{{ default_tanggal }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="table-region" tabindex="0" role="region" aria-label="Tabel penyusunan logbook bencana">
+        <table class="logbook-table is-official" id="logbookEditorTable">
+          <thead>
+            <tr>
+              <th style="width:44px;">No.</th>
+              <th style="min-width:170px;">Tanggal/Waktu &amp;<br>Jenis Kejadian</th>
+              <th style="min-width:175px;">Lokasi Kejadian</th>
+              <th style="min-width:215px;">Dampak Bencana</th>
+              <th style="min-width:270px;">Keterangan</th>
+              <th style="min-width:190px;">Sumber Informasi</th>
+              <th style="width:54px;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="logbookTableBody">
+            <!-- Diisi dan dikelola secara live oleh initLogbookEditor() di app.js -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TABEL PETUGAS PIKET PUSDALOPS (FORMAT HALAMAN TERAKHIR LOGBOOK BNPB) -->
+      <div class="lb-piket-wrap">
+        <div class="lb-piket-date" id="lbSheetDateHeading">{{ default_hari_singkat }}</div>
+        <table class="doc-piket-table is-logbook" aria-label="Daftar petugas piket Pusdalops">
+          <thead>
+            <tr>
+              <th style="width:52px; text-align:center;">No.</th>
+              <th style="text-align:center;">PETUGAS PIKET PUSDALOPS</th>
+            </tr>
+          </thead>
+          <tbody id="lbPiketPreviewBody">
+            {% for row in petugas_rows %}
+            <tr>
+              <td class="piket-no">{{ row.no }}</td>
+              <td class="piket-name">{{ row.nama }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</form>
+
+{% if logbooks %}
+<section class="panel" aria-labelledby="savedLogbooksHeading">
+  <div class="panel-head">
+    <h2 id="savedLogbooksHeading" class="panel-title">Riwayat Logbook Tersimpan ({{ current_cycle.kode_siklus }})</h2>
+  </div>
+  <div class="panel-body" style="display:flex; flex-direction:column; gap:0.5rem;">
+    {% for lb in logbooks %}
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.6rem 0.75rem; border:1px solid var(--border); border-radius:3px; background:var(--surface-subtle);">
+      <div style="font-size:0.8rem;">
+        <strong class="mono">{{ lb.nomor_logbook }}</strong>
+        <span class="status-tag {% if lb.status_logbook == 'PUBLISHED' %}verified{% else %}pending{% endif %}" style="margin-left:0.35rem;">{{ lb.status_logbook }}</span>
+        <div class="form-hint">Penyusun: {{ lb.disusun_oleh.nama|default:"-" }} | Periode: {{ lb.tanggal_periode|default:"-" }}</div>
+      </div>
+      <div class="action-row">
+        <a class="btn btn-sm" href="?cycle={{ current_cycle.kode_siklus }}&logbook={{ lb.id }}">Buka</a>
+        <a class="btn btn-sm btn-pdf" href="{% url 'export_logbook_pdf' %}?cycle={{ current_cycle.kode_siklus }}&logbook={{ lb.id }}">PDF</a>
+        <a class="btn btn-sm btn-info" href="{% url 'export_logbook_docx' %}?cycle={{ current_cycle.kode_siklus }}&logbook={{ lb.id }}">DOCX</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<script id="logbookEventTemplatesJson" type="application/json">{{ event_templates_json|safe }}</script>
+<script id="logbookInitialEntriesJson" type="application/json">{{ entries_json|safe }}</script>
+{% endblock %}

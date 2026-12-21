@@ -59,13 +59,19 @@ export const laporanHarian = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'isi_laporan_custom',
+      title: 'Suntingan Langsung Isi Laporan (JSON)',
+      type: 'text',
+      rows: 8,
+    }),
+    defineField({
       name: 'status_laporan',
       title: 'Status Laporan',
       type: 'string',
       options: {
         list: [
           { title: 'Draft', value: 'DRAFT' },
-          { title: 'Final', value: 'FINAL' },
+          { title: 'Final / Published', value: 'FINAL' },
         ],
       },
       initialValue: 'DRAFT',

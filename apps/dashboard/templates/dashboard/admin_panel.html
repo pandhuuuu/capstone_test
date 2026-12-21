@@ -9,7 +9,13 @@
 {% endblock %}
 
 {% block workspace_header_left %}
-  <h1 class="workspace-title">Panel Administrator Sistem</h1>
+  <h1 class="workspace-title">
+    {% if active_section == 'cycles' %}Administrasi &mdash; Siklus 24 Jam
+    {% elif active_section == 'users' %}Administrasi &mdash; Akun &amp; Peran
+    {% elif active_section == 'settings' %}Administrasi &mdash; Pengaturan Sistem
+    {% elif active_section == 'categories' %}Administrasi &mdash; Master Kategori
+    {% else %}Administrasi &mdash; Ringkasan &amp; Log Audit{% endif %}
+  </h1>
   <p class="workspace-sub">Siklus 24 jam, hak akses 3 aktor, pengaturan sistem, dan master kategori</p>
 {% endblock %}
 
@@ -24,28 +30,6 @@
   <span>Kejadian siklus aktif: <strong class="mono">{{ cycle_events_count }}</strong></span>
   <span>Akun petugas: <strong class="mono">{{ users|length }}</strong></span>
   <span>Master kategori: <strong class="mono">{{ categories|length }}</strong></span>
-</div>
-
-<div>
-  <div class="tab-list" role="tablist" aria-label="Menu Administrator">
-    <a class="tab-btn {% if active_section == 'overview' %}is-active{% endif %}" href="?section=overview">Ringkasan &amp; Log Audit</a>
-    <a class="tab-btn {% if active_section == 'cycles' %}is-active{% endif %}" href="?section=cycles">
-      <span>Siklus 24 Jam</span>
-      <span class="tab-count">{{ cycles|length }}</span>
-    </a>
-    <a class="tab-btn {% if active_section == 'users' %}is-active{% endif %}" href="?section=users">
-      <span>Akun &amp; Peran</span>
-      <span class="tab-count">{{ users|length }}</span>
-    </a>
-    <a class="tab-btn {% if active_section == 'settings' %}is-active{% endif %}" href="?section=settings">
-      <span>Pengaturan Sistem</span>
-      <span class="tab-count">{{ settings_list|length }}</span>
-    </a>
-    <a class="tab-btn {% if active_section == 'categories' %}is-active{% endif %}" href="?section=categories">
-      <span>Master Kategori</span>
-      <span class="tab-count">{{ categories|length }}</span>
-    </a>
-  </div>
 </div>
 
 {% if active_section == 'overview' %}
@@ -157,7 +141,7 @@
               <form method="post" action="{% url 'lock_cycle' %}" style="display:inline;">
                 {% csrf_token %}
                 <input type="hidden" name="cycle_id" value="{{ cyc.id }}">
-                <button type="submit" class="btn btn-sm btn-navy">Lock Snapshot</button>
+                <button type="submit" class="btn btn-sm btn-warning">Lock Snapshot</button>
               </form>
               {% endif %}
             </td>
@@ -224,7 +208,7 @@
             <td data-label="Edit">
               <button
                 type="button"
-                class="btn btn-sm"
+                class="btn btn-sm btn-info"
                 onclick="fillUserForm('{{ u.id }}', '{{ u.nama|escapejs }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.role }}', '{{ u.no_hp|escapejs }}', '{{ u.shift }}', {% if u.is_active %}true{% else %}false{% endif %})"
               >
                 Ubah

@@ -7,8 +7,11 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
 
-    # Aktor 1: Pemantauan & Verifikasi + Grafik Kategorisasi
+    # Dashboard Grafik & Analitik Kebencanaan
     path("", views.index, name="index"),
+
+    # Aktor 1: Halaman Khusus Verifikasi Bencana + Riwayat & Detail
+    path("verifikasi/", views.verification_queue, name="verification_queue"),
     path("riwayat/", views.disaster_history, name="disaster_history"),
     path("kejadian/<str:event_id>/", views.event_detail, name="event_detail"),
     path("event/create/", views.create_manual_event, name="create_manual_event"),
@@ -18,7 +21,13 @@ urlpatterns = [
     path("api/event/<str:event_id>/", views.get_event_json, name="get_event_json"),
     path("api/sync/", views.sync_now, name="sync_now"),
 
-    # Aktor 2: Penyusunan Draft Laporan & Ekspor DOCX / PDF / WA
+    # Aktor 2: Penyusunan Logbook (User Penyusun)
+    path("logbook/", views.logbook_workspace, name="logbook_workspace"),
+    path("logbook/save/", views.save_logbook, name="save_logbook"),
+    path("logbook/export/docx/", views.export_logbook_docx, name="export_logbook_docx"),
+    path("logbook/export/pdf/", views.export_logbook_pdf, name="export_logbook_pdf"),
+
+    # Aktor 2: Penyusunan Draft Laporan (Live Edit) & Ekspor DOCX / PDF / WA
     path("laporan/", views.report_workspace, name="report_workspace"),
     path("laporan/save/", views.save_report_draft, name="save_report_draft"),
     path("laporan/export/docx/", views.export_word_report, name="export_word"),
