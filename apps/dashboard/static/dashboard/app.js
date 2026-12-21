@@ -206,7 +206,11 @@ async function handleQuickStatus(selectEl, eventId) {
       window.location.reload();
       return;
     }
-    showToast(`Status diperbarui ke ${newStatus}.`);
+    if (data.synced_to_logbook) {
+      showToast(`Status diperbarui ke ${newStatus} & otomatis masuk ke Logbook.`);
+    } else {
+      showToast(`Status diperbarui ke ${newStatus}.`);
+    }
     setTimeout(() => window.location.reload(), 650);
   } catch (err) {
     showToast("Koneksi gagal saat mengubah status.", true);
@@ -588,6 +592,18 @@ function initLiveReportPreview() {
   }
 
   serializeLiveReportEdits();
+}
+
+function selectAllLogbookEvents() {
+  const checkboxes = document.querySelectorAll('input[name="kejadian_ids"]');
+  let count = 0;
+  checkboxes.forEach((cb) => {
+    const isFromLb = cb.dataset.fromLogbook === "1";
+    cb.checked = isFromLb;
+    if (isFromLb) count += 1;
+    cb.dispatchEvent(new Event("change"));
+  });
+  showToast(`${count} kejadian dari Logbook dimuat ke naskah laporan.`);
 }
 
 /* =========================================================

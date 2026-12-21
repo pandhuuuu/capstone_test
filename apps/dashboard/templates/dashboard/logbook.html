@@ -40,6 +40,14 @@
   </span>
 </div>
 
+{% if auto_synced_count %}
+<div class="alert-banner is-info" role="status">
+  <span>
+    <strong>Sinkronisasi Otomatis:</strong> {{ auto_synced_count }} kejadian yang baru diverifikasi otomatis ditambahkan ke tabel logbook. Klik <strong>Simpan Draft</strong> atau <strong>Publish Logbook</strong> untuk menyimpan perubahannya.
+  </span>
+</div>
+{% endif %}
+
 <form id="logbookForm" method="post" action="{% url 'save_logbook' %}" style="display:flex; flex-direction:column; gap:1rem;">
   {% csrf_token %}
   <input type="hidden" name="siklus_id" value="{{ current_cycle.id }}">

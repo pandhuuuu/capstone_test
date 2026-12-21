@@ -38,7 +38,7 @@
 
 {% block content %}
 <div class="summary-bar" aria-label="Ringkasan kesiapan laporan">
-  <span>Lolos kriteria: <strong class="mono">{{ stats.total_kejadian }}</strong> dari {{ total_all_cycle }} kejadian</span>
+  <span>Siap dimuat: <strong class="mono">{{ stats.total_kejadian }}</strong> kejadian (<strong class="mono">{{ logbook_events_count }}</strong> dari Logbook)</span>
   <span>Meninggal / Luka / Hilang: <strong class="mono">{{ stats.total_meninggal }} / {{ stats.total_luka }} / {{ stats.total_hilang }}</strong></span>
   <span>Pengungsi: <strong class="mono">{{ stats.total_mengungsi }}</strong> jiwa</span>
   <span>Rumah terdampak: <strong class="mono">{{ stats.total_rumah }}</strong> unit</span>
@@ -180,21 +180,30 @@
           </div>
 
           <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem;">
-              <span class="form-label">Kejadian yang Dimuat dalam Naskah ({{ filtered_events|length }} lolos kriteria)</span>
-              <span class="mono form-hint" id="selectedEventCounter">{{ filtered_events|length }} dipilih</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.4rem;">
+              <span class="form-label">Kejadian yang Dimuat dalam Naskah ({{ filtered_events|length }} tersedia)</span>
+              <div style="display:flex; align-items:center; gap:0.45rem;">
+                {% if logbook_events_count %}
+                <button type="button" class="btn btn-sm btn-info" onclick="selectAllLogbookEvents()">Muat Semua dari Logbook ({{ logbook_events_count }})</button>
+                {% endif %}
+                <span class="mono form-hint" id="selectedEventCounter">{{ filtered_events|length }} dipilih</span>
+              </div>
             </div>
             <div style="display:flex; flex-direction:column; gap:0.45rem; max-height:240px; overflow-y:auto; border:1px solid var(--border); padding:0.65rem; border-radius:var(--radius-sm); background:var(--surface-subtle);">
               {% for ev in filtered_events %}
               <label style="display:flex; align-items:flex-start; gap:0.5rem; padding:0.5rem; background:#FFFFFF; border:1px solid var(--border); border-radius:3px; cursor:pointer;">
-                <input type="checkbox" name="kejadian_ids" value="{{ ev.id }}" {% if ev.id in selected_event_ids %}checked{% endif %} style="margin-top:0.2rem;">
+                <input type="checkbox" name="kejadian_ids" value="{{ ev.id }}" data-from-logbook="{% if ev.in_logbook %}1{% else %}0{% endif %}" {% if ev.id in selected_event_ids %}checked{% endif %} style="margin-top:0.2rem;">
                 <span style="font-size:0.8rem;">
-                  <strong class="mono">{{ ev.kode_kejadian }}</strong> | {{ ev.jenis_bencana }} | {{ ev.wilayah_hierarchy }}<br>
+                  <strong class="mono">{{ ev.kode_kejadian }}</strong> | {{ ev.jenis_bencana }} | {{ ev.wilayah_hierarchy }}
+                  {% if ev.in_logbook %}
+                  <span class="status-tag verified" style="font-size:0.64rem; margin-left:0.25rem;">Dari Logbook</span>
+                  {% endif %}
+                  <br>
                   <span class="form-hint">{% if ev.lead_article %}{{ ev.lead_article.judul }}{% endif %}</span>
                 </span>
               </label>
               {% empty %}
-              <p class="form-hint" style="margin:0;">Tidak ada kejadian yang memenuhi kriteria penyaringan saat ini. Ubah filter kriteria di atas.</p>
+              <p class="form-hint" style="margin:0;">Tidak ada kejadian yang memenuhi kriteria penyaringan atau tercatat di Logbook saat ini.</p>
               {% endfor %}
             </div>
           </div>
