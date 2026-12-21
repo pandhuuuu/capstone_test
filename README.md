@@ -1,63 +1,42 @@
-# Sistem Otomasi Pemantauan Kebencanaan Pusdalops BNPB
+# Sistem Pemantauan & Pelaporan Kebencanaan Pusdalops-PB BNPB
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.0+-green.svg)](https://www.djangoproject.com/)
-[![License](https://img.shields.io/badge/License-Academic-lightgrey.svg)]()
+[![Sanity](https://img.shields.io/badge/Database-Sanity%20CMS-F03E2F.svg)](https://www.sanity.io/)
 
 > **Capstone Design Project** — S1 Sistem Informasi Telkom University Jakarta  
 > **Unit Operasional:** Pusat Pengendalian Operasi Penanggulangan Bencana (Pusdalops-PB) BNPB
 
-Platform intelijen kebencanaan terintegrasi yang mengotomasi pemantauan 24 jam (siklus operasional 07:00 – 07:00 WIB), integrasi multi-sumber (BMKG & media), deduplikasi laporan berita multi-lapis, dan penyusunan otomatis **Laporan Harian Situasi Bencana (Lapsit Bagian A)**.
+Platform pemantauan dan pelaporan kebencanaan 24 jam (siklus operasional 07:00 – 07:00 WIB) berbasis **Django + Sanity CMS** dengan kontrol akses **3 aktor** (*Petugas Verifikasi*, *Petugas Penyusun Laporan*, *Administrator*), **dashboard grafik kategorisasi**, *scraping* multi-sumber (**BMKG, USGS Indonesia, RSS Media Nasional, Google News**), deduplikasi 2 lapis Python murni, dan ekspor resmi **Lapsit Bagian A (DOCX, PDF, & WhatsApp)**.
 
 ---
 
-## 🌟 Fitur Utama
-
-1. **Windowing Siklus Operasional 24 Jam**:
-   - Siklus cut-off resmi 07:00 – 07:00 WIB dengan countdown timer menuju cut-off.
-   - Fitur kunci (*lock*) dan buka kunci (*unlock*) siklus dengan audit trail.
-2. **Dual-Trigger Data Ingestion**:
-   - Background ingestion otomatis dan sinkronisasi manual instan (*On-Demand Sync*).
-   - Integrasi API Gempa Real-time BMKG dan agregator berita kebencanaan.
-3. **Penyaring & Deduplikasi Cerdas**:
-   - Filter adaptif gempa bumi signifikan ($M \ge 5.0$, kedalaman $\le 20\text{ km}$, atau gempa darat merusak).
-   - Deduplikasi 2 lapis (kemiripan teks $\ge 80\%$ dan kemiripan entitas wilayah $\ge 60\%$).
-   - Fitur penggabungan berita susulan (*Merge Follow-up Reports*).
-4. **Antrean Meja Piket & Verifikasi**:
-   - Status tab: `Belum Terverifikasi`, `Terverifikasi`, `Hoaks`, dan `Semua Data`.
-   - Klasifikasi otomatis tag darurat (misal: `ISU BANTUAN`).
-5. **Ekspor & Pelaporan Otomatis**:
-   - Generator dokumen resmi format Word/DOCX (*Laporan Harian Situasi Bencana*).
-   - Formatter ringkasan pesan cepat untuk WhatsApp grup komando pimpinan.
-
----
-
-## 🏗️ Struktur Direktori
+## Struktur Proyek
 
 ```text
+capstone_test/
 ├── apps/
-│   ├── analytics/        # Logika deduplikasi, tagger isu darurat, pencocokan wilayah
-│   ├── dashboard/        # Antarmuka Command Center & Generator DOCX/WA
-│   ├── disasters/        # Model database kejadian bencana & audit trail verifikasi
-│   └── ingestion/        # Adapter sumber data (BMKG, Google News, media sosial)
-├── config/               # Konfigurasi Django & ASGI/WSGI
-├── data/                 # Master data wilayah (Kemendagri)
-├── docs/capstone/        # Dokumen laporan lengkap Capstone, bab 1-7 & diagram arsitektur
-├── stitch_pusdalops_.../ # Prototipe desain antarmuka dashboard Pusdalops
-├── manage.py             # Script utilitas manajemen Django
-├── requirements.txt      # Dependensi project Python
+│   ├── analytics/          # Deduplikasi TF-IDF Python murni, tagger isu bantuan, matcher 38 Provinsi/514 Kab-Kota
+│   ├── dashboard/          # Autentikasi & RBAC 3 aktor, views, templates, static (CSS/JS/Logo BNPB), ekspor DOCX/PDF/WA
+│   ├── disasters/          # Model & domain kebencanaan
+│   ├── ingestion/          # 4 adapter scraping (BMKG, USGS, RSS Nasional, Google News) & live sync ke Sanity
+│   └── sanity_client/      # Klien HTTP Sanity (GROQ & Mutations), repository 9 entitas, dan seeding
+├── config/                 # Konfigurasi Django (settings, urls, wsgi, asgi)
+├── data/                   # Master wilayah Kemendagri (38 Provinsi & 514 Kabupaten/Kota)
+├── sanity/                 # Sanity Studio v3 & 9 skema dokumen database
+├── scripts/                # Utilitas CLI (seed_sanity.py, pipeline_demo.py)
+├── tests/                  # Pengujian deduplikasi, feed scraping, dan generator dokumen
+├── manage.py
+├── requirements.txt
+├── .env.example
 └── README.md
 ```
 
 ---
 
-## 🚀 Panduan Menjalankan Sistem
+## Panduan Menjalankan Secara Lokal
 
-### 1. Prasyarat
-- Python 3.10 atau lebih baru
-- Virtual environment (direkomendasikan)
-
-### 2. Instalasi Dependensi
+### 1. Instalasi Dependensi Python
 ```bash
 python -m venv env
 # Windows:
@@ -68,20 +47,32 @@ source env/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Migrasi Database & Seeding Data
+### 2. Konfigurasi Environment
+Salin `.env.example` menjadi `.env`, lalu isi `SANITY_PROJECT_ID`, `SANITY_DATASET`, dan `SANITY_API_TOKEN` (izin `Editor`).
+
+### 3. Seeding Data Awal ke Sanity CMS
 ```bash
-python manage.py makemigrations
-python manage.py migrate
-python seed_and_ingest.py
+python scripts/seed_sanity.py
 ```
 
-### 4. Menjalankan Server Pengembangan
+### 4. Menjalankan Server Web Django
 ```bash
 python manage.py runserver
 ```
-Akses dashboard pada peramban melalui: `http://127.0.0.1:8000/`
+Buka `http://127.0.0.1:8000/` lalu login menggunakan salah satu dari 3 peran awal:
+- **Petugas Verifikasi:** `verifikator` / `verifikator123`
+- **Petugas Penyusun Laporan:** `penyusun` / `penyusun123`
+- **Administrator:** `admin` / `admin123`
+
+### 5. Membuka Sanity Studio (Opsional — Database Viewer)
+```bash
+cd sanity
+npm install
+npm run dev
+```
+Akses Studio di `http://localhost:3333/`.
 
 ---
 
-## 📄 Lisensi & Hak Cipta
-Capstone Design Project — Dikembangkan untuk pemenuhan kelulusan S1 Sistem Informasi Telkom University Jakarta berkolaborasi dengan Pusdalops-PB BNPB.
+## Lisensi
+Capstone Design Project — S1 Sistem Informasi Telkom University Jakarta berkolaborasi dengan Pusdalops-PB BNPB.

@@ -1,0 +1,555 @@
+/* Pusdalops-PB BNPB: Sidebar Drawer, Pie/Bar Charts, Cascading Kemendagri & Live Preview */
+
+function getCsrfToken() {
+  const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : "";
+}
+
+function showToast(message, isError = false) {
+  const box = document.getElementById("opsToast");
+  if (!box) return;
+  box.textContent = message;
+  box.style.borderLeftColor = isError ? "#EF4444" : "#EA580C";
+  box.hidden = false;
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    box.hidden = true;
+  }, 4500);
+}
+
+/* Live WIB Clock & Countdown to 07:00 WIB Cut-Off */
+function startWibClock() {
+  const clockEl = document.getElementById("liveWibClock");
+  const cutoffEl = document.getElementById("cutoffCountdown");
+  if (!clockEl && !cutoffEl) return;
+
+  function tick() {
+    const now = new Date();
+    const wibFmt = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false,
+    });
+    if (clockEl) {
+      clockEl.textContent = `${wibFmt.format(now).replaceAll(".", ":")} WIB`;
+    }
+
+    if (cutoffEl) {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).formatToParts(now);
+      const h = parseInt(parts.find((p) => p.type === "hour")?.value || "0", 10);
+      const m = parseInt(parts.find((p) => p.type === "minute")?.value || "0", 10);
+      const s = parseInt(parts.find((p) => p.type === "second")?.value || "0", 10);
+
+      let diff = 7 * 3600 - (h * 3600 + m * 60 + s);
+      if (diff <= 0) diff += 24 * 3600;
+
+      const remH = String(Math.floor(diff / 3600)).padStart(2, "0");
+      const remM = String(Math.floor((diff % 3600) / 60)).padStart(2, "0");
+      const remS = String(diff % 60).padStart(2, "0");
+      cutoffEl.textContent = `${remH}j ${remM}m ${remS}d menuju cut-off 07:00 WIB`;
+    }
+  }
+
+  tick();
+  setInterval(tick, 1000);
+}
+
+/* Responsive Left Command Sidebar Drawer (<= 1024px) */
+function initSidebarDrawer() {
+  const sidebar = document.getElementById("commandSidebar");
+  const openBtn = document.getElementById("sidebarOpenBtn");
+  const closeBtn = document.getElementById("sidebarCloseBtn");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (!sidebar || !openBtn) return;
+
+  const setOpen = (open) => {
+    sidebar.classList.toggle("is-open", open);
+    openBtn.setAttribute("aria-expanded", String(open));
+    if (backdrop) backdrop.hidden = !open;
+    if (open && closeBtn) closeBtn.focus();
+  };
+
+  openBtn.addEventListener("click", () => setOpen(!sidebar.classList.contains("is-open")));
+  closeBtn?.addEventListener("click", () => setOpen(false));
+  backdrop?.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar.classList.contains("is-open")) {
+      setOpen(false);
+      openBtn.focus();
+    }
+  });
+}
+
+/* Native <dialog> fallback for light-dismiss where closedby="any" is unsupported */
+function initDialogLightDismiss() {
+  if ("closedBy" in HTMLDialogElement.prototype) return;
+  const outside = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+    let pressedOutside = false;
+    dialog.addEventListener("pointerdown", (e) => {
+      pressedOutside = outside(e, dialog);
+    });
+    dialog.addEventListener("pointerup", (e) => {
+      if (pressedOutside && outside(e, dialog)) dialog.close();
+    });
+  });
+}
+
+function openOpsDialog(id) {
+  const dlg = document.getElementById(id);
+  if (dlg && typeof dlg.showModal === "function") {
+    dlg.showModal();
+    const first = dlg.querySelector("select, input:not([type='hidden']), textarea, button:not(.dialog-close)");
+    if (first) first.focus();
+  }
+}
+
+function closeOpsDialog(id) {
+  const dlg = document.getElementById(id);
+  if (dlg && dlg.open) {
+    dlg.close();
+  }
+}
+
+/* Cascading Kemendagri Dropdowns (Provinsi -> Kabupaten/Kota -> Kecamatan) */
+function filterChildSelect(parentVal, childSelect, preserveCurrent = false) {
+  if (!childSelect) return;
+  const currentVal = childSelect.value;
+  let currentStillVisible = false;
+  Array.from(childSelect.options).forEach((opt) => {
+    if (!opt.value) {
+      opt.hidden = false;
+      return;
+    }
+    const match = !parentVal || opt.dataset.parent === parentVal;
+    opt.hidden = !match;
+    opt.disabled = !match;
+    if (match && opt.value === currentVal) currentStillVisible = true;
+  });
+  if (!preserveCurrent || !currentStillVisible) {
+    if (!currentStillVisible) childSelect.value = "";
+  }
+}
+
+function initKemendagriCascade(provId, kabId, kecId) {
+  const prov = document.getElementById(provId);
+  const kab = document.getElementById(kabId);
+  const kec = document.getElementById(kecId);
+  if (!prov || !kab || !kec) return;
+
+  prov.addEventListener("change", () => {
+    filterChildSelect(prov.value, kab, false);
+    filterChildSelect(kab.value, kec, false);
+  });
+  kab.addEventListener("change", () => {
+    filterChildSelect(kab.value, kec, false);
+  });
+}
+
+/* Sync Now (Live BMKG + Google News Scraping) */
+async function triggerSyncNow(btnEl) {
+  if (!btnEl) return;
+  const orig = btnEl.textContent;
+  btnEl.disabled = true;
+  btnEl.textContent = "Menarik data...";
+  try {
+    const resp = await fetch("/api/sync/", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": getCsrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status === "error") {
+      showToast(data.message || "Gagal sinkronisasi data.", true);
+    } else {
+      showToast(data.message || "Sinkronisasi selesai.");
+      setTimeout(() => window.location.reload(), 1100);
+    }
+  } catch (err) {
+    showToast("Terjadi gangguan koneksi saat menarik data.", true);
+  } finally {
+    btnEl.disabled = false;
+    btnEl.textContent = orig;
+  }
+}
+
+/* Quick Status Dropdown */
+async function handleQuickStatus(selectEl, eventId) {
+  const newStatus = selectEl.value;
+  const formData = new FormData();
+  formData.append("status", newStatus);
+  try {
+    const resp = await fetch(`/event/${encodeURIComponent(eventId)}/status-quick/`, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": getCsrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: formData,
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "success") {
+      showToast(data.message || "Gagal memperbarui status.", true);
+      window.location.reload();
+      return;
+    }
+    showToast(`Status diperbarui ke ${newStatus}.`);
+    setTimeout(() => window.location.reload(), 650);
+  } catch (err) {
+    showToast("Koneksi gagal saat mengubah status.", true);
+  }
+}
+
+/* Open Verification & Correction Modal (<dialog>) */
+async function openVerificationModal(eventId) {
+  const dlg = document.getElementById("verificationDialog");
+  const form = document.getElementById("verificationForm");
+  if (!dlg || !form) return;
+
+  try {
+    const resp = await fetch(`/api/event/${encodeURIComponent(eventId)}/`, {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      showToast(data.message || "Gagal memuat detail kejadian.", true);
+      return;
+    }
+
+    form.dataset.eventId = data.id;
+    document.getElementById("verifTitleCode").textContent = `${data.kode_kejadian} (${data.jenis_bencana})`;
+    document.getElementById("verifLeadHeadline").textContent = data.lead_article.judul || "-";
+    document.getElementById("verifLeadSource").textContent = data.lead_article.nama_portal || "-";
+
+    form.querySelector('[name="kategori_id"]').value = data.kategori_id || "";
+
+    const provSel = form.querySelector('[name="provinsi_id"]');
+    const kabSel = form.querySelector('[name="kab_kota_id"]');
+    const kecSel = form.querySelector('[name="kecamatan_id"]');
+    provSel.value = data.wilayah.provinsi_id || "";
+    filterChildSelect(provSel.value, kabSel, false);
+    kabSel.value = data.wilayah.kab_kota_id || "";
+    filterChildSelect(kabSel.value, kecSel, false);
+    kecSel.value = data.wilayah.kecamatan_id || "";
+
+    form.querySelector('[name="waktu_kejadian_text"]').value = data.waktu_kejadian_text || "";
+
+    const k = data.dampak_korban || {};
+    form.querySelector('[name="korban_meninggal"]').value = k.meninggal ?? 0;
+    form.querySelector('[name="korban_luka_berat"]').value = k.luka_berat ?? 0;
+    form.querySelector('[name="korban_luka_ringan"]').value = k.luka_ringan ?? 0;
+    form.querySelector('[name="korban_hilang"]').value = k.hilang ?? 0;
+    form.querySelector('[name="korban_mengungsi"]').value = k.mengungsi ?? 0;
+    form.querySelector('[name="lokasi_pengungsi"]').value = k.lokasi_pengungsi || "";
+
+    const r = data.dampak_kerusakan || {};
+    form.querySelector('[name="rumah_rb"]').value = r.rumah_rb ?? 0;
+    form.querySelector('[name="rumah_rs"]').value = r.rumah_rs ?? 0;
+    form.querySelector('[name="rumah_rr"]').value = r.rumah_rr ?? 0;
+    form.querySelector('[name="rumah_terendam"]').value = r.rumah_terendam ?? 0;
+    form.querySelector('[name="fasum"]').value = r.fasum ?? 0;
+    form.querySelector('[name="luas_ha"]').value = r.luas_ha ?? 0;
+    form.querySelector('[name="sarpras_keterangan"]').value = r.sarpras_keterangan || "";
+
+    form.querySelector('[name="upaya"]').value = data.upaya || "";
+    form.querySelector('[name="kondisi_mutakhir"]').value = data.kondisi_mutakhir || "";
+    form.querySelector('[name="status_verifikasi"]').value = data.status_verifikasi || "PENDING";
+    form.querySelector('[name="is_isu_bantuan"]').checked = Boolean(data.is_isu_bantuan);
+    form.querySelector('[name="kontak_bpbd"]').value = "";
+    form.querySelector('[name="catatan_konfirmasi"]').value = "";
+
+    const saveBtn = document.getElementById("verifSaveBtn");
+    if (saveBtn) {
+      saveBtn.disabled = Boolean(data.is_locked);
+      saveBtn.textContent = data.is_locked ? "Siklus Terkunci (Read-Only)" : "Simpan Verifikasi & Koreksi";
+    }
+
+    dlg.showModal();
+    const firstInput = form.querySelector("select, input:not([type='hidden']), textarea");
+    if (firstInput) firstInput.focus();
+  } catch (err) {
+    showToast("Gagal memuat data verifikasi.", true);
+  }
+}
+
+/* AJAX Form Submit for Modals */
+function bindAjaxDialogForm(formId, urlBuilder) {
+  const form = document.getElementById(formId);
+  if (!form) return;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const orig = submitBtn ? submitBtn.textContent : "";
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Menyimpan...";
+    }
+    try {
+      const targetUrl = typeof urlBuilder === "function" ? urlBuilder(form) : urlBuilder;
+      const resp = await fetch(targetUrl, {
+        method: "POST",
+        headers: {
+          "X-CSRFToken": getCsrfToken(),
+          "X-Requested-With": "XMLHttpRequest",
+        },
+        body: new FormData(form),
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.status !== "success") {
+        showToast(data.message || "Gagal menyimpan perubahan.", true);
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = orig;
+        }
+        return;
+      }
+      showToast(data.message || "Data berhasil disimpan.");
+      const dlg = form.closest("dialog");
+      if (dlg && dlg.open) dlg.close();
+      setTimeout(() => window.location.reload(), 650);
+    } catch (err) {
+      showToast("Terjadi kesalahan jaringan saat menyimpan.", true);
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = orig;
+      }
+    }
+  });
+}
+
+/* Copy WhatsApp Report Summary */
+async function copyWhatsAppSummary(cycleCode = "", draftId = "") {
+  const params = new URLSearchParams();
+  if (cycleCode) params.set("cycle", cycleCode);
+  if (draftId) params.set("draft", draftId);
+  try {
+    const resp = await fetch(`/laporan/export/wa/?${params.toString()}`, {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "success") {
+      showToast(data.message || "Gagal menyusun format WhatsApp.", true);
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(data.text);
+      showToast("Ringkasan Lapsit format WhatsApp berhasil disalin.");
+    } else {
+      window.prompt("Salin teks laporan WhatsApp di bawah:", data.text);
+    }
+  } catch (err) {
+    showToast("Gagal menyalin ringkasan WhatsApp.", true);
+  }
+}
+
+/* Live A4 Document Preview on /laporan/ */
+function initLiveReportPreview() {
+  const nomorIn = document.getElementById("nomorLap");
+  const judulIn = document.getElementById("judulLap");
+  const narasiIn = document.getElementById("narasiLap");
+  const prevNomor = document.getElementById("previewNomor");
+  const prevJudul = document.getElementById("previewJudul");
+  const prevNarasi = document.getElementById("previewNarasi");
+  const prevEmpty = document.getElementById("previewEmptyNote");
+  const selectedCounter = document.getElementById("selectedEventCounter");
+
+  if (!nomorIn && !judulIn && !narasiIn) return;
+
+  nomorIn?.addEventListener("input", () => {
+    if (prevNomor) prevNomor.textContent = nomorIn.value || "-";
+  });
+  judulIn?.addEventListener("input", () => {
+    if (prevJudul) prevJudul.textContent = judulIn.value || "Laporan Harian Situasi Bencana";
+  });
+  narasiIn?.addEventListener("input", () => {
+    if (prevNarasi) prevNarasi.textContent = narasiIn.value || "";
+  });
+
+  const checkboxes = document.querySelectorAll('input[name="kejadian_ids"]');
+  if (checkboxes.length) {
+    const syncEvents = () => {
+      let visibleCount = 0;
+      checkboxes.forEach((cb) => {
+        const block = document.querySelector(`.a4-event-item[data-event-id="${CSS.escape(cb.value)}"]`);
+        if (block) {
+          block.hidden = !cb.checked;
+          if (cb.checked) visibleCount += 1;
+        }
+      });
+      if (selectedCounter) selectedCounter.textContent = `${visibleCount} dipilih`;
+      if (prevEmpty) prevEmpty.hidden = visibleCount > 0;
+    };
+    checkboxes.forEach((cb) => cb.addEventListener("change", syncEvents));
+    syncEvents();
+  }
+}
+
+/* Render Dashboard Categorization Charts (Pie + Stacked Status Bar + Province Bar) */
+function initCategorizationCharts() {
+  const dataNode = document.getElementById("chartDataJson");
+  if (!dataNode || typeof Chart === "undefined") return;
+
+  let chartData;
+  try {
+    chartData = JSON.parse(dataNode.textContent);
+  } catch {
+    return;
+  }
+
+  Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+  Chart.defaults.color = "#334155";
+
+  // 1. Diagram Pie / Doughnut: Komposisi Kategori Bencana (%)
+  const pieCanvas = document.getElementById("chartCategoryPie");
+  if (pieCanvas && Array.isArray(chartData.pie_categories)) {
+    const pieRows = chartData.pie_categories;
+    new Chart(pieCanvas, {
+      type: "doughnut",
+      data: {
+        labels: pieRows.map((r) => `${r.label} (${r.pct}%)`),
+        datasets: [
+          {
+            data: pieRows.map((r) => r.total),
+            backgroundColor: pieRows.map((r) => r.color),
+            borderColor: "#FFFFFF",
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "52%",
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.label}: ${ctx.raw} kejadian`,
+            },
+          },
+        },
+      },
+    });
+  }
+
+  // 2. Stacked Horizontal Bar: Status Verifikasi per Kategori Bencana
+  const catCanvas = document.getElementById("chartByCategory");
+  if (catCanvas && Array.isArray(chartData.by_category)) {
+    const rows = chartData.by_category;
+    new Chart(catCanvas, {
+      type: "bar",
+      data: {
+        labels: rows.map((r) => r.label),
+        datasets: [
+          {
+            label: "Terverifikasi",
+            data: rows.map((r) => r.terverifikasi),
+            backgroundColor: "#065F46",
+            borderRadius: 2,
+          },
+          {
+            label: "Pending",
+            data: rows.map((r) => r.pending),
+            backgroundColor: "#D97706",
+            borderRadius: 2,
+          },
+          {
+            label: "Hoaks",
+            data: rows.map((r) => r.hoaks),
+            backgroundColor: "#B91C1C",
+            borderRadius: 2,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: { boxWidth: 11, padding: 12, font: { size: 11 } },
+          },
+        },
+        scales: {
+          x: {
+            stacked: true,
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            grid: { color: "#E2E8F0" },
+          },
+          y: {
+            stacked: true,
+            grid: { display: false },
+          },
+        },
+      },
+    });
+  }
+
+  // 3. Horizontal Bar: Sebaran Wilayah / Provinsi Terdampak
+  const provCanvas = document.getElementById("chartByProvince");
+  if (provCanvas && Array.isArray(chartData.by_province)) {
+    const provs = chartData.by_province;
+    new Chart(provCanvas, {
+      type: "bar",
+      data: {
+        labels: provs.map((p) => p.label),
+        datasets: [
+          {
+            label: "Kejadian",
+            data: provs.map((p) => p.count),
+            backgroundColor: "#0B192C",
+            borderRadius: 2,
+          },
+        ],
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { precision: 0 },
+            grid: { color: "#E2E8F0" },
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 10.5 } },
+          },
+        },
+      },
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  startWibClock();
+  initSidebarDrawer();
+  initDialogLightDismiss();
+  initCategorizationCharts();
+  initKemendagriCascade("v_prov", "v_kab", "v_kec");
+  initKemendagriCascade("m_prov", "m_kab", "m_kec");
+  initLiveReportPreview();
+
+  bindAjaxDialogForm("verificationForm", (form) => `/event/${encodeURIComponent(form.dataset.eventId)}/update/`);
+  bindAjaxDialogForm("manualEntryForm", "/event/create/");
+  bindAjaxDialogForm("mergeEventsForm", "/event/merge/");
+});

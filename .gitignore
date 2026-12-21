@@ -22,8 +22,20 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+staticfiles/
 
-# Database
+# Environment & Deployment
+.env
+.env.local
+.env.*.local
+.vercel/
+
+# Sanity Studio (Node)
+sanity/node_modules/
+sanity/.sanity/
+sanity/dist/
+
+# Database (lokal dev)
 *.sqlite3
 *.db
 

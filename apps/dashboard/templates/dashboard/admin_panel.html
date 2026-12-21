@@ -1,0 +1,491 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Panel Administrator | Pusdalops-PB BNPB{% endblock %}
+
+{% block chart_scripts %}
+{% if active_section == 'overview' %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+{% endif %}
+{% endblock %}
+
+{% block workspace_header_left %}
+  <h1 class="workspace-title">Panel Administrator Sistem</h1>
+  <p class="workspace-sub">Siklus 24 jam, hak akses 3 aktor, pengaturan sistem, dan master kategori</p>
+{% endblock %}
+
+{% block workspace_header_right %}
+  <a class="btn" href="{% url 'index' %}">Buka Pemantauan</a>
+  <a class="btn" href="{% url 'report_workspace' %}">Buka Penyusunan Laporan</a>
+{% endblock %}
+
+{% block content %}
+<div class="summary-bar" aria-label="Ringkasan kendali administrator">
+  <span>Siklus berjalan: <strong class="mono">{{ current_cycle.kode_siklus }}</strong> ({% if current_cycle.is_locked %}Terkunci{% else %}Aktif Terbuka{% endif %})</span>
+  <span>Kejadian siklus aktif: <strong class="mono">{{ cycle_events_count }}</strong></span>
+  <span>Akun petugas: <strong class="mono">{{ users|length }}</strong></span>
+  <span>Master kategori: <strong class="mono">{{ categories|length }}</strong></span>
+</div>
+
+<div>
+  <div class="tab-list" role="tablist" aria-label="Menu Administrator">
+    <a class="tab-btn {% if active_section == 'overview' %}is-active{% endif %}" href="?section=overview">Ringkasan &amp; Log Audit</a>
+    <a class="tab-btn {% if active_section == 'cycles' %}is-active{% endif %}" href="?section=cycles">
+      <span>Siklus 24 Jam</span>
+      <span class="tab-count">{{ cycles|length }}</span>
+    </a>
+    <a class="tab-btn {% if active_section == 'users' %}is-active{% endif %}" href="?section=users">
+      <span>Akun &amp; Peran</span>
+      <span class="tab-count">{{ users|length }}</span>
+    </a>
+    <a class="tab-btn {% if active_section == 'settings' %}is-active{% endif %}" href="?section=settings">
+      <span>Pengaturan Sistem</span>
+      <span class="tab-count">{{ settings_list|length }}</span>
+    </a>
+    <a class="tab-btn {% if active_section == 'categories' %}is-active{% endif %}" href="?section=categories">
+      <span>Master Kategori</span>
+      <span class="tab-count">{{ categories|length }}</span>
+    </a>
+  </div>
+</div>
+
+{% if active_section == 'overview' %}
+<section class="charts-showcase" aria-label="Grafik ringkasan siklus aktif">
+  <article class="chart-card">
+    <h2>Distribusi Kategori Bencana ({{ current_cycle.kode_siklus }})</h2>
+    <p class="chart-desc">Rekapitulasi kategori kejadian bencana dan status verifikasinya pada siklus aktif.</p>
+    <div class="chart-canvas-wrap">
+      <canvas id="chartByCategory" role="img" aria-label="Grafik kategori bencana siklus aktif"></canvas>
+    </div>
+  </article>
+  <article class="chart-card">
+    <h2>Provinsi Terdampak pada Siklus Aktif</h2>
+    <p class="chart-desc">Sebaran kejadian per wilayah provinsi yang telah tercatat pada meja piket.</p>
+    <div class="chart-canvas-wrap">
+      <canvas id="chartByProvince" role="img" aria-label="Grafik sebaran provinsi"></canvas>
+    </div>
+  </article>
+</section>
+<script id="chartDataJson" type="application/json">{{ chart_data_json|safe }}</script>
+
+<section class="desk-panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">Jejak Audit Verifikasi &amp; Koreksi Terbaru</h2>
+      <p class="panel-sub">20 aktivitas verifikasi, koreksi metadata, dan entri manual terakhir dari seluruh petugas.</p>
+    </div>
+  </div>
+  <div class="table-region" tabindex="0" role="region" aria-labelledby="auditCap">
+    <table class="ops-table">
+      <caption id="auditCap" class="sr-only">Daftar 20 aktivitas log audit terbaru</caption>
+      <thead>
+        <tr>
+          <th scope="col">Waktu (WIB)</th>
+          <th scope="col">Petugas</th>
+          <th scope="col">Kejadian</th>
+          <th scope="col">Aksi &amp; Transisi Status</th>
+          <th scope="col">Catatan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in recent_audits %}
+        <tr>
+          <td data-label="Waktu" class="mono" style="white-space:nowrap;">{% if log.waktu_aksi_dt %}{{ log.waktu_aksi_dt|date:"d/m/Y H:i" }}{% endif %}</td>
+          <td data-label="Petugas">
+            <strong>{{ log.pengguna.nama|default:"-" }}</strong>
+            <div class="form-hint">Shift {{ log.shift }}</div>
+          </td>
+          <td data-label="Kejadian" class="mono">
+            {% if log.kejadian %}
+            <a href="{% url 'event_detail' log.kejadian.kode_kejadian %}">{{ log.kejadian.kode_kejadian }}</a>
+            {% else %}-{% endif %}
+          </td>
+          <td data-label="Aksi & Status" style="white-space:nowrap;">
+            <span class="status-tag neutral">{{ log.jenis_aksi }}</span>
+            <div class="mono form-hint">{{ log.status_sebelum }} &rarr; {{ log.status_sesudah }}</div>
+          </td>
+          <td data-label="Catatan">{{ log.catatan|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5"><div class="empty-state"><h3>Belum ada catatan audit</h3><p style="margin:0;">Riwayat audit akan muncul otomatis setiap kali petugas melakukan verifikasi atau koreksi data.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if active_section == 'cycles' %}
+<div class="workspace-split-admin">
+  <section class="desk-panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Daftar Siklus Operasional 24 Jam (07:00 - 07:00 WIB)</h2>
+    </div>
+    <div class="table-region" tabindex="0" role="region" aria-labelledby="cyclesCap">
+      <table class="ops-table">
+        <caption id="cyclesCap" class="sr-only">Daftar siklus laporan 24 jam</caption>
+        <thead>
+          <tr>
+            <th scope="col">Kode Siklus</th>
+            <th scope="col">Rentang Waktu</th>
+            <th scope="col">Status</th>
+            <th scope="col">Penguncian</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cyc in cycles %}
+          <tr>
+            <td data-label="Kode Siklus" class="mono" style="font-weight:700;">{{ cyc.kode_siklus }}</td>
+            <td data-label="Rentang Waktu" style="font-size:0.8rem;">{{ cyc.range_display }}</td>
+            <td data-label="Status">
+              {% if cyc.is_locked %}
+              <span class="status-tag hoax">TERKUNCI</span>
+              <div class="form-hint">Oleh: {{ cyc.locked_by_name|default:"Admin" }}</div>
+              {% else %}
+              <span class="status-tag verified">TERBUKA</span>
+              {% endif %}
+            </td>
+            <td data-label="Penguncian" style="white-space:nowrap;">
+              {% if cyc.is_locked %}
+              <button
+                type="button"
+                class="btn btn-sm btn-danger"
+                onclick="openUnlockDialog('{{ cyc.id }}', '{{ cyc.kode_siklus }}')"
+              >
+                Emergency Unlock
+              </button>
+              {% else %}
+              <form method="post" action="{% url 'lock_cycle' %}" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="cycle_id" value="{{ cyc.id }}">
+                <button type="submit" class="btn btn-sm btn-navy">Lock Snapshot</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel panel-accent-top sticky-rail">
+    <div class="panel-head">
+      <h2 class="panel-title">Buka Siklus Baru</h2>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'admin_create_cycle' %}" style="display:flex; flex-direction:column; gap:0.8rem;">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="tglSiklus">Tanggal Mulai Siklus (07:00 WIB)</label>
+          <input id="tglSiklus" type="date" name="tanggal_siklus" value="{{ today_iso }}" class="field-input mono" required>
+          <span class="form-hint">Siklus otomatis dimulai 07:00 WIB pada tanggal dipilih hingga 07:00 WIB hari berikutnya.</span>
+        </div>
+        <button type="submit" class="btn btn-primary">Buat / Buka Siklus</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+{% if active_section == 'users' %}
+<div class="workspace-split-admin">
+  <section class="desk-panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Daftar Akun &amp; Peran Petugas ({{ users|length }})</h2>
+    </div>
+    <div class="table-region" tabindex="0" role="region" aria-labelledby="usersCap">
+      <table class="ops-table">
+        <caption id="usersCap" class="sr-only">Daftar pengguna sistem</caption>
+        <thead>
+          <tr>
+            <th scope="col">Petugas</th>
+            <th scope="col">Peran</th>
+            <th scope="col">Shift</th>
+            <th scope="col">Status</th>
+            <th scope="col">Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td data-label="Petugas">
+              <strong>{{ u.nama }}</strong>
+              <div class="mono form-hint">@{{ u.username }}{% if u.email %} | {{ u.email }}{% endif %}</div>
+            </td>
+            <td data-label="Peran"><span class="status-tag neutral">{{ u.role_label }}</span></td>
+            <td data-label="Shift">{{ u.shift }}</td>
+            <td data-label="Status">
+              {% if u.is_active %}
+              <span class="status-tag verified">Aktif</span>
+              {% else %}
+              <span class="status-tag hoax">Nonaktif</span>
+              {% endif %}
+            </td>
+            <td data-label="Edit">
+              <button
+                type="button"
+                class="btn btn-sm"
+                onclick="fillUserForm('{{ u.id }}', '{{ u.nama|escapejs }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.role }}', '{{ u.no_hp|escapejs }}', '{{ u.shift }}', {% if u.is_active %}true{% else %}false{% endif %})"
+              >
+                Ubah
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel panel-accent-top sticky-rail">
+    <div class="panel-head">
+      <h2 class="panel-title" id="userFormHeading">Tambah / Ubah Akun Petugas</h2>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'admin_save_user' %}" id="adminUserForm" style="display:flex; flex-direction:column; gap:0.75rem;">
+        {% csrf_token %}
+        <input type="hidden" name="user_id" id="u_id" value="">
+
+        <div class="form-group">
+          <label class="form-label" for="u_nama">Nama Lengkap</label>
+          <input id="u_nama" type="text" name="nama" class="field-input" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="u_username">Username</label>
+            <input id="u_username" type="text" name="username" class="field-input mono" spellcheck="false" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="u_email">Email Dinas</label>
+            <input id="u_email" type="email" name="email" class="field-input">
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="u_role">Peran (Aktor)</label>
+            <select id="u_role" name="role" class="field-select" required>
+              <option value="PETUGAS_VERIFIKASI">Petugas Verifikasi</option>
+              <option value="PETUGAS_PENYUSUN_LAPORAN">Petugas Penyusun Laporan</option>
+              <option value="ADMIN">Administrator</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="u_shift">Shift Piket</label>
+            <select id="u_shift" name="shift" class="field-select">
+              <option value="PAGI">Shift 1 (Pagi)</option>
+              <option value="SORE">Shift 2 (Sore)</option>
+              <option value="MALAM">Shift 3 (Malam)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="u_hp">No. HP / WhatsApp</label>
+            <input id="u_hp" type="tel" name="no_hp" class="field-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="u_pass">Kata Sandi</label>
+            <input id="u_pass" type="password" name="password" class="field-input" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah">
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" name="is_active" id="u_active" checked>
+          <span>Akun aktif (dapat login ke sistem)</span>
+        </label>
+        <div class="action-row" style="justify-content:flex-end;">
+          <button type="button" class="btn" onclick="resetUserForm()">Form Baru</button>
+          <button type="submit" class="btn btn-primary">Simpan Akun</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+{% if active_section == 'settings' %}
+<div class="workspace-split-admin">
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Parameter Pengaturan Sistem ({{ settings_list|length }})</h2>
+    </div>
+    <div class="panel-body" style="display:flex; flex-direction:column; gap:0.75rem;">
+      {% for s in settings_list %}
+      <form method="post" action="{% url 'admin_save_setting' %}" style="border:1px solid var(--border); padding:0.85rem; border-radius:var(--radius-sm); background:var(--surface-subtle); display:flex; flex-direction:column; gap:0.5rem;">
+        {% csrf_token %}
+        <input type="hidden" name="kunci_pengaturan" value="{{ s.kunci_pengaturan }}">
+        <input type="hidden" name="kategori_pengaturan" value="{{ s.kategori_pengaturan }}">
+        <input type="hidden" name="deskripsi" value="{{ s.deskripsi }}">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.35rem;">
+          <strong class="mono">{{ s.kunci_pengaturan }}</strong>
+          <span class="status-tag neutral">{{ s.kategori_pengaturan }}</span>
+        </div>
+        <div class="form-hint">{{ s.deskripsi }}</div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <label for="set-{{ forloop.counter }}" class="sr-only">Nilai {{ s.kunci_pengaturan }}</label>
+          <input id="set-{{ forloop.counter }}" type="text" name="nilai_pengaturan" value="{{ s.nilai_pengaturan }}" class="field-input mono" style="flex:1 1 220px;">
+          <button type="submit" class="btn btn-primary">Perbarui</button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel panel-accent-top sticky-rail">
+    <div class="panel-head">
+      <h2 class="panel-title">Tambah Parameter Pengaturan</h2>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'admin_save_setting' %}" style="display:flex; flex-direction:column; gap:0.75rem;">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="new_key">Kunci Pengaturan</label>
+          <input id="new_key" type="text" name="kunci_pengaturan" class="field-input mono" placeholder="contoh: interval_scraping_menit" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new_val">Nilai</label>
+          <input id="new_val" type="text" name="nilai_pengaturan" class="field-input mono" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new_kat">Kategori</label>
+          <select id="new_kat" name="kategori_pengaturan" class="field-select">
+            <option value="SIKLUS">SIKLUS</option>
+            <option value="KRITERIA_LAPORAN">KRITERIA_LAPORAN</option>
+            <option value="SCRAPING">SCRAPING</option>
+            <option value="UMUM">UMUM</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new_desc">Deskripsi</label>
+          <textarea id="new_desc" name="deskripsi" class="field-textarea"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Parameter</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+{% if active_section == 'categories' %}
+<div class="workspace-split-admin">
+  <section class="desk-panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Master Kategori Bencana &amp; Warna Grafik ({{ categories|length }})</h2>
+    </div>
+    <div class="table-region" tabindex="0" role="region" aria-labelledby="catCap">
+      <table class="ops-table">
+        <caption id="catCap" class="sr-only">Daftar master kategori bencana</caption>
+        <thead>
+          <tr>
+            <th scope="col">Kategori</th>
+            <th scope="col">Rumpun</th>
+            <th scope="col">Warna Grafik</th>
+            <th scope="col">Kata Kunci Klasifikasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in categories %}
+          <tr>
+            <td data-label="Kategori"><strong>{{ cat.nama_kategori }}</strong></td>
+            <td data-label="Rumpun"><span class="status-tag neutral">{{ cat.kelompok_bencana }}</span></td>
+            <td data-label="Warna Grafik" class="mono">
+              <span class="swatch" style="background:{{ cat.warna_grafik }}; vertical-align:middle; margin-right:0.35rem;"></span>
+              {{ cat.warna_grafik }}
+            </td>
+            <td data-label="Kata Kunci" style="font-size:0.78rem; color:var(--ink-muted);">{{ cat.kata_kunci|join:", " }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel panel-accent-top sticky-rail">
+    <div class="panel-head">
+      <h2 class="panel-title">Tambah / Perbarui Kategori Bencana</h2>
+    </div>
+    <div class="panel-body">
+      <form method="post" action="{% url 'admin_save_category' %}" style="display:flex; flex-direction:column; gap:0.75rem;">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label" for="cat_nama">Nama Kategori</label>
+          <input id="cat_nama" type="text" name="nama_kategori" class="field-input" placeholder="Contoh: Kekeringan" required>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="cat_kel">Kelompok Ancaman</label>
+            <select id="cat_kel" name="kelompok_bencana" class="field-select">
+              <option value="HIDROMETEOROLOGI">HIDROMETEOROLOGI</option>
+              <option value="GEOLOGI">GEOLOGI</option>
+              <option value="NON_ALAM">NON_ALAM</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cat_col">Warna Grafik (Hex)</label>
+            <input id="cat_col" type="color" name="warna_grafik" value="#0369A1" class="field-input" style="padding:0.2rem;">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cat_kw">Kata Kunci Klasifikasi (pisahkan dengan koma)</label>
+          <textarea id="cat_kw" name="kata_kunci" class="field-textarea" placeholder="kekeringan, krisis air bersih, kemarau ekstrem"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Simpan Kategori</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+<script>
+  function fillUserForm(id, nama, username, email, role, hp, shift, isActive) {
+    document.getElementById("u_id").value = id;
+    document.getElementById("u_nama").value = nama;
+    document.getElementById("u_username").value = username;
+    document.getElementById("u_username").readOnly = true;
+    document.getElementById("u_email").value = email;
+    document.getElementById("u_role").value = role;
+    document.getElementById("u_hp").value = hp;
+    document.getElementById("u_shift").value = shift;
+    document.getElementById("u_active").checked = isActive;
+    document.getElementById("u_pass").value = "";
+    document.getElementById("userFormHeading").textContent = "Ubah Akun: @" + username;
+    document.getElementById("u_nama").focus();
+  }
+  function resetUserForm() {
+    document.getElementById("adminUserForm")?.reset();
+    document.getElementById("u_id").value = "";
+    document.getElementById("u_username").readOnly = false;
+    document.getElementById("userFormHeading").textContent = "Tambah / Ubah Akun Petugas";
+  }
+  function openUnlockDialog(cycleId, kode) {
+    document.getElementById("unlockCycleId").value = cycleId;
+    document.getElementById("unlockCycleLabel").textContent = kode;
+    openOpsDialog("unlockCycleDialog");
+  }
+</script>
+{% endblock %}
+
+{% block dialogs %}
+<dialog id="unlockCycleDialog" class="ops-dialog" closedby="any" aria-labelledby="unlockDialogHeading" style="width:min(520px, calc(100vw - 1.5rem));">
+  <div class="dialog-head">
+    <h1 id="unlockDialogHeading">Emergency Unlock Siklus</h1>
+    <button type="button" class="dialog-close" onclick="closeOpsDialog('unlockCycleDialog')" aria-label="Tutup dialog">X</button>
+  </div>
+  <form method="post" action="{% url 'unlock_cycle' %}">
+    {% csrf_token %}
+    <input type="hidden" name="cycle_id" id="unlockCycleId" value="">
+    <div class="dialog-body">
+      <p style="margin:0;">
+        Membuka kunci siklus <strong class="mono" id="unlockCycleLabel">-</strong> akan mengaktifkan kembali pengeditan kejadian pada periode tersebut.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="alasanUnlock">Alasan Darurat (Wajib diisi)</label>
+        <textarea id="alasanUnlock" name="alasan_unlock" class="field-textarea" required autofocus placeholder="Contoh: Ralat jumlah korban dari BPBD Kab. Bandung pukul 07:20 WIB."></textarea>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" onclick="closeOpsDialog('unlockCycleDialog')">Batal</button>
+      <button type="submit" class="btn btn-danger">Buka Kunci Siklus</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

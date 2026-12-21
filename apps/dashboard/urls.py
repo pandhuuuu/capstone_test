@@ -3,28 +3,34 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path('', views.index, name='index'),
-    path('logbook/', views.logbook_view, name='logbook'),
-    path('logbook/export/csv/', views.export_logbook_csv, name='export_logbook_csv'),
-    path('logbook/export/docx/', views.export_logbook_docx, name='export_logbook_docx'),
-    path('api/event/<int:pk>/toggle-sitrep/', views.toggle_sitrep, name='toggle_sitrep'),
-    path('event/create/', views.create_manual_event, name='create_manual_event'),
-    path('event/merge/', views.merge_events, name='merge_events'),
-    path('event/<int:pk>/', views.event_detail, name='event_detail'),
-    path('event/<int:pk>/update/', views.update_verification, name='update_verification'),
-    path('event/<int:pk>/status-quick/', views.quick_status_change, name='quick_status_change'),
-    path('api/event/<int:pk>/', views.get_event_json, name='get_event_json'),
-    path('api/event/<int:pk>/detect-wilayah/', views.detect_wilayah_api, name='detect_wilayah_api'),
-    path('api/wilayah/cascading/', views.get_wilayah_cascading_api, name='get_wilayah_cascading_api'),
-    path('export/docx/', views.export_word_report, name='export_word'),
-    path('export/wa/', views.export_wa_summary, name='export_wa'),
-    path('export-center/', views.export_center, name='export_center'),
-    path('pengaturan/', views.settings_view, name='settings'),
-    path('pengaturan/roster/preset/', views.save_roster_preset, name='save_roster_preset'),
-    path('pengaturan/wilayah/add/', views.add_custom_wilayah, name='add_custom_wilayah'),
-    path('cycle/lock/', views.lock_cycle, name='lock_cycle'),
-    path('cycle/unlock/', views.unlock_cycle, name='unlock_cycle'),
-    path('api/sync/', views.sync_now, name='sync_now'),
-    path('login/', views.login_view, name='login'),
-    path('logout/', views.logout_view, name='logout'),
+    # Autentikasi 3 Aktor
+    path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+
+    # Aktor 1: Pemantauan & Verifikasi + Grafik Kategorisasi
+    path("", views.index, name="index"),
+    path("riwayat/", views.disaster_history, name="disaster_history"),
+    path("kejadian/<str:event_id>/", views.event_detail, name="event_detail"),
+    path("event/create/", views.create_manual_event, name="create_manual_event"),
+    path("event/merge/", views.merge_events, name="merge_events"),
+    path("event/<str:event_id>/update/", views.update_verification, name="update_verification"),
+    path("event/<str:event_id>/status-quick/", views.quick_status_change, name="quick_status_change"),
+    path("api/event/<str:event_id>/", views.get_event_json, name="get_event_json"),
+    path("api/sync/", views.sync_now, name="sync_now"),
+
+    # Aktor 2: Penyusunan Draft Laporan & Ekspor DOCX / PDF / WA
+    path("laporan/", views.report_workspace, name="report_workspace"),
+    path("laporan/save/", views.save_report_draft, name="save_report_draft"),
+    path("laporan/export/docx/", views.export_word_report, name="export_word"),
+    path("laporan/export/pdf/", views.export_pdf_report, name="export_pdf"),
+    path("laporan/export/wa/", views.export_wa_summary, name="export_wa"),
+
+    # Aktor 3: Panel Administrator (Siklus 24 Jam, Akun/RBAC, Pengaturan, Master Kategori)
+    path("admin-panel/", views.admin_panel, name="admin_panel"),
+    path("admin-panel/cycles/create/", views.admin_create_cycle, name="admin_create_cycle"),
+    path("admin-panel/cycles/lock/", views.lock_cycle, name="lock_cycle"),
+    path("admin-panel/cycles/unlock/", views.unlock_cycle, name="unlock_cycle"),
+    path("admin-panel/users/save/", views.admin_save_user, name="admin_save_user"),
+    path("admin-panel/settings/save/", views.admin_save_setting, name="admin_save_setting"),
+    path("admin-panel/categories/save/", views.admin_save_category, name="admin_save_category"),
 ]
