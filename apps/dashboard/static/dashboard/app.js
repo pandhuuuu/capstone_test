@@ -208,6 +208,8 @@ async function handleQuickStatus(selectEl, eventId) {
     }
     if (data.synced_to_logbook) {
       showToast(`Status diperbarui ke ${newStatus} & otomatis masuk ke Logbook.`);
+    } else if (data.removed_from_logbook) {
+      showToast(`Status diperbarui ke ${newStatus} & dikeluarkan dari Logbook.`);
     } else {
       showToast(`Status diperbarui ke ${newStatus}.`);
     }

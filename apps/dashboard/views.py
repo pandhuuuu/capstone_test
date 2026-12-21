@@ -665,14 +665,23 @@ def update_verification(request, event_id: str):
     )
 
     synced_lb = False
+    removed_lb = False
     if new_status == "TERVERIFIKASI":
         synced_lb = _sync_verified_event_to_logbook(event["_id"], user)
+    else:
+        removed_lb = _remove_event_from_logbook(event["_id"], user)
 
-    extra_msg = " & otomatis masuk ke Logbook." if synced_lb else "."
+    if synced_lb:
+        extra_msg = " & otomatis masuk ke Logbook."
+    elif removed_lb:
+        extra_msg = " & otomatis dikeluarkan dari Logbook."
+    else:
+        extra_msg = "."
     return JsonResponse(
         {
             "status": "success",
             "synced_to_logbook": synced_lb,
+            "removed_from_logbook": removed_lb,
             "message": f"{event['kode_kejadian']} berhasil diperbarui ({new_status}){extra_msg}",
         }
     )
@@ -695,6 +704,7 @@ def quick_status_change(request, event_id: str):
 
     old_status = event["status_verifikasi"]
     synced_lb = False
+    removed_lb = False
     if old_status != new_status:
         KejadianBencanaRepo.update_event(event["_id"], {"status_verifikasi": new_status})
         LogAuditRepo.record(
@@ -708,7 +718,16 @@ def quick_status_change(request, event_id: str):
         )
         if new_status == "TERVERIFIKASI":
             synced_lb = _sync_verified_event_to_logbook(event["_id"], user)
-    return JsonResponse({"status": "success", "new_status": new_status, "synced_to_logbook": synced_lb})
+        else:
+            removed_lb = _remove_event_from_logbook(event["_id"], user)
+    return JsonResponse(
+        {
+            "status": "success",
+            "new_status": new_status,
+            "synced_to_logbook": synced_lb,
+            "removed_from_logbook": removed_lb,
+        }
+    )
 
 
 @roles_required(ROLE_VERIFIKATOR)
@@ -993,6 +1012,61 @@ def _sync_verified_event_to_logbook(event_id: str, user: dict[str, Any]) -> bool
         return False
 
 
+def _remove_event_from_logbook(event_id: str, user: dict[str, Any]) -> bool:
+    """
+    Otomatis mengeluarkan kejadian dari Logbook Harian siklus terkait
+    apabila status verifikasinya dikembalikan ke PENDING atau diubah menjadi HOAKS.
+    """
+    try:
+        ev = KejadianBencanaRepo.get_by_id(event_id)
+        if not ev:
+            return False
+        cycle_id = (ev.get("siklus") or {}).get("_id")
+        if not cycle_id:
+            return False
+
+        logbooks = LogbookHarianRepo.list_by_cycle(cycle_id)
+        if not logbooks:
+            return False
+
+        removed_any = False
+        for lb in logbooks:
+            entries = _parse_json_list(lb.get("entries_json", "[]"))
+            new_entries = [
+                row for row in entries
+                if not (isinstance(row, dict) and row.get("kejadian_id") == ev["_id"])
+            ]
+            if len(new_entries) == len(entries):
+                continue
+
+            seen: set[str] = set()
+            unique_event_ids: list[str] = []
+            for row in new_entries:
+                kid = row.get("kejadian_id") if isinstance(row, dict) else ""
+                if kid and kid not in seen:
+                    seen.add(kid)
+                    unique_event_ids.append(kid)
+
+            LogbookHarianRepo.save_logbook(
+                siklus_id=cycle_id,
+                disusun_oleh_id=(lb.get("disusun_oleh") or {}).get("_id") or user["_id"],
+                daftar_kejadian_ids=unique_event_ids,
+                nomor_logbook=lb.get("nomor_logbook", ""),
+                judul_logbook=lb.get("judul_logbook") or "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB",
+                hari_periode=lb.get("hari_periode", ""),
+                tanggal_periode=lb.get("tanggal_periode", ""),
+                petugas_piket=lb.get("petugas_piket", ""),
+                catatan_shift=lb.get("catatan_shift", ""),
+                entries_json=json.dumps(new_entries, ensure_ascii=False),
+                status_logbook=lb.get("status_logbook", "DRAFT"),
+                doc_id=lb["_id"],
+            )
+            removed_any = True
+        return removed_any
+    except Exception:
+        return False
+
+
 def _parse_json_list(raw: str) -> list[dict[str, Any]]:
     if not raw:
         return []
@@ -1083,8 +1157,20 @@ def logbook_workspace(request):
     }
 
     auto_synced_count = 0
+    verified_id_set = {ev["_id"] for ev in verified_events}
+    all_cycle_id_set = {ev["_id"] for ev in all_cycle_events}
     if active_logbook and active_logbook.get("entries_json"):
-        entries = _parse_json_list(active_logbook["entries_json"])
+        raw_entries = _parse_json_list(active_logbook["entries_json"])
+        # Singkirkan baris kejadian siklus yang statusnya sudah bukan TERVERIFIKASI (tetap pertahankan baris manual)
+        entries = [
+            row for row in raw_entries
+            if not (
+                isinstance(row, dict)
+                and row.get("kejadian_id")
+                and row.get("kejadian_id") in all_cycle_id_set
+                and row.get("kejadian_id") not in verified_id_set
+            )
+        ]
         existing_kids = {row.get("kejadian_id") for row in entries if isinstance(row, dict) and row.get("kejadian_id")}
         for ev in verified_events:
             if ev["_id"] not in existing_kids:
@@ -1092,8 +1178,7 @@ def logbook_workspace(request):
                 existing_kids.add(ev["_id"])
                 auto_synced_count += 1
     else:
-        seed_events = verified_events if verified_events else all_cycle_events
-        entries = [event_templates[ev["_id"]] for ev in seed_events]
+        entries = [event_templates[ev["_id"]] for ev in verified_events]
 
     selected_event_ids = {row.get("kejadian_id") for row in entries if row.get("kejadian_id")}
 
