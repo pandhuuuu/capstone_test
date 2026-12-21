@@ -1,0 +1,314 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Verifikasi Bencana | Pusdalops-PB BNPB{% endblock %}
+
+{% block workspace_header_left %}
+  <h1 class="workspace-title">Meja Piket Verifikasi Bencana</h1>
+  <p class="workspace-sub">{{ current_cycle.range_display }}</p>
+{% endblock %}
+
+{% block workspace_header_right %}
+  <div class="cycle-inline" aria-label="Navigasi siklus 24 jam">
+    {% if prev_cycle %}
+    <a class="btn btn-sm" href="?cycle={{ prev_cycle.kode_siklus }}&tab={{ status_tab }}" title="Siklus sebelumnya">&lsaquo;</a>
+    {% else %}
+    <span class="btn btn-sm" aria-disabled="true">&lsaquo;</span>
+    {% endif %}
+    <form method="get" action="{% url 'verification_queue' %}" style="margin:0;">
+      <input type="hidden" name="tab" value="{{ status_tab }}">
+      <label for="cycleSelectVerif" class="sr-only">Pilih siklus operasional</label>
+      <select id="cycleSelectVerif" name="cycle" onchange="this.form.submit()">
+        {% for cyc in all_cycles %}
+        <option value="{{ cyc.kode_siklus }}" {% if cyc.kode_siklus == current_cycle.kode_siklus %}selected{% endif %}>
+          {{ cyc.kode_siklus }}{% if cyc.is_locked %} (Terkunci){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </form>
+    {% if next_cycle %}
+    <a class="btn btn-sm" href="?cycle={{ next_cycle.kode_siklus }}&tab={{ status_tab }}" title="Siklus berikutnya">&rsaquo;</a>
+    {% else %}
+    <span class="btn btn-sm" aria-disabled="true">&rsaquo;</span>
+    {% endif %}
+  </div>
+
+  {% if can_verify %}
+    <button type="button" class="btn btn-navy" onclick="triggerSyncNow(this)" {% if current_cycle.is_locked %}disabled{% endif %}>
+      Tarik Data BMKG &amp; Berita
+    </button>
+    <button type="button" class="btn btn-primary" onclick="openOpsDialog('manualEntryDialog')" {% if current_cycle.is_locked %}disabled{% endif %}>
+      + Kejadian Manual
+    </button>
+    <button type="button" class="btn" onclick="openOpsDialog('mergeEventsDialog')" {% if current_cycle.is_locked or all_cycle_events|length < 2 %}disabled{% endif %}>
+      Gabung Berita
+    </button>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if current_cycle.is_locked %}
+<div class="alert-banner is-locked" role="status">
+  <span>
+    <strong>Siklus Terkunci (Read-Only):</strong> {{ current_cycle.kode_siklus }} telah dikunci oleh
+    <strong>{{ current_cycle.locked_by_name|default:"Administrator" }}</strong>.
+    Entri baru dan perubahan verifikasi dinonaktifkan.
+  </span>
+  {% if is_admin %}
+  <a class="btn btn-sm" href="{% url 'admin_panel' %}?section=cycles">Kelola Kunci Siklus</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if not can_verify %}
+<div class="alert-banner is-info" role="status">
+  <span>
+    Mode Tinjau (<strong>{{ current_user.role_label }}</strong>): Anda dapat melihat antrean kejadian pada siklus ini secara read-only.
+  </span>
+</div>
+{% endif %}
+
+<!-- RINGKASAN STATUS ANTREAN VERIFIKASI -->
+<div class="summary-bar" aria-label="Ringkasan status verifikasi">
+  <span>Menunggu Verifikasi (Pending): <strong class="mono" style="color:var(--pending-ink);">{{ counts.pending }}</strong></span>
+  <span>Terverifikasi: <strong class="mono" style="color:var(--verified-ink);">{{ counts.terverifikasi }}</strong></span>
+  <span>Hoaks / Ditolak: <strong class="mono" style="color:var(--hoax-ink);">{{ counts.hoaks }}</strong></span>
+  <span>Total Siklus: <strong class="mono">{{ counts.semua }}</strong> kejadian</span>
+  <span>Isu Bantuan Aktif: <strong class="mono" style="color:var(--hoax-ink);">{{ impact_stats.total_isu_bantuan }}</strong></span>
+</div>
+
+<!-- PRIORITAS SEGERA (Hanya muncul bila ada antrean pending) -->
+{% if priority_alerts %}
+<section class="panel" aria-label="Prioritas segera perlu verifikasi">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">Prioritas Segera (Perlu Verifikasi Cepat)</h2>
+      <p class="panel-sub">Antrean pending dengan indikasi isu bantuan logistik atau dampak pengungsi tertinggi.</p>
+    </div>
+    <span class="status-tag pending mono">{{ counts.pending }} antrean</span>
+  </div>
+  <div class="panel-body">
+    <div class="priority-grid-compact">
+      {% for ev in priority_alerts %}
+      <div class="priority-item {% if ev.is_isu_bantuan %}is-aid{% endif %}">
+        <div style="min-width:0;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem; margin-bottom:0.2rem;">
+            <span class="mono" style="font-size:0.71rem; font-weight:700; color:var(--navy);">{{ ev.kode_kejadian }}</span>
+            <span class="cat-tag" style="font-size:0.69rem;">
+              <span class="swatch" style="background:{{ ev.kategori_warna }};"></span>{{ ev.jenis_bencana }}
+            </span>
+            {% if ev.is_isu_bantuan %}
+            <span class="status-tag aid-alert" style="font-size:0.66rem;">Isu Bantuan</span>
+            {% endif %}
+          </div>
+          <div class="priority-title">
+            {% if ev.lead_article %}{{ ev.lead_article.judul }}{% else %}{{ ev.jenis_bencana }} di {{ ev.wilayah_hierarchy }}{% endif %}
+          </div>
+          <div class="priority-meta">
+            {{ ev.wilayah_hierarchy }} | Pengungsi: <strong class="mono">{{ ev.korban_mengungsi }}</strong>
+          </div>
+        </div>
+        {% if can_verify and not current_cycle.is_locked %}
+        <button type="button" class="btn btn-sm btn-primary" onclick="openVerificationModal('{{ ev.kode_kejadian }}')">
+          Verifikasi
+        </button>
+        {% else %}
+        <a class="btn btn-sm" href="{% url 'event_detail' ev.kode_kejadian %}">Detail</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- MEJA PIKET ANTREAN KEJADIAN -->
+<section id="mejaPiketSection" class="desk-panel" aria-label="Antrean kejadian meja piket">
+  <div class="desk-toolbar">
+    <div class="desk-toolbar-top">
+      <div class="tab-list" role="tablist" aria-label="Filter status verifikasi">
+        <a class="tab-btn {% if status_tab == 'PENDING' %}is-active{% endif %}"
+           href="?cycle={{ current_cycle.kode_siklus }}&tab=PENDING{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if provinsi_filter %}&provinsi={{ provinsi_filter|urlencode }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter|urlencode }}{% endif %}">
+          <span>Belum Terverifikasi</span>
+          <span class="tab-count">{{ counts.pending }}</span>
+        </a>
+        <a class="tab-btn {% if status_tab == 'TERVERIFIKASI' %}is-active{% endif %}"
+           href="?cycle={{ current_cycle.kode_siklus }}&tab=TERVERIFIKASI{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if provinsi_filter %}&provinsi={{ provinsi_filter|urlencode }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter|urlencode }}{% endif %}">
+          <span>Terverifikasi</span>
+          <span class="tab-count">{{ counts.terverifikasi }}</span>
+        </a>
+        <a class="tab-btn {% if status_tab == 'HOAKS' %}is-active{% endif %}"
+           href="?cycle={{ current_cycle.kode_siklus }}&tab=HOAKS{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if provinsi_filter %}&provinsi={{ provinsi_filter|urlencode }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter|urlencode }}{% endif %}">
+          <span>Hoaks</span>
+          <span class="tab-count">{{ counts.hoaks }}</span>
+        </a>
+        <a class="tab-btn {% if status_tab == 'SEMUA' %}is-active{% endif %}"
+           href="?cycle={{ current_cycle.kode_siklus }}&tab=SEMUA{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if provinsi_filter %}&provinsi={{ provinsi_filter|urlencode }}{% endif %}{% if kategori_filter %}&kategori={{ kategori_filter|urlencode }}{% endif %}">
+          <span>Semua Data</span>
+          <span class="tab-count">{{ counts.semua }}</span>
+        </a>
+      </div>
+      <span class="form-hint mono">{{ events|length }} entri ditampilkan</span>
+    </div>
+
+    <form method="get" action="{% url 'verification_queue' %}" class="filter-bar">
+      <input type="hidden" name="cycle" value="{{ current_cycle.kode_siklus }}">
+      <input type="hidden" name="tab" value="{{ status_tab }}">
+
+      <label for="searchInput" class="sr-only">Cari kejadian bencana</label>
+      <input
+        id="searchInput"
+        type="search"
+        name="q"
+        value="{{ search_query }}"
+        class="field-input"
+        placeholder="Cari kode kejadian, judul berita, wilayah..."
+        enterkeyhint="search"
+      >
+
+      <label for="filterProvinsi" class="sr-only">Filter provinsi</label>
+      <select id="filterProvinsi" name="provinsi" onchange="this.form.submit()" class="field-select">
+        <option value="">Semua Provinsi</option>
+        {% for p in provinces %}
+        <option value="{{ p.nama_wilayah }}" {% if provinsi_filter == p.nama_wilayah %}selected{% endif %}>
+          {{ p.nama_wilayah }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <label for="filterKategori" class="sr-only">Filter kategori bencana</label>
+      <select id="filterKategori" name="kategori" onchange="this.form.submit()" class="field-select">
+        <option value="">Semua Kategori Bencana</option>
+        {% for c in categories %}
+        <option value="{{ c.id }}" {% if kategori_filter == c.id or kategori_filter == c.nama_kategori %}selected{% endif %}>
+          {{ c.nama_kategori }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <button type="submit" class="btn">Terapkan</button>
+      {% if search_query or provinsi_filter or kategori_filter %}
+      <a class="btn" href="?cycle={{ current_cycle.kode_siklus }}&tab={{ status_tab }}">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-region" tabindex="0" role="region" aria-labelledby="queueTableCaption">
+    <table class="ops-table">
+      <caption id="queueTableCaption" class="sr-only">
+        Daftar kejadian bencana tab {{ status_tab }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Kode &amp; Waktu</th>
+          <th scope="col">Kategori &amp; Wilayah</th>
+          <th scope="col">Berita &amp; Ringkasan Lapangan</th>
+          <th scope="col">Dampak Ringkas</th>
+          <th scope="col">Status</th>
+          <th scope="col">Tindakan</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td data-label="Kode & Waktu" style="white-space:nowrap;">
+            <div class="mono" style="font-weight:700; font-size:0.78rem;">{{ ev.kode_kejadian }}</div>
+            <div class="form-hint mono">{{ ev.waktu_kejadian_text|default:"-" }}</div>
+            {% if ev.is_manual_entry %}
+            <span class="status-tag neutral" style="margin-top:0.3rem;">Entri Manual</span>
+            {% endif %}
+          </td>
+          <td data-label="Kategori & Wilayah" style="min-width:185px;">
+            <span class="cat-tag">
+              <span class="swatch" style="background:{{ ev.kategori_warna }};"></span>
+              {{ ev.jenis_bencana }}
+            </span>
+            <div style="margin-top:0.32rem; font-size:0.78rem; color:var(--ink);">
+              {{ ev.wilayah_hierarchy }}
+            </div>
+            {% if ev.is_isu_bantuan %}
+            <div style="margin-top:0.28rem;">
+              <span class="status-tag aid-alert">Isu Bantuan Logistik</span>
+            </div>
+            {% endif %}
+          </td>
+          <td data-label="Berita & Ringkasan" style="min-width:260px; max-width:400px;">
+            {% with lead=ev.lead_article %}
+            <a class="event-headline" href="{% url 'event_detail' ev.kode_kejadian %}">
+              {% if lead %}{{ lead.judul }}{% else %}Kejadian {{ ev.jenis_bencana }}{% endif %}
+            </a>
+            <p class="event-snippet">{% if lead %}{{ lead.isi_ringkas }}{% else %}{{ ev.kondisi_mutakhir }}{% endif %}</p>
+            <div style="margin-top:0.3rem; font-size:0.73rem; color:var(--ink-muted);">
+              Sumber: <strong>{% if lead %}{{ lead.nama_portal }}{% else %}BPBD{% endif %}</strong>
+              ({{ ev.source_count }} rujukan)
+              {% if lead and lead.url_artikel %}
+                | <a href="{{ lead.url_artikel }}" target="_blank" rel="noopener noreferrer">Buka Tautan</a>
+              {% endif %}
+            </div>
+            {% endwith %}
+          </td>
+          <td data-label="Dampak Ringkas" style="white-space:nowrap; font-size:0.77rem;">
+            <div>Mengungsi: <strong class="mono">{{ ev.korban_mengungsi }}</strong></div>
+            <div>MD / Luka: <strong class="mono">{{ ev.korban_meninggal }} / {{ ev.korban_luka }}</strong></div>
+            <div>Rumah: <strong class="mono">{{ ev.rumah_terendam|add:ev.rumah_rusak_berat|add:ev.rumah_rusak_sedang|add:ev.rumah_rusak_ringan }}</strong> unit</div>
+          </td>
+          <td data-label="Status">
+            {% if can_verify and not current_cycle.is_locked %}
+            <label for="st-{{ forloop.counter }}" class="sr-only">Ubah status {{ ev.kode_kejadian }}</label>
+            <select
+              id="st-{{ forloop.counter }}"
+              class="quick-status-select {% if ev.status_verifikasi == 'TERVERIFIKASI' %}is-verified{% elif ev.status_verifikasi == 'HOAKS' %}is-hoax{% else %}is-pending{% endif %}"
+              onchange="handleQuickStatus(this, '{{ ev.kode_kejadian }}')"
+            >
+              <option value="PENDING" {% if ev.status_verifikasi == 'PENDING' %}selected{% endif %}>Pending</option>
+              <option value="TERVERIFIKASI" {% if ev.status_verifikasi == 'TERVERIFIKASI' %}selected{% endif %}>Terverifikasi</option>
+              <option value="HOAKS" {% if ev.status_verifikasi == 'HOAKS' %}selected{% endif %}>Hoaks</option>
+            </select>
+            {% else %}
+              {% if ev.status_verifikasi == 'TERVERIFIKASI' %}
+              <span class="status-tag verified">Terverifikasi</span>
+              {% elif ev.status_verifikasi == 'HOAKS' %}
+              <span class="status-tag hoax">Hoaks</span>
+              {% else %}
+              <span class="status-tag pending">Pending</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td data-label="Tindakan" style="white-space:nowrap;">
+            <div style="display:flex; flex-direction:column; gap:0.32rem;">
+              {% if can_verify %}
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                onclick="openVerificationModal('{{ ev.kode_kejadian }}')"
+                {% if current_cycle.is_locked %}disabled{% endif %}
+              >
+                Verifikasi / Koreksi
+              </button>
+              {% endif %}
+              <a class="btn btn-sm" href="{% url 'event_detail' ev.kode_kejadian %}">Detail &amp; Audit</a>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <h3>Tidak ada kejadian pada filter ini</h3>
+              <p style="margin:0;">Ubah tab status, hapus filter pencarian, atau tarik data terbaru dari BMKG dan portal berita.</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block dialogs %}
+  {% if can_verify %}
+    {% include 'dashboard/modals/verification_modal.html' %}
+    {% include 'dashboard/modals/manual_entry_modal.html' %}
+    {% include 'dashboard/modals/merge_modal.html' %}
+  {% endif %}
+{% endblock %}

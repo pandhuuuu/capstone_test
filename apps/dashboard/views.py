@@ -23,7 +23,13 @@ from apps.dashboard.auth import (
     roles_required,
     set_session_user,
 )
-from apps.dashboard.services import build_sitrep_docx, build_sitrep_pdf, format_wa_sitrep
+from apps.dashboard.services import (
+    build_logbook_docx,
+    build_logbook_pdf,
+    build_sitrep_docx,
+    build_sitrep_pdf,
+    format_wa_sitrep,
+)
 from apps.ingestion.services import run_live_ingestion_to_sanity
 from apps.sanity_client.client import SanityError, ref
 from apps.sanity_client.repositories import (
@@ -32,6 +38,7 @@ from apps.sanity_client.repositories import (
     KejadianBencanaRepo,
     LaporanHarianRepo,
     LogAuditRepo,
+    LogbookHarianRepo,
     MasterWilayahRepo,
     PengaturanRepo,
     PenggunaRepo,
@@ -193,14 +200,52 @@ def logout_view(request):
 
 
 # ==============================================================================
-# AKTOR 1: DASHBOARD PEMANTAUAN, GRAFIK KATEGORISASI, & MEJA PIKET VERIFIKASI
+# DASHBOARD GRAFIK & ANALITIK KEBENCANAAN (KHUSUS GRAFIK)
 # ==============================================================================
 @login_required_sanity
 def index(request):
     """
-    Dashboard Pemantauan Kebencanaan 24 Jam & Grafik Kategorisasi.
+    Dashboard Pemantauan Kebencanaan 24 Jam — Khusus Grafik & Visualisasi Analitik.
+    Daftar antrean verifikasi bencana dipisahkan ke halaman /verifikasi/.
+    """
+    active_cycle, all_cycles, prev_cycle, next_cycle = _resolve_active_cycle(request)
+    all_cycle_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
+    categories = KategoriBencanaRepo.list_all()
+
+    chart_data = KejadianBencanaRepo.compute_dashboard_charts(all_cycle_events, categories)
+    impact_stats = _aggregate_impacts(all_cycle_events)
+    counts = {
+        "pending": chart_data["by_status"]["PENDING"],
+        "terverifikasi": chart_data["by_status"]["TERVERIFIKASI"],
+        "hoaks": chart_data["by_status"]["HOAKS"],
+        "semua": len(all_cycle_events),
+    }
+
+    context = _base_context(request, active_menu="dashboard", current_cycle=active_cycle)
+    context.update(
+        {
+            "all_cycles": all_cycles,
+            "prev_cycle": prev_cycle,
+            "next_cycle": next_cycle,
+            "counts": counts,
+            "impact_stats": impact_stats,
+            "chart_data": chart_data,
+            "chart_data_json": json.dumps(chart_data, ensure_ascii=False),
+            "categories": categories,
+        }
+    )
+    return render(request, "dashboard/index.html", context)
+
+
+# ==============================================================================
+# AKTOR 1: HALAMAN KHUSUS VERIFIKASI BENCANA (MEJA PIKET ANTREAN KEJADIAN)
+# ==============================================================================
+@login_required_sanity
+def verification_queue(request):
+    """
+    Halaman khusus daftar bencana yang perlu diverifikasi (Meja Piket Verifikasi).
     - Petugas Verifikasi & Administrator: akses penuh (verifikasi, koreksi, entri manual, merge, sync).
-    - Petugas Penyusun Laporan: akses lihat grafik & situasi (read-only) untuk konteks penyusunan laporan.
+    - Petugas Penyusun Laporan: akses tinjau (read-only).
     """
     active_cycle, all_cycles, prev_cycle, next_cycle = _resolve_active_cycle(request)
     status_tab = request.GET.get("tab", "PENDING").upper()
@@ -219,11 +264,9 @@ def index(request):
     kab_kotas = [w for w in wilayah_all if w["level"] == "KAB_KOTA"]
     kecamatans = [w for w in wilayah_all if w["level"] == "KECAMATAN"]
 
-    # Hitung data grafik kategorisasi & intelijen operasional dari siklus aktif
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(all_cycle_events, categories)
     impact_stats = _aggregate_impacts(all_cycle_events)
     priority_alerts = _priority_alerts(all_cycle_events, limit=4)
-    recent_cycle_audits = _recent_cycle_audits(all_cycle_events, limit=5)
 
     counts = {
         "pending": chart_data["by_status"]["PENDING"],
@@ -232,7 +275,6 @@ def index(request):
         "semua": len(all_cycle_events),
     }
 
-    # Filter tabel antrean
     filtered_events = list(all_cycle_events)
     if status_tab in ("PENDING", "TERVERIFIKASI", "HOAKS"):
         filtered_events = [e for e in filtered_events if e["status_verifikasi"] == status_tab]
@@ -259,7 +301,7 @@ def index(request):
             if (e.get("kategori") or {}).get("_id") == kategori_filter or e["jenis_bencana"].lower() == kategori_filter.lower()
         ]
 
-    context = _base_context(request, active_menu="dashboard", current_cycle=active_cycle)
+    context = _base_context(request, active_menu="verification", current_cycle=active_cycle)
     context.update(
         {
             "all_cycles": all_cycles,
@@ -271,9 +313,6 @@ def index(request):
             "counts": counts,
             "impact_stats": impact_stats,
             "priority_alerts": priority_alerts,
-            "recent_cycle_audits": recent_cycle_audits,
-            "chart_data": chart_data,
-            "chart_data_json": json.dumps(chart_data, ensure_ascii=False),
             "categories": categories,
             "provinces": provinces,
             "kab_kotas": kab_kotas,
@@ -283,7 +322,7 @@ def index(request):
             "kategori_filter": kategori_filter,
         }
     )
-    return render(request, "dashboard/index.html", context)
+    return render(request, "dashboard/verification.html", context)
 
 
 @login_required_sanity
@@ -717,15 +756,438 @@ def sync_now(request):
 
 
 # ==============================================================================
-# AKTOR 2: DASHBOARD PETUGAS PENYUSUN LAPORAN (FILTER KRITERIA, DRAFT, DOCX/PDF/WA)
+# AKTOR 2A: PENYUSUNAN LOGBOOK HARIAN (CATATAN HARIAN / LOG BOOK PUSDALOPS BNPB)
 # ==============================================================================
+_ID_DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+_ID_MONTHS = [
+    "",
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+]
+
+
+def _format_id_date(dt: datetime.datetime | None) -> str:
+    if not dt:
+        return "-"
+    return f"{dt.day} {_ID_MONTHS[dt.month]} {dt.year}"
+
+
+def _format_id_day(dt: datetime.datetime | None) -> str:
+    if not dt:
+        return "-"
+    return _ID_DAYS[dt.weekday()]
+
+
+def _event_to_logbook_entry(ev: dict[str, Any], user_name: str = "") -> dict[str, str]:
+    lead = ev.get("lead_article") or {}
+    waktu = ev.get("waktu_kejadian_text") or "-"
+    jenis = ev.get("jenis_bencana") or "Bencana"
+    waktu_jenis = f"{waktu}\n\n{jenis}\n({ev.get('kode_kejadian', '-')})"
+
+    lokasi = ev.get("wilayah_hierarchy") or "Wilayah Nasional"
+
+    korban_lines = []
+    if ev.get("korban_meninggal", 0) > 0:
+        korban_lines.append(f"- {ev['korban_meninggal']} jiwa MD")
+    if ev.get("korban_luka_berat", 0) > 0:
+        korban_lines.append(f"- {ev['korban_luka_berat']} jiwa Luka Berat")
+    if ev.get("korban_luka_ringan", 0) > 0:
+        korban_lines.append(f"- {ev['korban_luka_ringan']} jiwa Luka Ringan")
+    if ev.get("korban_hilang", 0) > 0:
+        korban_lines.append(f"- {ev['korban_hilang']} jiwa Hilang")
+    if ev.get("korban_mengungsi", 0) > 0:
+        korban_lines.append(f"- {ev['korban_mengungsi']} jiwa Mengungsi")
+    if not korban_lines:
+        korban_lines.append("- Nihil")
+
+    materiil_lines = []
+    if ev.get("rumah_rusak_berat", 0) > 0:
+        materiil_lines.append(f"- {ev['rumah_rusak_berat']} unit rumah RB")
+    if ev.get("rumah_rusak_sedang", 0) > 0:
+        materiil_lines.append(f"- {ev['rumah_rusak_sedang']} unit rumah RS")
+    if ev.get("rumah_rusak_ringan", 0) > 0:
+        materiil_lines.append(f"- {ev['rumah_rusak_ringan']} unit rumah RR")
+    if ev.get("rumah_terendam", 0) > 0:
+        materiil_lines.append(f"- {ev['rumah_terendam']} unit rumah terendam")
+    if ev.get("fasum", 0) > 0:
+        materiil_lines.append(f"- {ev['fasum']} unit fasum terdampak")
+    if ev.get("luas_ha", 0) > 0:
+        materiil_lines.append(f"- +/- {ev['luas_ha']} Ha lahan terdampak")
+    if not materiil_lines:
+        materiil_lines.append("- Nihil / dalam pendataan")
+
+    dampak = "Korban Jiwa:\n" + "\n".join(korban_lines) + "\n\nKerugian Materiil:\n" + "\n".join(materiil_lines)
+
+    kronologi = lead.get("isi_ringkas") or lead.get("judul") or "-"
+    upaya = ev.get("upaya") or "BPBD setempat melakukan asesmen cepat dan koordinasi penanganan."
+    kondisi = ev.get("kondisi_mutakhir") or "Situasi dalam pemantauan Pusdalops."
+    keterangan = f"Kronologis:\n- {kronologi}\n\nUpaya:\n- {upaya}\n\nKondisi Mutakhir:\n- {kondisi}"
+
+    berita_list = ev.get("berita_list") or []
+    portals = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
+    portal_str = "\n".join(portals) if portals else "Pusdalops BPBD / BNPB"
+    links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:3]
+    link_str = "\n".join(links) if links else "-"
+    inputter = user_name or (ev.get("created_by") or {}).get("nama") or "Petugas Piket"
+    sumber_informasi = f"{portal_str}\n\nDokumentasi:\n{link_str}\n\nDiinput oleh:\n{inputter}"
+
+    return {
+        "kejadian_id": ev.get("_id", ""),
+        "kode_kejadian": ev.get("kode_kejadian", ""),
+        "waktu_jenis": waktu_jenis,
+        "lokasi": lokasi,
+        "dampak": dampak,
+        "keterangan": keterangan,
+        "sumber_informasi": sumber_informasi,
+    }
+
+
+def _parse_json_list(raw: str) -> list[dict[str, Any]]:
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, list) else []
+    except (TypeError, ValueError):
+        return []
+
+
+def _parse_json_dict(raw: str) -> dict[str, Any]:
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+        return parsed if isinstance(parsed, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+@roles_required(ROLE_PENYUSUN)
+def logbook_workspace(request):
+    """
+    Halaman Penyusunan Logbook Harian (Catatan Harian / Log Book Bencana Pusdalops BNPB)
+    khusus Petugas Penyusun Laporan (& Administrator).
+    """
+    user = request.sanity_user
+    active_cycle, all_cycles, prev_cycle, next_cycle = _resolve_active_cycle(request)
+    all_cycle_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
+    verified_events = [e for e in all_cycle_events if e["status_verifikasi"] == "TERVERIFIKASI"]
+    logbooks = LogbookHarianRepo.list_by_cycle(active_cycle["_id"])
+
+    is_new = request.GET.get("new") == "1"
+    selected_id = request.GET.get("logbook", "").strip()
+    if is_new:
+        active_logbook = None
+    elif selected_id:
+        active_logbook = next((lb for lb in logbooks if lb["_id"] == selected_id), None)
+    else:
+        active_logbook = logbooks[0] if logbooks else None
+
+    buka_dt = active_cycle.get("waktu_buka_dt")
+    tutup_dt = active_cycle.get("waktu_tutup_dt")
+    default_hari = (
+        f"{_format_id_day(buka_dt)} (Pkl. 07.00 WIB) - {_format_id_day(tutup_dt)} (Pkl. 07.00 WIB)"
+        if buka_dt and tutup_dt
+        else "-"
+    )
+    default_tanggal = (
+        f"{_format_id_date(buka_dt)} - {_format_id_date(tutup_dt)}"
+        if buka_dt and tutup_dt
+        else active_cycle.get("range_display", "-")
+    )
+
+    date_part = active_cycle["kode_siklus"].replace("SIKLUS-", "")
+    default_nomor = (
+        active_logbook["nomor_logbook"]
+        if active_logbook
+        else f"LOGBOOK-{date_part}-{len(logbooks) + 1:02d}"
+    )
+    default_judul = (
+        active_logbook.get("judul_logbook")
+        if active_logbook
+        else "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB"
+    )
+    default_hari_val = active_logbook.get("hari_periode") if active_logbook else default_hari
+    default_tanggal_val = active_logbook.get("tanggal_periode") if active_logbook else default_tanggal
+    default_catatan = active_logbook.get("catatan_shift", "") if active_logbook else ""
+
+    if active_logbook and active_logbook.get("petugas_piket"):
+        default_petugas = active_logbook["petugas_piket"]
+    else:
+        all_users = PenggunaRepo.list_all()
+        active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
+        if user.get("nama") and user["nama"] not in active_names:
+            active_names.insert(0, user["nama"])
+        default_petugas = "\n".join(active_names[:10]) if active_names else user.get("nama", "Petugas Piket")
+
+    # Map semua kejadian siklus ke template baris logbook agar user bisa menambah/sinkronisasi instan
+    event_templates = {
+        ev["_id"]: _event_to_logbook_entry(ev, user_name=user.get("nama", ""))
+        for ev in all_cycle_events
+    }
+
+    if active_logbook and active_logbook.get("entries_json"):
+        entries = _parse_json_list(active_logbook["entries_json"])
+    else:
+        seed_events = verified_events if verified_events else all_cycle_events
+        entries = [event_templates[ev["_id"]] for ev in seed_events]
+
+    selected_event_ids = {row.get("kejadian_id") for row in entries if row.get("kejadian_id")}
+
+    context = _base_context(request, active_menu="logbook", current_cycle=active_cycle)
+    context.update(
+        {
+            "all_cycles": all_cycles,
+            "prev_cycle": prev_cycle,
+            "next_cycle": next_cycle,
+            "logbooks": logbooks,
+            "active_logbook": active_logbook,
+            "all_cycle_events": all_cycle_events,
+            "verified_count": len(verified_events),
+            "selected_event_ids": selected_event_ids,
+            "entries": entries,
+            "entries_json": json.dumps(entries, ensure_ascii=False),
+            "event_templates_json": json.dumps(event_templates, ensure_ascii=False),
+            "default_nomor": default_nomor,
+            "default_judul": default_judul,
+            "default_hari": default_hari_val,
+            "default_tanggal": default_tanggal_val,
+            "default_petugas": default_petugas,
+            "default_catatan": default_catatan,
+        }
+    )
+    return render(request, "dashboard/logbook.html", context)
+
+
+@roles_required(ROLE_PENYUSUN)
+@require_POST
+def save_logbook(request):
+    user = request.sanity_user
+    cycle_id = request.POST.get("siklus_id", "").strip()
+    active_cycle = SiklusLaporanRepo.get_by_id(cycle_id) if cycle_id else SiklusLaporanRepo.get_or_create_current_cycle()
+
+    nomor_logbook = request.POST.get("nomor_logbook", "").strip()
+    judul_logbook = request.POST.get("judul_logbook", "").strip() or "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB"
+    hari_periode = request.POST.get("hari_periode", "").strip()
+    tanggal_periode = request.POST.get("tanggal_periode", "").strip()
+    petugas_piket = request.POST.get("petugas_piket", "").strip()
+    catatan_shift = request.POST.get("catatan_shift", "").strip()
+    entries_json = request.POST.get("entries_json", "[]").strip() or "[]"
+    logbook_id = request.POST.get("logbook_id", "").strip() or None
+
+    submit_action = request.POST.get("submit_action", "").strip().lower()
+    status_logbook = request.POST.get("status_logbook", "DRAFT").upper()
+    if submit_action == "publish":
+        status_logbook = "PUBLISHED"
+    elif status_logbook not in ("DRAFT", "PUBLISHED"):
+        status_logbook = "DRAFT"
+
+    if not nomor_logbook:
+        messages.error(request, "Nomor logbook wajib diisi.")
+        return redirect(f"/logbook/?cycle={active_cycle['kode_siklus']}")
+
+    entries = _parse_json_list(entries_json)
+    valid_event_ids = [
+        e["kejadian_id"]
+        for e in entries
+        if isinstance(e, dict) and e.get("kejadian_id")
+    ]
+    # Unikkan event IDs dengan mempertahankan urutan
+    seen: set[str] = set()
+    unique_event_ids = []
+    for eid in valid_event_ids:
+        if eid not in seen:
+            seen.add(eid)
+            unique_event_ids.append(eid)
+
+    saved = LogbookHarianRepo.save_logbook(
+        siklus_id=active_cycle["_id"],
+        disusun_oleh_id=user["_id"],
+        daftar_kejadian_ids=unique_event_ids,
+        nomor_logbook=nomor_logbook,
+        judul_logbook=judul_logbook,
+        hari_periode=hari_periode,
+        tanggal_periode=tanggal_periode,
+        petugas_piket=petugas_piket,
+        catatan_shift=catatan_shift,
+        entries_json=json.dumps(entries, ensure_ascii=False),
+        status_logbook=status_logbook,
+        doc_id=logbook_id,
+    )
+    status_msg = "dipublikasikan (PUBLISHED)" if status_logbook == "PUBLISHED" else "disimpan sebagai DRAFT"
+    messages.success(
+        request,
+        f"Logbook {nomor_logbook} berhasil {status_msg} ({len(entries)} baris catatan).",
+    )
+    return redirect(f"/logbook/?cycle={active_cycle['kode_siklus']}&logbook={saved['_id']}")
+
+
+def _resolve_logbook_export(request):
+    if request.method == "POST":
+        cycle_id = request.POST.get("siklus_id", "").strip() or request.POST.get("cycle", "").strip()
+        active_cycle = SiklusLaporanRepo.get_by_id(cycle_id) if cycle_id else SiklusLaporanRepo.get_or_create_current_cycle()
+        if not active_cycle:
+            active_cycle = SiklusLaporanRepo.get_or_create_current_cycle()
+        logbook_id = request.POST.get("logbook_id", "").strip()
+        entries = _parse_json_list(request.POST.get("entries_json", "[]"))
+        payload = {
+            "nomor_logbook": request.POST.get("nomor_logbook", "").strip(),
+            "judul_logbook": request.POST.get("judul_logbook", "").strip() or "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB",
+            "hari_periode": request.POST.get("hari_periode", "").strip(),
+            "tanggal_periode": request.POST.get("tanggal_periode", "").strip(),
+            "petugas_piket": request.POST.get("petugas_piket", "").strip(),
+            "catatan_shift": request.POST.get("catatan_shift", "").strip(),
+        }
+        return active_cycle, logbook_id or None, entries, payload
+
+    cycle_code = request.GET.get("cycle", "").strip()
+    logbook_id = request.GET.get("logbook", "").strip()
+    active_cycle = SiklusLaporanRepo.get_by_id(cycle_code) if cycle_code else SiklusLaporanRepo.get_or_create_current_cycle()
+    if not active_cycle:
+        active_cycle = SiklusLaporanRepo.get_or_create_current_cycle()
+
+    lb = LogbookHarianRepo.get_by_id(logbook_id) if logbook_id else None
+    if lb:
+        entries = _parse_json_list(lb.get("entries_json", "[]"))
+        payload = {
+            "nomor_logbook": lb.get("nomor_logbook", ""),
+            "judul_logbook": lb.get("judul_logbook", "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB"),
+            "hari_periode": lb.get("hari_periode", ""),
+            "tanggal_periode": lb.get("tanggal_periode", ""),
+            "petugas_piket": lb.get("petugas_piket", ""),
+            "catatan_shift": lb.get("catatan_shift", ""),
+        }
+        return active_cycle, lb["_id"], entries, payload
+
+    all_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
+    verified = [e for e in all_events if e["status_verifikasi"] == "TERVERIFIKASI"]
+    entries = [_event_to_logbook_entry(e) for e in (verified or all_events)]
+    payload = {
+        "nomor_logbook": f"LOGBOOK-{active_cycle['kode_siklus'].replace('SIKLUS-', '')}-01",
+        "judul_logbook": "CATATAN HARIAN / LOG BOOK BENCANA PUSDALOPS BNPB",
+        "hari_periode": "",
+        "tanggal_periode": active_cycle.get("range_display", "-"),
+        "petugas_piket": "",
+        "catatan_shift": "",
+    }
+    return active_cycle, None, entries, payload
+
+
+@roles_required(ROLE_PENYUSUN)
+def export_logbook_docx(request):
+    user = request.sanity_user
+    active_cycle, logbook_id, entries, payload = _resolve_logbook_export(request)
+    buf = build_logbook_docx(
+        entries,
+        active_cycle,
+        nomor_logbook=payload["nomor_logbook"],
+        judul_logbook=payload["judul_logbook"],
+        hari_periode=payload["hari_periode"],
+        tanggal_periode=payload["tanggal_periode"],
+        petugas_piket=payload["petugas_piket"],
+        catatan_shift=payload["catatan_shift"],
+        disusun_oleh=user["nama"],
+    )
+    if logbook_id:
+        LogbookHarianRepo.mark_exported(logbook_id)
+    filename = f"Logbook_Pusdalops_BNPB_{active_cycle['kode_siklus']}.docx"
+    response = HttpResponse(
+        buf.read(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@roles_required(ROLE_PENYUSUN)
+def export_logbook_pdf(request):
+    user = request.sanity_user
+    active_cycle, logbook_id, entries, payload = _resolve_logbook_export(request)
+    buf = build_logbook_pdf(
+        entries,
+        active_cycle,
+        nomor_logbook=payload["nomor_logbook"],
+        judul_logbook=payload["judul_logbook"],
+        hari_periode=payload["hari_periode"],
+        tanggal_periode=payload["tanggal_periode"],
+        petugas_piket=payload["petugas_piket"],
+        catatan_shift=payload["catatan_shift"],
+        disusun_oleh=user["nama"],
+    )
+    if logbook_id:
+        LogbookHarianRepo.mark_exported(logbook_id)
+    filename = f"Logbook_Pusdalops_BNPB_{active_cycle['kode_siklus']}.pdf"
+    response = HttpResponse(buf.read(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+# ==============================================================================
+# AKTOR 2B: DASHBOARD PETUGAS PENYUSUN LAPORAN (FILTER, LIVE EDIT, DOCX/PDF/WA)
+# ==============================================================================
+def _attach_report_preview_fields(events: list[dict], custom_events: dict[str, Any]) -> None:
+    """Menyiapkan teks awal dan teks hasil suntingan live untuk setiap kejadian di pratinjau A4."""
+    for ev in events:
+        ov = custom_events.get(ev["_id"]) or {}
+        lead = ev.get("lead_article") or {}
+        berita_list = ev.get("berita_list") or []
+        sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
+        sources_str = ", ".join(sources) if sources else "Pusdalops BNPB / BPBD"
+
+        korban_parts = []
+        if ev.get("korban_meninggal", 0) > 0:
+            korban_parts.append(f"{ev['korban_meninggal']} Meninggal Dunia")
+        if ev.get("korban_luka", 0) > 0:
+            korban_parts.append(f"{ev['korban_luka']} Luka-Luka")
+        if ev.get("korban_hilang", 0) > 0:
+            korban_parts.append(f"{ev['korban_hilang']} Hilang")
+        if ev.get("korban_mengungsi", 0) > 0:
+            korban_parts.append(f"{ev['korban_mengungsi']} Mengungsi")
+        default_korban = "; ".join(korban_parts) if korban_parts else "Nihil korban jiwa"
+
+        kerusakan_parts = []
+        if ev.get("rumah_rusak_berat", 0) > 0:
+            kerusakan_parts.append(f"{ev['rumah_rusak_berat']} rumah rusak berat")
+        if ev.get("rumah_rusak_sedang", 0) > 0:
+            kerusakan_parts.append(f"{ev['rumah_rusak_sedang']} rumah rusak sedang")
+        if ev.get("rumah_rusak_ringan", 0) > 0:
+            kerusakan_parts.append(f"{ev['rumah_rusak_ringan']} rumah rusak ringan")
+        if ev.get("rumah_terendam", 0) > 0:
+            kerusakan_parts.append(f"{ev['rumah_terendam']} rumah terendam")
+        if ev.get("fasum", 0) > 0:
+            kerusakan_parts.append(f"{ev['fasum']} fasilitas umum")
+        if ev.get("luas_ha", 0) > 0:
+            kerusakan_parts.append(f"{ev['luas_ha']} Ha lahan terdampak")
+        default_kerusakan = "; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat"
+
+        ev["rpt_judul"] = ov.get("judul") or lead.get("judul") or f"Kejadian {ev['jenis_bencana']}"
+        ev["rpt_lokasi"] = ov.get("lokasi") or ev["wilayah_hierarchy"]
+        ev["rpt_waktu"] = ov.get("waktu") or ev.get("waktu_kejadian_text") or "Dalam konfirmasi"
+        ev["rpt_kronologi"] = ov.get("kronologi") or lead.get("isi_ringkas") or "-"
+        ev["rpt_dampak_korban"] = ov.get("dampak_korban") or default_korban
+        ev["rpt_kerusakan"] = ov.get("kerusakan") or default_kerusakan
+        ev["rpt_upaya"] = ov.get("upaya") or ev.get("upaya") or "Dalam koordinasi BPBD setempat."
+        ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or ev.get("kondisi_mutakhir") or "Situasi dalam pemantauan."
+        ev["rpt_sumber"] = ov.get("sumber") or f"{ev['kode_kejadian']} — {sources_str} ({len(berita_list)} rujukan)"
+
+
 @roles_required(ROLE_PENYUSUN)
 def report_workspace(request):
     """
     Dashboard khusus Petugas Penyusun Laporan (& Administrator):
     1. Menyaring kejadian sesuai kriteria laporan (<<Include>> Use Case)
-    2. Menyusun & menyimpan draft laporan harian (LAPORAN_HARIAN di Sanity)
-    3. Menghasilkan keluaran resmi format DOCX, PDF, dan WhatsApp
+    2. Menyusun & mengedit live isi laporan harian (A4 live editable)
+    3. Publish atau menghasilkan keluaran resmi format DOCX, PDF, dan WhatsApp
     """
     active_cycle, all_cycles, prev_cycle, next_cycle = _resolve_active_cycle(request)
     all_cycle_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
@@ -733,9 +1195,14 @@ def report_workspace(request):
     provinces = MasterWilayahRepo.list_by_level("PROVINSI")
     drafts = LaporanHarianRepo.list_by_cycle(active_cycle["_id"])
 
-    # Kriteria penyaringan dari querystring atau draft yang sedang dibuka
+    is_new = request.GET.get("new") == "1"
     selected_draft_id = request.GET.get("draft", "").strip()
-    active_draft = next((d for d in drafts if d["_id"] == selected_draft_id), drafts[0] if drafts else None)
+    if is_new:
+        active_draft = None
+    elif selected_draft_id:
+        active_draft = next((d for d in drafts if d["_id"] == selected_draft_id), None)
+    else:
+        active_draft = drafts[0] if drafts else None
 
     has_query_filter = any(
         k in request.GET
@@ -765,6 +1232,10 @@ def report_workspace(request):
     filtered_events = LaporanHarianRepo.filter_events_by_criteria(all_cycle_events, criteria)
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(filtered_events, categories)
     stats = _aggregate_impacts(filtered_events)
+
+    custom_payload = _parse_json_dict((active_draft or {}).get("isi_laporan_custom", ""))
+    _attach_report_preview_fields(filtered_events, custom_payload.get("events") or {})
+    default_catatan_penutup = custom_payload.get("catatan_penutup", "")
 
     date_part = active_cycle["kode_siklus"].replace("SIKLUS-", "")
     default_nomor = active_draft["nomor_laporan"] if active_draft else f"LAPSIT-{date_part}-{len(drafts) + 1:02d}"
@@ -806,6 +1277,8 @@ def report_workspace(request):
             "default_nomor": default_nomor,
             "default_judul": default_judul,
             "default_narasi": default_narasi,
+            "default_catatan_penutup": default_catatan_penutup,
+            "custom_payload_json": json.dumps(custom_payload, ensure_ascii=False),
             "total_all_cycle": len(all_cycle_events),
         }
     )
@@ -815,7 +1288,7 @@ def report_workspace(request):
 @roles_required(ROLE_PENYUSUN)
 @require_POST
 def save_report_draft(request):
-    """Menyimpan atau memperbarui dokumen LAPORAN_HARIAN di Sanity CMS."""
+    """Menyimpan atau mempublikasikan dokumen LAPORAN_HARIAN beserta hasil live edit di Sanity CMS."""
     user = request.sanity_user
     cycle_id = request.POST.get("siklus_id", "").strip()
     active_cycle = SiklusLaporanRepo.get_by_id(cycle_id) if cycle_id else SiklusLaporanRepo.get_or_create_current_cycle()
@@ -823,9 +1296,15 @@ def save_report_draft(request):
     nomor_laporan = request.POST.get("nomor_laporan", "").strip()
     judul_laporan = request.POST.get("judul_laporan", "").strip()
     narasi_draft = request.POST.get("narasi_draft", "").strip()
+    isi_laporan_custom = request.POST.get("isi_laporan_custom", "").strip()
+
+    submit_action = request.POST.get("submit_action", "").strip().lower()
     status_laporan = request.POST.get("status_laporan", "DRAFT").upper()
-    if status_laporan not in ("DRAFT", "FINAL"):
+    if submit_action == "publish":
+        status_laporan = "FINAL"
+    elif status_laporan not in ("DRAFT", "FINAL"):
         status_laporan = "DRAFT"
+
     draft_id = request.POST.get("draft_id", "").strip() or None
     event_ids = [eid for eid in request.POST.getlist("kejadian_ids") if eid]
 
@@ -850,17 +1329,47 @@ def save_report_draft(request):
         judul_laporan=judul_laporan,
         kriteria_penyaringan=criteria,
         narasi_draft=narasi_draft,
+        isi_laporan_custom=isi_laporan_custom,
         status_laporan=status_laporan,
         doc_id=draft_id,
     )
+    action_label = "dipublikasikan (FINAL)" if status_laporan == "FINAL" else "disimpan sebagai DRAFT"
     messages.success(
         request,
-        f"Laporan {nomor_laporan} berhasil disimpan dengan status {status_laporan} ({len(event_ids)} kejadian).",
+        f"Laporan {nomor_laporan} berhasil {action_label} ({len(event_ids)} kejadian).",
     )
     return redirect(f"/laporan/?cycle={active_cycle['kode_siklus']}&draft={saved['_id']}")
 
 
 def _resolve_export_payload(request):
+    """Memuat payload ekspor dari POST (live-edited) maupun GET (draft tersimpan)."""
+    if request.method == "POST":
+        cycle_id = request.POST.get("siklus_id", "").strip() or request.POST.get("cycle", "").strip()
+        active_cycle = SiklusLaporanRepo.get_by_id(cycle_id) if cycle_id else SiklusLaporanRepo.get_or_create_current_cycle()
+        if not active_cycle:
+            active_cycle = SiklusLaporanRepo.get_or_create_current_cycle()
+
+        all_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
+        draft_id = request.POST.get("draft_id", "").strip()
+        draft = LaporanHarianRepo.get_by_id(draft_id) if draft_id else None
+
+        posted_ids = [eid for eid in request.POST.getlist("kejadian_ids") if eid]
+        if posted_ids:
+            id_set = set(posted_ids)
+            events = [e for e in all_events if e["_id"] in id_set]
+        else:
+            events = []
+
+        events.sort(key=lambda e: (e["jenis_bencana"], e["kode_kejadian"]))
+        custom_payload = _parse_json_dict(request.POST.get("isi_laporan_custom", ""))
+        meta = {
+            "nomor_laporan": request.POST.get("nomor_laporan", "").strip() or (draft or {}).get("nomor_laporan", ""),
+            "judul_laporan": request.POST.get("judul_laporan", "").strip() or (draft or {}).get("judul_laporan", ""),
+            "narasi_draft": request.POST.get("narasi_draft", "").strip() or (draft or {}).get("narasi_draft", ""),
+            "custom_payload": custom_payload,
+        }
+        return active_cycle, draft, events, meta
+
     cycle_code = request.GET.get("cycle", "").strip()
     draft_id = request.GET.get("draft", "").strip()
     active_cycle = SiklusLaporanRepo.get_by_id(cycle_code) if cycle_code else SiklusLaporanRepo.get_or_create_current_cycle()
@@ -877,24 +1386,30 @@ def _resolve_export_payload(request):
         events = [e for e in all_events if e["status_verifikasi"] == "TERVERIFIKASI"]
 
     events.sort(key=lambda e: (e["jenis_bencana"], e["kode_kejadian"]))
-    return active_cycle, draft, events
+    meta = {
+        "nomor_laporan": (draft or {}).get("nomor_laporan", ""),
+        "judul_laporan": (draft or {}).get("judul_laporan", ""),
+        "narasi_draft": (draft or {}).get("narasi_draft", ""),
+        "custom_payload": _parse_json_dict((draft or {}).get("isi_laporan_custom", "")),
+    }
+    return active_cycle, draft, events, meta
 
 
 @roles_required(ROLE_PENYUSUN)
-@require_GET
 def export_word_report(request):
     user = request.sanity_user
-    active_cycle, draft, events = _resolve_export_payload(request)
+    active_cycle, draft, events, meta = _resolve_export_payload(request)
     buf = build_sitrep_docx(
         events,
         active_cycle,
-        nomor_laporan=(draft or {}).get("nomor_laporan", ""),
-        judul_laporan=(draft or {}).get("judul_laporan", ""),
-        narasi_draft=(draft or {}).get("narasi_draft", ""),
+        nomor_laporan=meta["nomor_laporan"],
+        judul_laporan=meta["judul_laporan"],
+        narasi_draft=meta["narasi_draft"],
         disusun_oleh=user["nama"],
+        custom_payload=meta["custom_payload"],
     )
     filename = f"Lapsit_BNPB_Bagian_A_{active_cycle['kode_siklus']}.docx"
-    if draft:
+    if draft and request.method == "GET":
         LaporanHarianRepo.mark_exported(draft["_id"], docx_url=f"/laporan/export/docx/?draft={draft['_id']}")
     response = HttpResponse(
         buf.read(),
@@ -905,20 +1420,20 @@ def export_word_report(request):
 
 
 @roles_required(ROLE_PENYUSUN)
-@require_GET
 def export_pdf_report(request):
     user = request.sanity_user
-    active_cycle, draft, events = _resolve_export_payload(request)
+    active_cycle, draft, events, meta = _resolve_export_payload(request)
     buf = build_sitrep_pdf(
         events,
         active_cycle,
-        nomor_laporan=(draft or {}).get("nomor_laporan", ""),
-        judul_laporan=(draft or {}).get("judul_laporan", ""),
-        narasi_draft=(draft or {}).get("narasi_draft", ""),
+        nomor_laporan=meta["nomor_laporan"],
+        judul_laporan=meta["judul_laporan"],
+        narasi_draft=meta["narasi_draft"],
         disusun_oleh=user["nama"],
+        custom_payload=meta["custom_payload"],
     )
     filename = f"Lapsit_BNPB_Bagian_A_{active_cycle['kode_siklus']}.pdf"
-    if draft:
+    if draft and request.method == "GET":
         LaporanHarianRepo.mark_exported(draft["_id"], pdf_url=f"/laporan/export/pdf/?draft={draft['_id']}")
     response = HttpResponse(buf.read(), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -926,10 +1441,14 @@ def export_pdf_report(request):
 
 
 @roles_required(ROLE_PENYUSUN)
-@require_GET
 def export_wa_summary(request):
-    active_cycle, draft, events = _resolve_export_payload(request)
-    text_output = format_wa_sitrep(events, active_cycle, narasi_draft=(draft or {}).get("narasi_draft", ""))
+    active_cycle, draft, events, meta = _resolve_export_payload(request)
+    text_output = format_wa_sitrep(
+        events,
+        active_cycle,
+        narasi_draft=meta["narasi_draft"],
+        custom_payload=meta["custom_payload"],
+    )
     return JsonResponse({"status": "success", "text": text_output})
 
 

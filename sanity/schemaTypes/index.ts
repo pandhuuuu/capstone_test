@@ -7,6 +7,7 @@ import { kejadianBencana } from './kejadianBencana'
 import { beritaBencana } from './beritaBencana'
 import { logAuditVerifikasi } from './logAuditVerifikasi'
 import { laporanHarian } from './laporanHarian'
+import { logbookHarian } from './logbookHarian'
 
 export const schemaTypes = [
   pengguna,
@@ -18,4 +19,5 @@ export const schemaTypes = [
   beritaBencana,
   logAuditVerifikasi,
   laporanHarian,
+  logbookHarian,
 ]

@@ -963,6 +963,7 @@ class LaporanHarianRepo:
         judul_laporan,
         kriteria_penyaringan,
         narasi_draft,
+        isi_laporan_custom,
         status_laporan,
         file_docx_url,
         file_pdf_url,
@@ -1051,6 +1052,7 @@ class LaporanHarianRepo:
         judul_laporan: str,
         kriteria_penyaringan: dict[str, Any],
         narasi_draft: str,
+        isi_laporan_custom: str = "",
         status_laporan: str = "DRAFT",
         file_docx_url: str = "",
         file_pdf_url: str = "",
@@ -1067,6 +1069,7 @@ class LaporanHarianRepo:
             "judul_laporan": judul_laporan.strip(),
             "kriteria_penyaringan": kriteria_penyaringan,
             "narasi_draft": narasi_draft,
+            "isi_laporan_custom": isi_laporan_custom or "",
             "status_laporan": status_laporan,
             "file_docx_url": file_docx_url,
             "file_pdf_url": file_pdf_url,
@@ -1087,3 +1090,95 @@ class LaporanHarianRepo:
         if pdf_url:
             fields["file_pdf_url"] = pdf_url
         get_sanity_client().patch(laporan_id, set_fields=fields)
+
+
+# ==============================================================================
+# 10. LOGBOOK HARIAN REPOSITORY (Catatan Harian / Log Book Pusdalops BNPB)
+# ==============================================================================
+class LogbookHarianRepo:
+    PROJECTION = """{
+        _id,
+        nomor_logbook,
+        judul_logbook,
+        hari_periode,
+        tanggal_periode,
+        petugas_piket,
+        catatan_shift,
+        entries_json,
+        status_logbook,
+        exported_at,
+        "siklus": siklus->{_id, kode_siklus, waktu_buka, waktu_tutup, is_locked},
+        "disusun_oleh": disusun_oleh->{_id, nama, username, role},
+        "daftar_kejadian_ids": daftar_kejadian[]._ref
+    }"""
+
+    @classmethod
+    def list_by_cycle(cls, cycle_id: str) -> list[dict[str, Any]]:
+        rows = (
+            get_sanity_client().query(
+                f'*[_type == "logbookHarian" && siklus._ref == $cycleId] | order(nomor_logbook desc) {cls.PROJECTION}',
+                {"cycleId": cycle_id},
+            )
+            or []
+        )
+        for r in rows:
+            r["id"] = r["_id"]
+            r["exported_at_dt"] = parse_iso_wib(r.get("exported_at"))
+        return rows
+
+    @classmethod
+    def get_by_id(cls, logbook_id: str) -> Optional[dict[str, Any]]:
+        row = get_sanity_client().query(
+            f'*[_type == "logbookHarian" && (_id == $id || nomor_logbook == $id)][0] {cls.PROJECTION}',
+            {"id": logbook_id},
+        )
+        if row:
+            row["id"] = row["_id"]
+            row["exported_at_dt"] = parse_iso_wib(row.get("exported_at"))
+        return row
+
+    @classmethod
+    def save_logbook(
+        cls,
+        *,
+        siklus_id: str,
+        disusun_oleh_id: str,
+        daftar_kejadian_ids: list[str],
+        nomor_logbook: str,
+        judul_logbook: str,
+        hari_periode: str,
+        tanggal_periode: str,
+        petugas_piket: str,
+        catatan_shift: str,
+        entries_json: str,
+        status_logbook: str = "DRAFT",
+        doc_id: Optional[str] = None,
+    ) -> dict[str, Any]:
+        target_id = doc_id or make_id("logbook", nomor_logbook)
+        doc: dict[str, Any] = {
+            "_id": target_id,
+            "_type": "logbookHarian",
+            "siklus": ref(siklus_id),
+            "disusun_oleh": ref(disusun_oleh_id),
+            "daftar_kejadian": [keyed_ref(kid) for kid in daftar_kejadian_ids],
+            "nomor_logbook": nomor_logbook.strip(),
+            "judul_logbook": judul_logbook.strip(),
+            "hari_periode": hari_periode.strip(),
+            "tanggal_periode": tanggal_periode.strip(),
+            "petugas_piket": petugas_piket.strip(),
+            "catatan_shift": catatan_shift.strip(),
+            "entries_json": entries_json or "[]",
+            "status_logbook": status_logbook,
+        }
+        if status_logbook == "PUBLISHED":
+            doc["exported_at"] = now_wib().isoformat()
+        get_sanity_client().create_or_replace(doc)
+        doc["id"] = doc["_id"]
+        return doc
+
+    @classmethod
+    def mark_exported(cls, logbook_id: str) -> None:
+        get_sanity_client().patch(
+            logbook_id,
+            set_fields={"exported_at": now_wib().isoformat()},
+        )

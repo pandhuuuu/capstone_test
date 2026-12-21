@@ -25,19 +25,15 @@
       </select>
     </form>
   </div>
-  <button
-    type="button"
-    class="btn btn-wa"
-    onclick="copyWhatsAppSummary('{{ current_cycle.kode_siklus }}', '{% if active_draft %}{{ active_draft.id }}{% endif %}')"
-  >
+  <button type="button" class="btn btn-wa" onclick="exportLiveReport('wa')">
     Salin Format WA
   </button>
-  <a class="btn btn-navy" href="{% url 'export_pdf' %}?cycle={{ current_cycle.kode_siklus }}{% if active_draft %}&draft={{ active_draft.id }}{% endif %}">
+  <button type="button" class="btn btn-navy" onclick="exportLiveReport('pdf')">
     Unduh PDF (.pdf)
-  </a>
-  <a class="btn btn-primary" href="{% url 'export_word' %}?cycle={{ current_cycle.kode_siklus }}{% if active_draft %}&draft={{ active_draft.id }}{% endif %}">
+  </button>
+  <button type="button" class="btn btn-primary" onclick="exportLiveReport('docx')">
     Unduh Word (.docx)
-  </a>
+  </button>
 {% endblock %}
 
 {% block content %}
@@ -47,7 +43,8 @@
   <span>Pengungsi: <strong class="mono">{{ stats.total_mengungsi }}</strong> jiwa</span>
   <span>Rumah terdampak: <strong class="mono">{{ stats.total_rumah }}</strong> unit</span>
 </div>
-<!-- BLOK 1: PENYARINGAN KRITERIA LAPORAN (Collapsible agar editor & A4 preview langsung terlihat) -->
+
+<!-- BLOK 1: PENYARINGAN KRITERIA LAPORAN -->
 <details class="criteria-drawer" {% if criteria.kategori_ids or criteria.provinsi_nama or criteria.minimal_korban or criteria.minimal_rumah_rusak or criteria.hanya_isu_bantuan or not criteria.hanya_terverifikasi %}open{% endif %}>
   <summary>
     <span>1. Kriteria Penyaringan Kejadian Laporan</span>
@@ -119,28 +116,29 @@
   </div>
 </details>
 
-<!-- BLOK 2 & 3: EDITOR DRAFT + LIVE A4 OFFICIAL DOCUMENT PREVIEW -->
+<!-- BLOK 2 & 3: EDITOR DRAFT + LIVE EDITABLE A4 OFFICIAL DOCUMENT -->
 <div class="workspace-split">
   <div>
     <section class="panel panel-accent-top" aria-labelledby="draftFormHeading">
       <div class="panel-head">
         <div>
-          <h2 id="draftFormHeading" class="panel-title">2. Editor Draft Laporan Harian</h2>
-          <p class="panel-sub">Draft tersimpan ke arsip pusat sehingga dapat dilanjutkan lintas shift dan diekspor kapan saja.</p>
+          <h2 id="draftFormHeading" class="panel-title">2. Kontrol Draft &amp; Daftar Kejadian</h2>
+          <p class="panel-sub">Sunting metadata di sini atau klik langsung isi naskah A4 di kanan sebelum publish/unduh.</p>
         </div>
         {% if active_draft %}
         <span class="status-tag {% if active_draft.status_laporan == 'FINAL' %}verified{% else %}pending{% endif %}">
-          {{ active_draft.status_laporan }}
+          {% if active_draft.status_laporan == 'FINAL' %}PUBLISHED{% else %}{{ active_draft.status_laporan }}{% endif %}
         </span>
         {% endif %}
       </div>
       <div class="panel-body">
-        <form method="post" action="{% url 'save_report_draft' %}" style="display:flex; flex-direction:column; gap:0.85rem;">
+        <form id="reportDraftForm" method="post" action="{% url 'save_report_draft' %}" style="display:flex; flex-direction:column; gap:0.85rem;">
           {% csrf_token %}
           <input type="hidden" name="siklus_id" value="{{ current_cycle.id }}">
           {% if active_draft %}
           <input type="hidden" name="draft_id" value="{{ active_draft.id }}">
           {% endif %}
+          <input type="hidden" id="isiLaporanCustomInput" name="isi_laporan_custom" value="{{ custom_payload_json }}">
           <input type="hidden" name="hanya_terverifikasi" value="{% if criteria.hanya_terverifikasi %}1{% else %}0{% endif %}">
           <input type="hidden" name="kriteria_provinsi" value="{{ criteria.provinsi_nama }}">
           <input type="hidden" name="kriteria_min_korban" value="{{ criteria.minimal_korban|default:0 }}">
@@ -161,7 +159,7 @@
               <label class="form-label" for="statusLap">Status Dokumen</label>
               <select id="statusLap" name="status_laporan" class="field-select">
                 <option value="DRAFT" {% if not active_draft or active_draft.status_laporan == 'DRAFT' %}selected{% endif %}>DRAFT (Dalam Penyusunan)</option>
-                <option value="FINAL" {% if active_draft and active_draft.status_laporan == 'FINAL' %}selected{% endif %}>FINAL (Siap Distribusi Pimpinan)</option>
+                <option value="FINAL" {% if active_draft and active_draft.status_laporan == 'FINAL' %}selected{% endif %}>FINAL / PUBLISHED (Siap Distribusi)</option>
               </select>
             </div>
           </div>
@@ -173,7 +171,7 @@
 
           <div class="form-group">
             <label class="form-label" for="narasiLap">Narasi Ringkasan Situasi Umum</label>
-            <textarea id="narasiLap" name="narasi_draft" class="field-textarea" style="min-height:115px;" required>{{ default_narasi }}</textarea>
+            <textarea id="narasiLap" name="narasi_draft" class="field-textarea" style="min-height:110px;" required>{{ default_narasi }}</textarea>
           </div>
 
           <div>
@@ -181,7 +179,7 @@
               <span class="form-label">Kejadian yang Dimuat dalam Naskah ({{ filtered_events|length }} lolos kriteria)</span>
               <span class="mono form-hint" id="selectedEventCounter">{{ filtered_events|length }} dipilih</span>
             </div>
-            <div style="display:flex; flex-direction:column; gap:0.45rem; max-height:260px; overflow-y:auto; border:1px solid var(--border); padding:0.65rem; border-radius:var(--radius-sm); background:var(--surface-subtle);">
+            <div style="display:flex; flex-direction:column; gap:0.45rem; max-height:240px; overflow-y:auto; border:1px solid var(--border); padding:0.65rem; border-radius:var(--radius-sm); background:var(--surface-subtle);">
               {% for ev in filtered_events %}
               <label style="display:flex; align-items:flex-start; gap:0.5rem; padding:0.5rem; background:#FFFFFF; border:1px solid var(--border); border-radius:3px; cursor:pointer;">
                 <input type="checkbox" name="kejadian_ids" value="{{ ev.id }}" {% if ev.id in selected_event_ids %}checked{% endif %} style="margin-top:0.2rem;">
@@ -196,8 +194,10 @@
             </div>
           </div>
 
-          <div class="action-row" style="justify-content:flex-end;">
-            <button type="submit" class="btn btn-primary">Simpan Draft Laporan</button>
+          <div class="action-row" style="justify-content:flex-end; flex-wrap:wrap;">
+            <a class="btn" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">Draft Baru</a>
+            <button type="submit" name="submit_action" value="draft" class="btn btn-navy">Simpan Draft</button>
+            <button type="submit" name="submit_action" value="publish" class="btn btn-primary">Publish Laporan (Final)</button>
           </div>
         </form>
       </div>
@@ -215,18 +215,20 @@
     {% if drafts %}
     <section class="panel" aria-labelledby="savedDraftsHeading">
       <div class="panel-head">
-        <h2 id="savedDraftsHeading" class="panel-title">Riwayat Draft Tersimpan ({{ current_cycle.kode_siklus }})</h2>
+        <h2 id="savedDraftsHeading" class="panel-title">Riwayat Draft &amp; Terbitan ({{ current_cycle.kode_siklus }})</h2>
       </div>
       <div class="panel-body" style="display:flex; flex-direction:column; gap:0.5rem;">
         {% for d in drafts %}
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; padding:0.6rem 0.75rem; border:1px solid var(--border); border-radius:3px; background:var(--surface-subtle);">
           <div style="font-size:0.8rem;">
             <strong class="mono">{{ d.nomor_laporan }}</strong>
-            <span class="status-tag {% if d.status_laporan == 'FINAL' %}verified{% else %}pending{% endif %}" style="margin-left:0.35rem;">{{ d.status_laporan }}</span>
+            <span class="status-tag {% if d.status_laporan == 'FINAL' %}verified{% else %}pending{% endif %}" style="margin-left:0.35rem;">
+              {% if d.status_laporan == 'FINAL' %}PUBLISHED{% else %}{{ d.status_laporan }}{% endif %}
+            </span>
             <div class="form-hint">Penyusun: {{ d.disusun_oleh.nama|default:"-" }} | {{ d.daftar_kejadian_ids|length }} kejadian</div>
           </div>
           <div class="action-row">
-            <a class="btn btn-sm" href="?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">Buka Draft</a>
+            <a class="btn btn-sm" href="?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">Buka</a>
             <a class="btn btn-sm btn-navy" href="{% url 'export_pdf' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">PDF</a>
             <a class="btn btn-sm btn-primary" href="{% url 'export_word' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">DOCX</a>
           </div>
@@ -237,43 +239,66 @@
     {% endif %}
   </div>
 
-  <!-- PRATINJAU NASKAH RESMI A4 (Live Mirror) -->
+  <!-- PRATINJAU NASKAH RESMI A4 (LIVE EDITABLE) -->
   <div class="sticky-rail">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-      <h2 class="panel-title">3. Pratinjau Naskah Dinas (Live)</h2>
-      <span class="form-hint">Format cetak A4 Lapsit Bagian A</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
+      <div>
+        <h2 class="panel-title">3. Editor Langsung Naskah Dinas (Live Edit A4)</h2>
+        <span class="form-hint">Klik langsung teks di kertas A4 untuk mengedit isi laporan sebelum Publish atau Unduh.</span>
+      </div>
+      <span class="live-edit-badge" id="liveEditStatusBadge">Live Edit Aktif</span>
     </div>
-    <article class="a4-sheet" aria-label="Pratinjau naskah laporan harian">
+
+    <article class="a4-sheet is-live-editable" id="a4LiveSheet" aria-label="Editor langsung naskah laporan harian">
       <div class="doc-kop">
         <img src="{% static 'dashboard/images/logo_bnpb.png' %}" alt="Logo BNPB" width="44" height="44" style="display:block; margin:0 auto 0.45rem; object-fit:contain;">
         <h3>BADAN NASIONAL PENANGGULANGAN BENCANA<br>PUSAT PENGENDALIAN OPERASI PENANGGULANGAN BENCANA (PUSDALOPS-PB)</h3>
         <p>
-          <strong id="previewJudul">{{ default_judul }}</strong><br>
-          Periode: {{ current_cycle.range_display }} | Nomor: <span class="mono" id="previewNomor">{{ default_nomor }}</span>
+          <strong id="previewJudul" class="a4-editable" contenteditable="true" spellcheck="false">{{ default_judul }}</strong><br>
+          Periode: {{ current_cycle.range_display }} | Nomor: <span class="mono a4-editable" id="previewNomor" contenteditable="true" spellcheck="false">{{ default_nomor }}</span>
         </p>
       </div>
 
-      <p id="previewNarasi" style="margin:0 0 1rem; white-space:pre-line;">{{ default_narasi }}</p>
+      <h4 style="margin:0 0 0.35rem; font-family:var(--font-sans); font-size:0.8rem; letter-spacing:0.03em; color:var(--navy);">
+        I. RINGKASAN SITUASI UMUM
+      </h4>
+      <div id="previewNarasi" class="a4-editable a4-editable-block" contenteditable="true" style="margin:0 0 1rem; white-space:pre-line;">{{ default_narasi }}</div>
 
-      <h4 style="margin:0 0 0.6rem; font-family:var(--font-sans); font-size:0.82rem; letter-spacing:0.03em; color:var(--navy);">
-        BAGIAN A. RINCIAN KEJADIAN BENCANA
+      <h4 style="margin:0 0 0.6rem; font-family:var(--font-sans); font-size:0.8rem; letter-spacing:0.03em; color:var(--navy);">
+        II. BAGIAN A &mdash; RINCIAN KEJADIAN BENCANA
       </h4>
       {% for ev in filtered_events %}
       <div class="a4-event-item" data-event-id="{{ ev.id }}">
         <div style="font-family:var(--font-sans); font-weight:700; font-size:0.82rem; color:var(--navy);">
-          {{ forloop.counter }}. [{{ ev.jenis_bencana|upper }}] {% if ev.lead_article %}{{ ev.lead_article.judul }}{% else %}{{ ev.kode_kejadian }}{% endif %}
+          <span class="a4-event-num">{{ forloop.counter }}</span>. [{{ ev.jenis_bencana|upper }}]
+          <span class="a4-editable" data-ev-field="judul" contenteditable="true">{{ ev.rpt_judul }}</span>
         </div>
-        <div style="font-size:0.82rem; margin-top:0.25rem;">
-          <strong>Lokasi:</strong> {{ ev.wilayah_hierarchy }} | <strong>Waktu:</strong> {{ ev.waktu_kejadian_text }}<br>
-          <strong>Dampak:</strong> {{ ev.korban_meninggal }} MD, {{ ev.korban_luka }} Luka, {{ ev.korban_mengungsi }} Mengungsi, {{ ev.rumah_terendam|add:ev.rumah_rusak_berat|add:ev.rumah_rusak_sedang|add:ev.rumah_rusak_ringan }} Rumah Terdampak<br>
-          <strong>Upaya TRC:</strong> {{ ev.upaya }}<br>
-          <strong>Kondisi Mutakhir:</strong> {{ ev.kondisi_mutakhir }}
+        <div style="font-size:0.82rem; margin-top:0.3rem; display:flex; flex-direction:column; gap:0.2rem;">
+          <div><strong>Lokasi:</strong> <span class="a4-editable" data-ev-field="lokasi" contenteditable="true">{{ ev.rpt_lokasi }}</span></div>
+          <div><strong>Waktu:</strong> <span class="a4-editable" data-ev-field="waktu" contenteditable="true">{{ ev.rpt_waktu }}</span></div>
+          <div><strong>Kronologi:</strong> <span class="a4-editable" data-ev-field="kronologi" contenteditable="true">{{ ev.rpt_kronologi }}</span></div>
+          <div><strong>Dampak Korban:</strong> <span class="a4-editable" data-ev-field="dampak_korban" contenteditable="true">{{ ev.rpt_dampak_korban }}</span></div>
+          <div><strong>Kerusakan Fisik:</strong> <span class="a4-editable" data-ev-field="kerusakan" contenteditable="true">{{ ev.rpt_kerusakan }}</span></div>
+          <div><strong>Upaya TRC:</strong> <span class="a4-editable" data-ev-field="upaya" contenteditable="true">{{ ev.rpt_upaya }}</span></div>
+          <div><strong>Kondisi Mutakhir:</strong> <span class="a4-editable" data-ev-field="kondisi_mutakhir" contenteditable="true">{{ ev.rpt_kondisi }}</span></div>
+          <div><strong>Rujukan:</strong> <span class="a4-editable" data-ev-field="sumber" contenteditable="true">{{ ev.rpt_sumber }}</span></div>
         </div>
       </div>
       {% endfor %}
-      <p id="previewEmptyNote" class="form-hint" {% if filtered_events %}hidden{% endif %} style="margin:0; font-family:var(--font-sans);">
+      <p id="previewEmptyNote" class="form-hint" {% if filtered_events %}hidden{% endif %} style="margin:0 0 1rem; font-family:var(--font-sans);">
         Belum ada kejadian yang dicentang untuk dimuat ke dalam naskah laporan.
       </p>
+
+      <h4 style="margin:0.85rem 0 0.35rem; font-family:var(--font-sans); font-size:0.8rem; letter-spacing:0.03em; color:var(--navy);">
+        III. CATATAN TAMBAHAN &amp; PENUTUP (OPSIONAL)
+      </h4>
+      <div
+        id="previewCatatanPenutup"
+        class="a4-editable a4-editable-block"
+        contenteditable="true"
+        data-placeholder="Klik di sini untuk menambahkan catatan khusus pimpinan, imbauan kesiapsiagaan, atau penutup laporan..."
+        style="white-space:pre-line; min-height:2.4rem;"
+      >{{ default_catatan_penutup }}</div>
     </article>
   </div>
 </div>

@@ -46,6 +46,7 @@ def build_sitrep_pdf(
     judul_laporan: str = "",
     narasi_draft: str = "",
     disusun_oleh: str = "",
+    custom_payload: dict | None = None,
 ) -> io.BytesIO:
     """
     Menghasilkan dokumen resmi PDF format SITREP Bagian A Pusdalops BNPB
@@ -207,11 +208,14 @@ def build_sitrep_pdf(
             )
         )
     else:
+        custom_events = (custom_payload or {}).get("events") or {}
         for idx, ev in enumerate(verified_events, 1):
+            ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
+            ov = custom_events.get(ev_id) or {}
             lead = _get(ev, "lead_article") or {}
             jenis = _get(ev, "jenis_bencana", "Bencana")
-            title = _get(lead, "judul") or f"Kejadian {jenis}"
-            story.append(Paragraph(f"{idx}. [{escape(jenis.upper())}] {escape(title.upper())}", st_ev_title))
+            title = ov.get("judul") or _get(lead, "judul") or f"Kejadian {jenis}"
+            story.append(Paragraph(f"{idx}. [{escape(jenis.upper())}] {escape(str(title).upper())}", st_ev_title))
 
             berita_list = _get(ev, "berita_list") or []
             sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
@@ -226,7 +230,7 @@ def build_sitrep_pdf(
                 korban_parts.append(f"{_get(ev, 'korban_hilang')} Hilang")
             if int(_get(ev, "korban_mengungsi", 0)) > 0:
                 korban_parts.append(f"{_get(ev, 'korban_mengungsi')} Mengungsi")
-            korban_text = "; ".join(korban_parts) if korban_parts else "Nihil korban jiwa"
+            korban_text = ov.get("dampak_korban") or ("; ".join(korban_parts) if korban_parts else "Nihil korban jiwa")
 
             kerusakan_parts = []
             if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
@@ -241,20 +245,25 @@ def build_sitrep_pdf(
                 kerusakan_parts.append(f"{_get(ev, 'fasum')} fasilitas umum")
             if float(_get(ev, "luas_ha", 0)) > 0:
                 kerusakan_parts.append(f"{_get(ev, 'luas_ha')} Ha lahan terdampak")
-            kerusakan_text = "; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat"
+            kerusakan_text = ov.get("kerusakan") or ("; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat")
 
             attrs = [
-                ("Waktu Kejadian", _get(ev, "waktu_kejadian_text") or "Dalam konfirmasi"),
-                ("Lokasi", _get(ev, "wilayah_hierarchy") or "Wilayah Nasional"),
-                ("Kronologi", _get(lead, "isi_ringkas") or "-"),
+                ("Waktu Kejadian", ov.get("waktu") or _get(ev, "waktu_kejadian_text") or "Dalam konfirmasi"),
+                ("Lokasi", ov.get("lokasi") or _get(ev, "wilayah_hierarchy") or "Wilayah Nasional"),
+                ("Kronologi", ov.get("kronologi") or _get(lead, "isi_ringkas") or "-"),
                 ("Dampak Korban", korban_text),
                 ("Kerusakan Fisik", kerusakan_text),
-                ("Upaya Penanganan", _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."),
-                ("Kondisi Mutakhir", _get(ev, "kondisi_mutakhir") or "Situasi dalam pemantauan."),
-                ("Kode & Rujukan", f"{_get(ev, 'kode_kejadian')} — {sources_str} ({len(berita_list)} rujukan)"),
+                ("Upaya Penanganan", ov.get("upaya") or _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."),
+                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "Situasi dalam pemantauan."),
+                ("Kode & Rujukan", ov.get("sumber") or f"{_get(ev, 'kode_kejadian')} — {sources_str} ({len(berita_list)} rujukan)"),
             ]
             for label, val in attrs:
                 story.append(Paragraph(f"<b>{escape(label)}:</b> {escape(str(val))}", st_item))
+
+    catatan_penutup = ((custom_payload or {}).get("catatan_penutup") or "").strip()
+    if catatan_penutup:
+        story.append(Paragraph("IV. CATATAN TAMBAHAN &amp; PENUTUP", st_sec))
+        story.append(Paragraph(escape(catatan_penutup).replace("\n", "<br/>"), st_body))
 
     if disusun_oleh:
         story.append(Spacer(1, 14))

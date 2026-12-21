@@ -26,6 +26,7 @@ def build_sitrep_docx(
     judul_laporan: str = "",
     narasi_draft: str = "",
     disusun_oleh: str = "",
+    custom_payload: dict | None = None,
 ) -> io.BytesIO:
     """
     Menghasilkan dokumen resmi Microsoft Word (.docx) format SITREP Bagian A Pusdalops BNPB.
@@ -146,15 +147,18 @@ def build_sitrep_docx(
         r_empty.font.name = "Arial"
         r_empty.font.italic = True
     else:
+        custom_events = (custom_payload or {}).get("events") or {}
         for idx, ev in enumerate(verified_events, 1):
+            ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
+            ov = custom_events.get(ev_id) or {}
             lead = _get(ev, "lead_article") or {}
             jenis = _get(ev, "jenis_bencana", "Bencana")
-            title = _get(lead, "judul") or f"Kejadian {jenis}"
+            title = ov.get("judul") or _get(lead, "judul") or f"Kejadian {jenis}"
 
             p_ev_t = doc.add_paragraph()
             p_ev_t.paragraph_format.space_before = Pt(6)
             p_ev_t.paragraph_format.space_after = Pt(2)
-            r_ev_t = p_ev_t.add_run(f"{idx}. [{jenis.upper()}] {title.upper()}")
+            r_ev_t = p_ev_t.add_run(f"{idx}. [{jenis.upper()}] {str(title).upper()}")
             r_ev_t.font.name = "Arial"
             r_ev_t.font.size = Pt(10)
             r_ev_t.font.bold = True
@@ -172,7 +176,7 @@ def build_sitrep_docx(
                 korban_parts.append(f"{_get(ev, 'korban_hilang')} Hilang")
             if int(_get(ev, "korban_mengungsi", 0)) > 0:
                 korban_parts.append(f"{_get(ev, 'korban_mengungsi')} Mengungsi")
-            korban_text = "; ".join(korban_parts) if korban_parts else "Nihil korban jiwa"
+            korban_text = ov.get("dampak_korban") or ("; ".join(korban_parts) if korban_parts else "Nihil korban jiwa")
 
             kerusakan_parts = []
             if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
@@ -187,18 +191,18 @@ def build_sitrep_docx(
                 kerusakan_parts.append(f"{_get(ev, 'fasum')} fasilitas umum terdampak")
             if float(_get(ev, "luas_ha", 0)) > 0:
                 kerusakan_parts.append(f"{_get(ev, 'luas_ha')} Ha lahan terdampak")
-            kerusakan_text = "; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat"
+            kerusakan_text = ov.get("kerusakan") or ("; ".join(kerusakan_parts) if kerusakan_parts else "Nihil kerusakan berat")
 
             attrs = [
-                ("Waktu Kejadian", _get(ev, "waktu_kejadian_text") or "Dalam konfirmasi"),
-                ("Lokasi Kejadian", _get(ev, "wilayah_hierarchy") or "Wilayah Nasional"),
-                ("Kronologi Ringkas", _get(lead, "isi_ringkas") or "-"),
+                ("Waktu Kejadian", ov.get("waktu") or _get(ev, "waktu_kejadian_text") or "Dalam konfirmasi"),
+                ("Lokasi Kejadian", ov.get("lokasi") or _get(ev, "wilayah_hierarchy") or "Wilayah Nasional"),
+                ("Kronologi Ringkas", ov.get("kronologi") or _get(lead, "isi_ringkas") or "-"),
                 ("Korban Jiwa & Pengungsi", korban_text),
                 ("Kerusakan Materil & Sarpras", kerusakan_text),
-                ("Upaya Penanganan TRC", _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."),
-                ("Kondisi Mutakhir", _get(ev, "kondisi_mutakhir") or "Situasi dalam pemantauan."),
+                ("Upaya Penanganan TRC", ov.get("upaya") or _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."),
+                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "Situasi dalam pemantauan."),
                 ("Kode & Status", f"{_get(ev, 'kode_kejadian')} ({_get(ev, 'status_verifikasi')})"),
-                ("Sumber Rujukan", f"{sources_str} ({len(berita_list)} rujukan)"),
+                ("Sumber Rujukan", ov.get("sumber") or f"{sources_str} ({len(berita_list)} rujukan)"),
             ]
 
             for label, val in attrs:
@@ -214,6 +218,20 @@ def build_sitrep_docx(
                 r_val = p_line.add_run(str(val))
                 r_val.font.name = "Arial"
                 r_val.font.size = Pt(9.5)
+
+    catatan_penutup = ((custom_payload or {}).get("catatan_penutup") or "").strip()
+    if catatan_penutup:
+        p_cp_h = doc.add_paragraph()
+        p_cp_h.paragraph_format.space_before = Pt(10)
+        r_cph = p_cp_h.add_run("IV. CATATAN TAMBAHAN & PENUTUP")
+        r_cph.font.name = "Arial"
+        r_cph.font.size = Pt(10.5)
+        r_cph.font.bold = True
+
+        p_cp = doc.add_paragraph()
+        r_cp = p_cp.add_run(catatan_penutup)
+        r_cp.font.name = "Arial"
+        r_cp.font.size = Pt(9.5)
 
     if disusun_oleh:
         p_foot = doc.add_paragraph()

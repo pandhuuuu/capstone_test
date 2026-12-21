@@ -7,7 +7,12 @@ def _get(obj, key, default=""):
     return getattr(obj, key, default)
 
 
-def format_wa_sitrep(verified_events: list[dict], current_cycle: dict, narasi_draft: str = "") -> str:
+def format_wa_sitrep(
+    verified_events: list[dict],
+    current_cycle: dict,
+    narasi_draft: str = "",
+    custom_payload: dict | None = None,
+) -> str:
     """
     Menghasilkan ringkasan teks laporan situasi terkluster (A, B, C...)
     yang siap disiarkan ke WhatsApp Pimpinan dan Posko Pusdalops BNPB.
@@ -25,6 +30,7 @@ def format_wa_sitrep(verified_events: list[dict], current_cycle: dict, narasi_dr
         lines.append(narasi_draft.strip())
         lines.append("")
 
+    custom_events = (custom_payload or {}).get("events") or {}
     if not verified_events:
         lines.append("Nihil kejadian bencana terverifikasi pada siklus pemantauan ini.")
     else:
@@ -34,6 +40,8 @@ def format_wa_sitrep(verified_events: list[dict], current_cycle: dict, narasi_dr
         letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
         for ev in sorted_events:
+            ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
+            ov = custom_events.get(ev_id) or {}
             jenis = _get(ev, "jenis_bencana", "Lainnya")
             if jenis != current_cluster:
                 current_cluster = jenis
@@ -42,11 +50,12 @@ def format_wa_sitrep(verified_events: list[dict], current_cycle: dict, narasi_dr
                 lines.append(f"*{cluster_label}. {current_cluster.upper()}*")
 
             lead = _get(ev, "lead_article") or {}
-            title = _get(lead, "judul") or jenis
-            loc = _get(ev, "wilayah_hierarchy") or "Wilayah Terdampak"
+            title = ov.get("judul") or _get(lead, "judul") or jenis
+            loc = ov.get("lokasi") or _get(ev, "wilayah_hierarchy") or "Wilayah Terdampak"
+            waktu = ov.get("waktu") or _get(ev, "waktu_kejadian_text") or "-"
             lines.append(f"- *{title}*")
             lines.append(f"  Lokasi: {loc}")
-            lines.append(f"  Waktu: {_get(ev, 'waktu_kejadian_text') or '-'}")
+            lines.append(f"  Waktu: {waktu}")
 
             korban = []
             if int(_get(ev, "korban_meninggal", 0)) > 0:
@@ -57,10 +66,15 @@ def format_wa_sitrep(verified_events: list[dict], current_cycle: dict, narasi_dr
                 korban.append(f"{_get(ev, 'korban_hilang')} Hilang")
             if int(_get(ev, "korban_mengungsi", 0)) > 0:
                 korban.append(f"{_get(ev, 'korban_mengungsi')} Mengungsi")
-            dampak_str = ", ".join(korban) if korban else "Nihil korban jiwa"
+            dampak_str = ov.get("dampak_korban") or (", ".join(korban) if korban else "Nihil korban jiwa")
             lines.append(f"  Dampak: {dampak_str}")
-            lines.append(f"  Kondisi: {_get(ev, 'kondisi_mutakhir') or '-'}")
+            lines.append(f"  Kondisi: {ov.get('kondisi_mutakhir') or _get(ev, 'kondisi_mutakhir') or '-'}")
             lines.append("")
+
+    catatan_penutup = ((custom_payload or {}).get("catatan_penutup") or "").strip()
+    if catatan_penutup:
+        lines.append(catatan_penutup)
+        lines.append("")
 
     lines.append("----------------------------------------")
     lines.append("Demikian dilaporkan. Pusdalops-PB BNPB Siaga 24 Jam.")
