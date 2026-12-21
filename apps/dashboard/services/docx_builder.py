@@ -357,7 +357,7 @@ def build_sitrep_docx(
     if not officers and disusun_oleh:
         officers = [disusun_oleh]
 
-    t_piket = doc.add_table(rows=12, cols=2)
+    t_piket = doc.add_table(rows=7, cols=2)
     t_piket.style = "Table Grid"
     t_piket.alignment = WD_TABLE_ALIGNMENT.LEFT
 
@@ -385,8 +385,8 @@ def build_sitrep_docx(
         r.font.size = Pt(9)
         r.font.bold = True
 
-    # Rows 2..11: Always 10 numbered rows (1..10)
-    for idx in range(10):
+    # Rows 2..6: Always 5 numbered rows (1..5)
+    for idx in range(5):
         row = t_piket.rows[idx + 2]
         c0, c1 = row.cells[0], row.cells[1]
         c0.width = Cm(1.4)

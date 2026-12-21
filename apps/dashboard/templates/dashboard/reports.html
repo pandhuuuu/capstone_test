@@ -28,10 +28,10 @@
   <button type="button" class="btn btn-wa" onclick="exportLiveReport('wa')">
     Salin Format WA
   </button>
-  <button type="button" class="btn btn-navy" onclick="exportLiveReport('pdf')">
+  <button type="button" class="btn btn-pdf" onclick="exportLiveReport('pdf')">
     Unduh PDF (.pdf)
   </button>
-  <button type="button" class="btn btn-primary" onclick="exportLiveReport('docx')">
+  <button type="button" class="btn btn-info" onclick="exportLiveReport('docx')">
     Unduh Word (.docx)
   </button>
 {% endblock %}
@@ -175,7 +175,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="petugasPiketReport">Petugas Shift Dit. Koordalops BNPB (1 nama per baris, maks. 10)</label>
+            <label class="form-label" for="petugasPiketReport">Petugas Shift Dit. Koordalops BNPB (1 nama per baris, maks. 5)</label>
             <textarea id="petugasPiketReport" class="field-textarea" style="min-height:85px;" placeholder="Masukkan nama petugas shift...">{{ default_petugas_piket }}</textarea>
           </div>
 
@@ -202,7 +202,7 @@
           <div class="action-row" style="justify-content:flex-end; flex-wrap:wrap;">
             <a class="btn" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">Draft Baru</a>
             <button type="submit" name="submit_action" value="draft" class="btn btn-navy">Simpan Draft</button>
-            <button type="submit" name="submit_action" value="publish" class="btn btn-primary">Publish Laporan (Final)</button>
+            <button type="submit" name="submit_action" value="publish" class="btn btn-success">Publish Laporan (Final)</button>
           </div>
         </form>
       </div>
@@ -234,8 +234,8 @@
           </div>
           <div class="action-row">
             <a class="btn btn-sm" href="?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">Buka</a>
-            <a class="btn btn-sm btn-navy" href="{% url 'export_pdf' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">PDF</a>
-            <a class="btn btn-sm btn-primary" href="{% url 'export_word' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">DOCX</a>
+            <a class="btn btn-sm btn-pdf" href="{% url 'export_pdf' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">PDF</a>
+            <a class="btn btn-sm btn-info" href="{% url 'export_word' %}?cycle={{ current_cycle.kode_siklus }}&draft={{ d.id }}">DOCX</a>
           </div>
         </div>
         {% endfor %}

@@ -982,13 +982,62 @@ a:hover {
 }
 
 .btn-danger {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+
+.btn-danger:hover {
   background: #B91C1C;
   border-color: #B91C1C;
   color: #FFFFFF;
 }
 
-.btn-danger:hover {
+.btn-success {
+  background: #15803D;
+  border-color: #15803D;
+  color: #FFFFFF;
+}
+
+.btn-success:hover {
+  background: #166534;
+  border-color: #166534;
+  color: #FFFFFF;
+}
+
+.btn-info {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+}
+
+.btn-info:hover {
+  background: #1E40AF;
+  border-color: #1E40AF;
+  color: #FFFFFF;
+}
+
+.btn-pdf {
+  background: #B91C1C;
+  border-color: #B91C1C;
+  color: #FFFFFF;
+}
+
+.btn-pdf:hover {
   background: #991B1B;
+  border-color: #991B1B;
+  color: #FFFFFF;
+}
+
+.btn-warning {
+  background: #D97706;
+  border-color: #D97706;
+  color: #FFFFFF;
+}
+
+.btn-warning:hover {
+  background: #B45309;
+  border-color: #B45309;
   color: #FFFFFF;
 }
 

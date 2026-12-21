@@ -192,7 +192,7 @@ def build_logbook_docx(
         r.font.size = Pt(9)
         r.font.bold = True
 
-    for idx in range(10):
+    for idx in range(5):
         rc = t_off.add_row().cells
         rc[0].width = Cm(1.4)
         rc[1].width = Cm(8.5)
@@ -386,7 +386,7 @@ def build_logbook_pdf(
     story.append(Spacer(1, 10))
     story.append(Paragraph(f"<b>{escape(tanggal_periode or str(current_cycle.get('kode_siklus', '')))}</b>", st_meta))
     off_rows = [[Paragraph("No.", st_th), Paragraph("PETUGAS PIKET PUSDALOPS", st_th)]]
-    for idx in range(10):
+    for idx in range(5):
         name = officers[idx] if idx < len(officers) else ""
         off_rows.append([Paragraph(str(idx + 1), st_td_center), Paragraph(escape(name), st_td)])
     t_off = Table(off_rows, colWidths=[1.3 * cm, 8.5 * cm], hAlign="LEFT")

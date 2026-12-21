@@ -961,7 +961,7 @@ def logbook_workspace(request):
         active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
         if user.get("nama") and user["nama"] not in active_names:
             active_names.insert(0, user["nama"])
-        default_petugas = "\n".join(active_names[:10]) if active_names else user.get("nama", "Petugas Piket")
+        default_petugas = "\n".join(active_names[:5]) if active_names else user.get("nama", "Petugas Piket")
 
     # Map semua kejadian siklus ke template baris logbook agar user bisa menambah/sinkronisasi instan
     event_templates = {
@@ -980,7 +980,7 @@ def logbook_workspace(request):
     petugas_list = [p.strip() for p in default_petugas.splitlines() if p.strip()]
     petugas_rows = [
         {"no": idx + 1, "nama": petugas_list[idx] if idx < len(petugas_list) else ""}
-        for idx in range(10)
+        for idx in range(5)
     ]
 
     context = _base_context(request, active_menu="logbook", current_cycle=active_cycle)
@@ -1315,12 +1315,12 @@ def report_workspace(request):
         active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
         if request.sanity_user.get("nama") and request.sanity_user["nama"] not in active_names:
             active_names.insert(0, request.sanity_user["nama"])
-        default_petugas_piket = "\n".join(active_names[:10])
+        default_petugas_piket = "\n".join(active_names[:5])
 
     piket_names = [n.strip() for n in default_petugas_piket.splitlines() if n.strip()]
     petugas_piket_rows = [
         {"no": idx + 1, "nama": piket_names[idx] if idx < len(piket_names) else ""}
-        for idx in range(10)
+        for idx in range(5)
     ]
 
     cat_counter: dict[str, int] = {}

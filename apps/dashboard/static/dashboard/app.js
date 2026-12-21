@@ -655,7 +655,7 @@ function renderLogbookRows() {
     tdAct.style.paddingTop = "0.5rem";
     const delBtn = document.createElement("button");
     delBtn.type = "button";
-    delBtn.className = "btn btn-sm";
+    delBtn.className = "btn btn-sm btn-danger";
     delBtn.title = "Hapus baris ini";
     delBtn.textContent = "Hapus";
     delBtn.addEventListener("click", () => removeLogbookRow(idx));

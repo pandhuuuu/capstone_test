@@ -331,7 +331,7 @@ def build_sitrep_pdf(
     story.append(tbl)
     story.append(Paragraph("Sumber: Pusat Data Informasi dan Komunikasi Kebencanaan BNPB", st_cap))
 
-    # H. Petugas Piket (10 rows)
+    # H. Petugas Piket (5 rows)
     story.append(Paragraph(f"H. Petugas Piket: {escape(tanggal_laporan)}", st_sec))
     piket_raw = (custom.get("petugas_piket") or "").strip()
     officers = [ln.strip() for ln in piket_raw.splitlines() if ln.strip()]
@@ -342,7 +342,7 @@ def build_sitrep_pdf(
         ["OPERATOR DIT. KOORDALOPS BNPB", ""],
         ["No.", "PETUGAS SHIFT"],
     ]
-    for idx in range(10):
+    for idx in range(5):
         piket_rows.append([str(idx + 1), officers[idx] if idx < len(officers) else ""])
 
     t_piket = Table(piket_rows, colWidths=[1.4 * cm, 11.0 * cm], hAlign="LEFT")

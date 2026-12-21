@@ -88,7 +88,7 @@ def format_wa_sitrep(
     piket_raw = (custom.get("petugas_piket") or "").strip()
     if piket_raw:
         lines.append(f"*H. Petugas Piket ({tanggal_laporan}):*")
-        for i, name in enumerate([n.strip() for n in piket_raw.splitlines() if n.strip()][:10], 1):
+        for i, name in enumerate([n.strip() for n in piket_raw.splitlines() if n.strip()][:5], 1):
             lines.append(f"{i}. {name}")
         lines.append("")
 
