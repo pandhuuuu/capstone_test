@@ -1,6 +1,6 @@
 # Sanity Studio & 9 Skema Database — Pusdalops BNPB
 
-Folder ini berisi konfigurasi **Sanity Studio v3** dan **9 skema dokumen** yang selaras 1:1 dengan [REVISI_ERD_DAN_CLASS_DIAGRAM.md](../docs/specs/REVISI_ERD_DAN_CLASS_DIAGRAM.md):
+Folder ini berisi konfigurasi **Sanity Studio v3** dan **9 skema dokumen** yang selaras 1:1 dengan ERD & Class Diagram sistem:
 
 1. `pengguna` (`PENGGUNA`)
 2. `pengaturanSistem` (`PENGATURAN_SISTEM`)
