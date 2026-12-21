@@ -44,21 +44,73 @@
   <span>Rumah terdampak: <strong class="mono">{{ stats.total_rumah }}</strong> unit</span>
 </div>
 
-<!-- BLOK 1: PENYARINGAN KRITERIA LAPORAN -->
+<!-- BLOK 1: PENYARINGAN KRITERIA LAPORAN (SOP RESMI BNPB) -->
+<div class="sop-preset-bar" role="navigation" aria-label="Filter cepat standar SOP BNPB">
+  <span class="sop-preset-label">Standar SOP BNPB:</span>
+  <a class="tab-btn {% if criteria.sop_mode == 'semua' or not criteria.sop_mode %}is-active{% endif %}"
+     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=semua">
+    <span>Semua Kejadian</span>
+    <span class="tab-count">{{ sop_counts.semua }}</span>
+  </a>
+  <a class="tab-btn {% if criteria.sop_mode == 'laporan_harian' %}is-active{% endif %}"
+     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=laporan_harian">
+    <span>Ambang Laporan Harian</span>
+    <span class="tab-count">{{ sop_counts.laporan_harian }}</span>
+  </a>
+  <a class="tab-btn {% if criteria.sop_mode == 'laporan_menonjol' %}is-active{% endif %}"
+     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=laporan_menonjol">
+    <span>Laporan Menonjol (Lapjol)</span>
+    <span class="tab-count">{{ sop_counts.laporan_menonjol }}</span>
+  </a>
+  <a class="tab-btn {% if criteria.sop_mode == 'gateway' %}is-active{% endif %}"
+     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=gateway">
+    <span>Kriteria Gateway</span>
+    <span class="tab-count">{{ sop_counts.gateway }}</span>
+  </a>
+</div>
+
 <details class="criteria-drawer" {% if criteria.kategori_ids or criteria.provinsi_nama or criteria.minimal_korban or criteria.minimal_rumah_rusak or criteria.hanya_isu_bantuan or not criteria.hanya_terverifikasi %}open{% endif %}>
   <summary>
-    <span>1. Kriteria Penyaringan Kejadian Laporan</span>
+    <span>1. Kriteria Penyaringan &amp; Panduan Ambang Batas Resmi BNPB</span>
     <span class="form-hint">
-      {% if criteria.hanya_terverifikasi %}Hanya Terverifikasi{% else %}Semua Status{% endif %}
+      SOP: {% if criteria.sop_mode == 'laporan_harian' %}Laporan Harian{% elif criteria.sop_mode == 'laporan_menonjol' %}Lapjol (Cut-off 18.00){% elif criteria.sop_mode == 'gateway' %}Gateway{% else %}Semua{% endif %}
+      | {% if criteria.hanya_terverifikasi %}Hanya Terverifikasi{% else %}Semua Status{% endif %}
       {% if criteria.provinsi_nama %} | Prov: {{ criteria.provinsi_nama }}{% endif %}
-      {% if criteria.kategori_ids %} | {{ criteria.kategori_ids|length }} kategori dipilih{% endif %}
-      {% if criteria.minimal_korban %} | Min. korban {{ criteria.minimal_korban }}{% endif %}
-      (klik untuk ubah kriteria)
+      (klik untuk rincian &amp; panduan SOP)
     </span>
   </summary>
   <div class="panel-body">
-    <form method="get" action="{% url 'report_workspace' %}">
+    <div class="sop-guide-grid" aria-label="Ringkasan ambang batas resmi BNPB">
+      <div class="sop-guide-card">
+        <strong>Ambang Batas Laporan Harian</strong>
+        <ul>
+          <li>MD &ge; 1, Hilang &ge; 1, Luka Berat &ge; 1, atau Luka &ge; 5 jiwa</li>
+          <li>Terdampak / Mengungsi &ge; 50 jiwa (&ge; 13 KK)</li>
+          <li>Rumah / Fasum rusak &ge; 5 unit, atau Lahan &ge; 1 Ha</li>
+          <li><em>Pengecualian:</em> Bantuan nasional, atensi pimpinan, Gempa M &gt; 5 / berdampak, Tsunami, Erupsi, Konflik Sosial</li>
+        </ul>
+      </div>
+      <div class="sop-guide-card">
+        <strong>Laporan Menonjol (Lapjol &mdash; Cut-off 18.00 WIB)</strong>
+        <ul>
+          <li>Banjir/Kekeringan: &ge; 200 jiwa (50 KK), &ge; 10 Ha, atau ada MD/Hilang/LB</li>
+          <li>Longsor/Cuaca/Abrasi: &ge; 80 jiwa (20 KK), &ge; 10 unit rusak, atau ada MD/Hilang/LB</li>
+          <li>Karhutla: &ge; 2 Ha atau 6 prov prioritas (Riau, Jambi, Sumsel, Kalbar, Kalteng, Kalsel)</li>
+        </ul>
+      </div>
+      <div class="sop-guide-card">
+        <strong>Kriteria Gateway &amp; Catatan Penulisan</strong>
+        <ul>
+          <li>Gateway: &ge; 1 korban MD, &ge; 100 orang terdampak, atau &ge; 10 rumah RB</li>
+          <li>Update data terbaru ditandai <strong style="color:#1D4ED8;">warna biru</strong></li>
+          <li>Penetapan Status tulis jenis &amp; TMT (contoh: <em>Tanggap Darurat TMT 1/05/2025 s.d 7/05/2025</em>)</li>
+        </ul>
+      </div>
+    </div>
+
+    <form method="get" action="{% url 'report_workspace' %}" style="margin-top:0.85rem;">
       <input type="hidden" name="cycle" value="{{ current_cycle.kode_siklus }}">
+      <input type="hidden" name="sop_mode" value="{{ criteria.sop_mode|default:'semua' }}">
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label" for="critStatus">Status Kejadian</label>
@@ -139,6 +191,7 @@
           <input type="hidden" name="draft_id" value="{{ active_draft.id }}">
           {% endif %}
           <input type="hidden" id="isiLaporanCustomInput" name="isi_laporan_custom" value="{{ custom_payload_json }}">
+          <input type="hidden" name="kriteria_sop_mode" value="{{ criteria.sop_mode|default:'semua' }}">
           <input type="hidden" name="hanya_terverifikasi" value="{% if criteria.hanya_terverifikasi %}1{% else %}0{% endif %}">
           <input type="hidden" name="kriteria_provinsi" value="{{ criteria.provinsi_nama }}">
           <input type="hidden" name="kriteria_min_korban" value="{{ criteria.minimal_korban|default:0 }}">
@@ -196,10 +249,19 @@
                 <span style="font-size:0.8rem;">
                   <strong class="mono">{{ ev.kode_kejadian }}</strong> | {{ ev.jenis_bencana }} | {{ ev.wilayah_hierarchy }}
                   {% if ev.in_logbook %}
-                  <span class="status-tag verified" style="font-size:0.64rem; margin-left:0.25rem;">Dari Logbook</span>
+                  <span class="status-tag verified" style="font-size:0.63rem; margin-left:0.2rem;">Dari Logbook</span>
+                  {% endif %}
+                  {% if ev.sop.lolos_laporan_harian %}
+                  <span class="status-tag sop-harian" style="font-size:0.63rem;">Laporan Harian</span>
+                  {% endif %}
+                  {% if ev.sop.lolos_laporan_menonjol %}
+                  <span class="status-tag sop-lapjol" style="font-size:0.63rem;">Lapjol</span>
+                  {% endif %}
+                  {% if ev.sop.lolos_gateway %}
+                  <span class="status-tag sop-gateway" style="font-size:0.63rem;">Gateway</span>
                   {% endif %}
                   <br>
-                  <span class="form-hint">{% if ev.lead_article %}{{ ev.lead_article.judul }}{% endif %}</span>
+                  <span class="form-hint">{{ ev.sop.ringkasan_alasan }}</span>
                 </span>
               </label>
               {% empty %}
@@ -260,8 +322,14 @@
         <h2 class="panel-title">3. Editor Langsung Naskah Dinas (Live Edit A4)</h2>
         <span class="form-hint">Klik langsung teks di kertas A4 untuk mengedit isi laporan sebelum Publish atau Unduh.</span>
       </div>
-      <span class="live-edit-badge" id="liveEditStatusBadge">Live Edit Aktif</span>
+      <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+        <button type="button" id="toggleBlueUpdateBtn" class="btn btn-sm" onclick="toggleBlueUpdateMode()" title="Sesuai SOP BNPB: data yang diperbarui ditandai warna biru">
+          Mode Update Biru: OFF
+        </button>
+        <span class="live-edit-badge" id="liveEditStatusBadge">Live Edit Aktif</span>
+      </div>
     </div>
+    <script id="updatedFieldsJson" type="application/json">{{ updated_fields_json|safe }}</script>
 
     <article class="a4-sheet is-live-editable is-bnpb-official" id="a4LiveSheet" aria-label="Editor langsung naskah laporan harian resmi BNPB">
       <!-- KOP SURAT RESMI DIT. KOORDALOPS BNPB -->

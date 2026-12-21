@@ -30,6 +30,10 @@ from apps.dashboard.services import (
     build_sitrep_pdf,
     format_wa_sitrep,
 )
+from apps.dashboard.services.report_criteria import (
+    evaluate_event_criteria,
+    filter_events_by_sop_mode,
+)
 from apps.ingestion.services import run_live_ingestion_to_sanity
 from apps.sanity_client.client import SanityError, ref
 from apps.sanity_client.repositories import (
@@ -1575,7 +1579,7 @@ def _attach_report_preview_fields(
         ev["rpt_dampak_korban"] = ov.get("dampak_korban") or default_korban
         ev["rpt_kerusakan"] = ov.get("kerusakan") or default_kerusakan
         ev["rpt_upaya"] = ov.get("upaya") or lb_parsed.get("upaya") or (f"• {ev['upaya']}" if ev.get("upaya") else "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.")
-        ev["rpt_status"] = ov.get("status") or lb_parsed.get("status") or "• Dalam pemantauan Pusdalops BNPB dan BPBD setempat."
+        ev["rpt_status"] = ov.get("status") or lb_parsed.get("status") or "• Penetapan Status: Dalam pemantauan (format TMT: Tanggap Darurat TMT dd/mm/yyyy s.d dd/mm/yyyy)"
         ev["rpt_unsur"] = ov.get("unsur") or lb_parsed.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat."
         ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or lb_parsed.get("kondisi_mutakhir") or (f"• {ev['kondisi_mutakhir']}" if ev.get("kondisi_mutakhir") else "• Situasi kondusif dalam pemantauan.")
         ev["rpt_dokumentasi"] = ov.get("dokumentasi") or lb_parsed.get("dokumentasi") or (", ".join(links) if links else "Link")
@@ -1607,10 +1611,14 @@ def report_workspace(request):
 
     has_query_filter = any(
         k in request.GET
-        for k in ("hanya_terverifikasi", "kategori", "provinsi", "min_korban", "min_rumah", "hanya_isu_bantuan")
+        for k in ("hanya_terverifikasi", "kategori", "provinsi", "min_korban", "min_rumah", "hanya_isu_bantuan", "sop_mode")
     )
     if has_query_filter:
+        sop_mode = request.GET.get("sop_mode", "semua").strip().lower()
+        if sop_mode not in ("semua", "laporan_harian", "laporan_menonjol", "gateway"):
+            sop_mode = "semua"
         criteria = {
+            "sop_mode": sop_mode,
             "hanya_terverifikasi": request.GET.get("hanya_terverifikasi", "1") == "1",
             "kategori_ids": [k for k in request.GET.getlist("kategori") if k],
             "provinsi_nama": request.GET.get("provinsi", "").strip(),
@@ -1619,9 +1627,11 @@ def report_workspace(request):
             "hanya_isu_bantuan": request.GET.get("hanya_isu_bantuan") == "1",
         }
     elif active_draft and active_draft.get("kriteria_penyaringan"):
-        criteria = active_draft["kriteria_penyaringan"]
+        criteria = dict(active_draft["kriteria_penyaringan"])
+        criteria.setdefault("sop_mode", "semua")
     else:
         criteria = {
+            "sop_mode": "semua",
             "hanya_terverifikasi": True,
             "kategori_ids": [],
             "provinsi_nama": "",
@@ -1634,6 +1644,17 @@ def report_workspace(request):
     filtered_events, logbook_event_ids, latest_logbook = _merge_logbook_into_report_events(
         filtered_events, all_cycle_events, active_cycle
     )
+    for ev in filtered_events:
+        ev["sop"] = evaluate_event_criteria(ev)
+
+    sop_counts = {
+        "semua": len(filtered_events),
+        "laporan_harian": sum(1 for e in filtered_events if e["sop"]["lolos_laporan_harian"]),
+        "laporan_menonjol": sum(1 for e in filtered_events if e["sop"]["lolos_laporan_menonjol"]),
+        "gateway": sum(1 for e in filtered_events if e["sop"]["lolos_gateway"]),
+    }
+    filtered_events = filter_events_by_sop_mode(filtered_events, criteria.get("sop_mode", "semua"))
+
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(filtered_events, categories)
     stats = _aggregate_impacts(filtered_events)
 
@@ -1715,6 +1736,8 @@ def report_workspace(request):
             "selected_event_ids": selected_event_ids,
             "logbook_events_count": len(logbook_event_ids),
             "latest_logbook": latest_logbook,
+            "sop_counts": sop_counts,
+            "updated_fields_json": json.dumps(custom_payload.get("updated_fields") or {}, ensure_ascii=False),
             "categories": categories,
             "provinces": provinces,
             "criteria": criteria,
@@ -1771,6 +1794,7 @@ def save_report_draft(request):
         return redirect(f"/laporan/?cycle={active_cycle['kode_siklus']}")
 
     criteria = {
+        "sop_mode": request.POST.get("kriteria_sop_mode", "semua").strip().lower(),
         "hanya_terverifikasi": request.POST.get("hanya_terverifikasi") == "1",
         "kategori_ids": [k for k in request.POST.getlist("kriteria_kategori") if k],
         "provinsi_nama": request.POST.get("kriteria_provinsi", "").strip(),

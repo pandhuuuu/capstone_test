@@ -167,9 +167,11 @@ def build_sitrep_docx(
         r_empty.font.italic = True
     else:
         custom_events = custom.get("events") or {}
+        updated_fields_map = custom.get("updated_fields") or {}
         for idx, ev in enumerate(verified_events, 1):
             ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
             ov = custom_events.get(ev_id) or {}
+            ev_blue_fields = set(updated_fields_map.get(ev_id) or [])
             lead = _get(ev, "lead_article") or {}
             jenis = _get(ev, "jenis_bencana", "Bencana")
             rumpun = str(_get(ev, "rumpun_bencana", "")).upper()
@@ -225,24 +227,25 @@ def build_sitrep_docx(
             kerusakan_text = ov.get("kerusakan") or ("\n".join(kerusakan_parts) if kerusakan_parts else "• Dalam pendataan")
 
             attrs = [
-                ("Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan, False),
-                ("Kronologis", ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-", False),
-                ("Lokasi", ov.get("lokasi") or wilayah, False),
-                ("Korban Jiwa", korban_text, True),
-                ("Kerugian Materiil", kerusakan_text, True),
-                ("Upaya", ov.get("upaya") or _get(ev, "upaya") or "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.", True),
-                ("Status", ov.get("status") or "• Dalam pemantauan Pusdalops BNPB dan BPBD setempat.", True),
-                ("Unsur yang terlibat", ov.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat.", True),
-                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "• Situasi kondusif dalam pemantauan.", True),
-                ("Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link"), False),
+                ("update", "Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan, False),
+                ("kronologi", "Kronologis", ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-", False),
+                ("lokasi", "Lokasi", ov.get("lokasi") or wilayah, False),
+                ("dampak_korban", "Korban Jiwa", korban_text, True),
+                ("kerusakan", "Kerugian Materiil", kerusakan_text, True),
+                ("upaya", "Upaya", ov.get("upaya") or _get(ev, "upaya") or "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.", True),
+                ("status", "Status", ov.get("status") or "• Penetapan Status: Dalam pemantauan.", True),
+                ("unsur", "Unsur yang terlibat", ov.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat.", True),
+                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "• Situasi kondusif dalam pemantauan.", True),
+                ("dokumentasi", "Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link"), False),
             ]
 
-            for label, val, is_multiline in attrs:
+            for field_key, label, val, is_multiline in attrs:
                 p_line = doc.add_paragraph()
                 p_line.paragraph_format.left_indent = Inches(0.22)
                 p_line.paragraph_format.space_before = Pt(1.5)
                 p_line.paragraph_format.space_after = Pt(1.5)
 
+                is_blue = field_key in ev_blue_fields
                 r_label = p_line.add_run(f"➢ {label}: ")
                 r_label.font.name = "Arial"
                 r_label.font.size = Pt(9.2)
@@ -258,6 +261,8 @@ def build_sitrep_docx(
                         r_sv = p_sub.add_run(sub_line.strip())
                         r_sv.font.name = "Arial"
                         r_sv.font.size = Pt(9.2)
+                        if is_blue:
+                            r_sv.font.color.rgb = RGBColor(29, 78, 216)
                 else:
                     r_val = p_line.add_run(val_str)
                     r_val.font.name = "Arial"
@@ -265,6 +270,8 @@ def build_sitrep_docx(
                     if label == "Dokumentasi":
                         r_val.font.bold = True
                         r_val.font.underline = True
+                        r_val.font.color.rgb = RGBColor(29, 78, 216)
+                    elif is_blue:
                         r_val.font.color.rgb = RGBColor(29, 78, 216)
 
             sumber_val = ov.get("sumber") or f"Pusdalops BPBD / {sources_str} ({_get(ev, 'kode_kejadian')})"

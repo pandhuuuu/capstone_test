@@ -2431,6 +2431,85 @@ dialog.ops-dialog[open] {
   margin-top: 0.35rem;
 }
 
+/* SOP BNPB Preset Bar, Guide Grid, Badges & Blue Updated Data Highlight */
+.sop-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.sop-preset-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--navy);
+  margin-right: 0.25rem;
+}
+
+.sop-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.sop-guide-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--navy);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
+.sop-guide-card strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--navy);
+}
+
+.sop-guide-card ul {
+  margin: 0;
+  padding-left: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  line-height: 1.38;
+}
+
+.status-tag.sop-harian {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #93C5FD;
+}
+
+.status-tag.sop-lapjol {
+  background: #FFF7ED;
+  color: #C2410C;
+  border-color: #FDBA74;
+}
+
+.status-tag.sop-gateway {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FCA5A5;
+}
+
+.a4-editable.is-updated-blue {
+  color: #1D4ED8 !important;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .sop-guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 900px) {
   .charts-grid-2 {
     grid-template-columns: 1fr;

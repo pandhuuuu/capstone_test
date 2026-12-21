@@ -204,10 +204,12 @@ def build_sitrep_pdf(
         )
     else:
         custom_events = custom.get("events") or {}
+        updated_fields_map = custom.get("updated_fields") or {}
         content_width = A4[0] - 3.6 * cm
         for idx, ev in enumerate(verified_events, 1):
             ev_id = str(_get(ev, "_id") or _get(ev, "id") or "")
             ov = custom_events.get(ev_id) or {}
+            ev_blue_fields = set(updated_fields_map.get(ev_id) or [])
             lead = _get(ev, "lead_article") or {}
             jenis = _get(ev, "jenis_bencana", "Bencana")
             rumpun = str(_get(ev, "rumpun_bencana", "")).upper()
@@ -265,23 +267,27 @@ def build_sitrep_pdf(
                 return escape(str(txt or "-")).replace("\n", "<br/>")
 
             attrs = [
-                ("Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan),
-                ("Kronologis", ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-"),
-                ("Lokasi", ov.get("lokasi") or wilayah),
-                ("Korban Jiwa", korban_text),
-                ("Kerugian Materiil", kerusakan_text),
-                ("Upaya", ov.get("upaya") or _get(ev, "upaya") or "- BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait."),
-                ("Status", ov.get("status") or "- Dalam pemantauan Pusdalops BNPB dan BPBD setempat."),
-                ("Unsur yang terlibat", ov.get("unsur") or "- BPBD, TNI, Polri, Relawan, dan Masyarakat."),
-                ("Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "- Situasi kondusif dalam pemantauan."),
-                ("Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link")),
+                ("update", "Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan),
+                ("kronologi", "Kronologis", ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-"),
+                ("lokasi", "Lokasi", ov.get("lokasi") or wilayah),
+                ("dampak_korban", "Korban Jiwa", korban_text),
+                ("kerusakan", "Kerugian Materiil", kerusakan_text),
+                ("upaya", "Upaya", ov.get("upaya") or _get(ev, "upaya") or "- BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait."),
+                ("status", "Status", ov.get("status") or "- Penetapan Status: Dalam pemantauan."),
+                ("unsur", "Unsur yang terlibat", ov.get("unsur") or "- BPBD, TNI, Polri, Relawan, dan Masyarakat."),
+                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "- Situasi kondusif dalam pemantauan."),
+                ("dokumentasi", "Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link")),
             ]
-            for label, val in attrs:
+            for field_key, label, val in attrs:
                 val_html = _fmt(val)
+                is_blue = field_key in ev_blue_fields
                 if label == "Dokumentasi":
                     val_html = f"<b><u><font color='#1D4ED8'>{val_html}</font></u></b>"
-                elif "\n" in str(val):
-                    val_html = f"<br/>{val_html}"
+                else:
+                    if is_blue:
+                        val_html = f"<font color='#1D4ED8'>{val_html}</font>"
+                    if "\n" in str(val):
+                        val_html = f"<br/>{val_html}"
                 story.append(Paragraph(f"&#187; <b>{escape(label)}:</b> {val_html}", st_item))
 
             sumber_val = ov.get("sumber") or f"Pusdalops BPBD / {sources_str} ({_get(ev, 'kode_kejadian')})"

@@ -362,23 +362,47 @@ async function copyWhatsAppSummary(cycleCode = "", draftId = "") {
 }
 
 /* Live Editable A4 Document Preview & Export on /laporan/ */
+let __blueUpdateMode = false;
+
+function toggleBlueUpdateMode() {
+  __blueUpdateMode = !__blueUpdateMode;
+  const btn = document.getElementById("toggleBlueUpdateBtn");
+  if (btn) {
+    btn.textContent = __blueUpdateMode ? "Mode Update Biru: ON" : "Mode Update Biru: OFF";
+    btn.classList.toggle("btn-info", __blueUpdateMode);
+  }
+  showToast(
+    __blueUpdateMode
+      ? "Mode Update Biru aktif: data yang Anda sunting di A4 akan ditandai warna biru."
+      : "Mode Update Biru dimatikan."
+  );
+}
+
 function serializeLiveReportEdits() {
   const hiddenInput = document.getElementById("isiLaporanCustomInput");
   const sheet = document.getElementById("a4LiveSheet");
   if (!hiddenInput || !sheet) return null;
 
   const eventsMap = {};
+  const updatedFieldsMap = {};
   sheet.querySelectorAll(".a4-event-item[data-event-id]").forEach((item) => {
     const evId = item.dataset.eventId;
     if (!evId) return;
     const fields = {};
+    const blueList = [];
     item.querySelectorAll("[data-ev-field]").forEach((el) => {
       const key = el.dataset.evField;
       if (key) {
         fields[key] = (el.innerText || "").replace(/\r\n/g, "\n").trim();
+        if (el.classList.contains("is-updated-blue")) {
+          blueList.push(key);
+        }
       }
     });
     eventsMap[evId] = fields;
+    if (blueList.length) {
+      updatedFieldsMap[evId] = blueList;
+    }
   });
 
   const catatanEl = document.getElementById("previewCatatanPenutup");
@@ -394,6 +418,7 @@ function serializeLiveReportEdits() {
     tanggal_laporan: tanggalEl ? (tanggalEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
     petugas_piket: piketLines.join("\n"),
     events: eventsMap,
+    updated_fields: updatedFieldsMap,
     catatan_penutup: catatanEl ? (catatanEl.innerText || "").replace(/\r\n/g, "\n").trim() : "",
   };
   hiddenInput.value = JSON.stringify(payload);
@@ -559,7 +584,31 @@ function initLiveReportPreview() {
     markDirty();
   });
 
-  sheet?.addEventListener("input", () => {
+  // Pulihkan penanda warna biru dari draft tersimpan
+  const updNode = document.getElementById("updatedFieldsJson");
+  if (updNode && sheet) {
+    try {
+      const savedBlue = JSON.parse(updNode.textContent);
+      if (savedBlue && typeof savedBlue === "object") {
+        Object.entries(savedBlue).forEach(([evId, keys]) => {
+          const item = sheet.querySelector(`.a4-event-item[data-event-id="${CSS.escape(evId)}"]`);
+          if (!item || !Array.isArray(keys)) return;
+          keys.forEach((k) => {
+            const el = item.querySelector(`[data-ev-field="${CSS.escape(k)}"]`);
+            if (el) el.classList.add("is-updated-blue");
+          });
+        });
+      }
+    } catch {
+      /* ignore malformed JSON */
+    }
+  }
+
+  sheet?.addEventListener("input", (evt) => {
+    const target = evt.target;
+    if (__blueUpdateMode && target instanceof HTMLElement && target.dataset.evField) {
+      target.classList.add("is-updated-blue");
+    }
     serializeLiveReportEdits();
     markDirty();
   });
