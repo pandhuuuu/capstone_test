@@ -20,6 +20,7 @@ def detect_aid_issue(text):
     is_issue = len(matched) > 0
     return {
         "is_issue": is_issue,
+        "is_aid_issue": is_issue,
         "keywords": matched,
         "label": "PERINGATAN ISU LOGISTIK/BANTUAN" if is_issue else "INFORMASI KEJADIAN REGULER"
     }

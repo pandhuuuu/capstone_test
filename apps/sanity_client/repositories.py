@@ -439,16 +439,88 @@ class KategoriBencanaRepo:
         )
 
     @classmethod
-    def match_from_text(cls, text: str, categories: Optional[list[dict[str, Any]]] = None) -> Optional[dict[str, Any]]:
+    def _keyword_matches(cls, keyword: str, haystack: str) -> bool:
+        kw = (keyword or "").strip().lower()
+        if not kw:
+            return False
+        # Cegah false-positive kata 'rob' (misal Robert, Probolinggo)
+        if kw == "rob":
+            return bool(
+                re.search(
+                    r"\b(?:banjir\s+rob|air\s+rob|pasang\s+rob|gelombang\s+rob|"
+                    r"rob\s+(?:melanda|rendam|merendam|menerjang|menggenangi))\b",
+                    haystack,
+                )
+            )
+        # Abaikan penyebutan 'tsunami' yang dinegasikan BMKG ('tidak berpotensi tsunami')
+        if kw == "tsunami" and re.search(r"\btidak\s+berpotensi\s+tsunami\b", haystack):
+            cleaned = re.sub(r"\btidak\s+berpotensi\s+tsunami\b", " ", haystack)
+            return bool(re.search(r"\btsunami\b", cleaned))
+        return bool(re.search(r"\b" + re.escape(kw) + r"\b", haystack))
+
+    @classmethod
+    def match_from_text(
+        cls,
+        text: str,
+        categories: Optional[list[dict[str, Any]]] = None,
+        *,
+        title: str = "",
+    ) -> Optional[dict[str, Any]]:
+        """
+        Mencocokkan teks berita ke kategori bencana resmi dengan batas kata (\b...\b)
+        dan pembobotan judul > ringkasan. Mengembalikan None jika tidak cocok (TIDAK fallback ke Banjir).
+        """
         cats = categories if categories is not None else cls.list_all()
-        haystack = (text or "").lower()
+        if not cats:
+            return None
+
+        title_haystack = (title or "").lower()
+        full_haystack = (text or "").lower()
+        if not full_haystack.strip():
+            return None
+
+        # Prioritas tie-break saat dua kategori skornya sama (dampak utama > pemicu cuaca)
+        priority_order = {
+            "erupsi gunung api": 6,
+            "gempa bumi / tsunami": 5,
+            "tanah longsor": 4,
+            "karhutla": 3,
+            "banjir": 2,
+            "cuaca ekstrem": 1,
+        }
+
+        best_cat = None
+        best_score = 0
+        best_priority = -1
+
         for cat in cats:
-            if cat.get("nama_kategori", "").lower() in haystack:
-                return cat
-            for kw in cat.get("kata_kunci") or []:
-                if kw and kw.lower() in haystack:
-                    return cat
-        return cats[0] if cats else None
+            cat_name = (cat.get("nama_kategori") or "").strip().lower()
+            keywords = [k.strip().lower() for k in (cat.get("kata_kunci") or []) if k and k.strip()]
+            # Tambahkan sinonim aman yang konsisten per kategori
+            if "erupsi" in cat_name:
+                keywords.extend(["lava pijar", "guguran lava", "gunung meletus", "letusan gunung"])
+            elif "karhutla" in cat_name:
+                keywords.extend(["kebakaran lahan", "hutan terbakar"])
+            elif "cuaca ekstrem" in cat_name:
+                keywords.extend(["gelombang tinggi", "gelombang pasang", "abrasi", "cuaca buruk"])
+
+            terms = list(dict.fromkeys(([cat_name] if cat_name else []) + keywords))
+
+            score = 0
+            for term in terms:
+                if title_haystack and cls._keyword_matches(term, title_haystack):
+                    score += 4
+                elif cls._keyword_matches(term, full_haystack):
+                    score += 1
+
+            if score > 0:
+                prio = priority_order.get(cat_name, 0)
+                if score > best_score or (score == best_score and prio > best_priority):
+                    best_score = score
+                    best_priority = prio
+                    best_cat = cat
+
+        return best_cat
 
     @classmethod
     def upsert(
@@ -647,14 +719,19 @@ class KejadianBencanaRepo:
     def next_kode_kejadian(cls, kode_siklus: str) -> str:
         date_part = kode_siklus.replace("SIKLUS-", "")
         prefix = f"BNPB-{date_part}-"
-        count = (
+        existing_codes = (
             get_sanity_client().query(
-                'count(*[_type == "kejadianBencana" && string::startsWith(kode_kejadian, $prefix)])',
+                '*[_type == "kejadianBencana" && string::startsWith(kode_kejadian, $prefix)].kode_kejadian',
                 {"prefix": prefix},
             )
-            or 0
+            or []
         )
-        return f"{prefix}{int(count) + 1:03d}"
+        max_seq = 0
+        for code in existing_codes:
+            tail = str(code or "").replace(prefix, "", 1)
+            if tail.isdigit():
+                max_seq = max(max_seq, int(tail))
+        return f"{prefix}{max_seq + 1:03d}"
 
     @classmethod
     def create_event(

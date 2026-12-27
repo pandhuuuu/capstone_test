@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}?v=10">
 </head>
 <body class="login-shell">
   <header class="topbar">
@@ -37,32 +37,20 @@
           Sistem terpadu untuk pencatatan berita bencana dari BMKG dan media daring, verifikasi lapangan bersama BPBD daerah, serta penyusunan Laporan Harian Situasi Bencana sesuai siklus dinas 07:00 hingga 07:00 WIB.
         </p>
 
-        <table class="demo-table-dark">
-          <thead>
-            <tr>
-              <th>Peran Petugas</th>
-              <th>Username</th>
-              <th>Kata Sandi</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Petugas Verifikasi</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Pemantauan, grafik, verifikasi, koreksi, entri manual</span></td>
-              <td class="mono">verifikator</td>
-              <td class="mono">verifikator123</td>
-            </tr>
-            <tr>
-              <td><strong>Petugas Penyusun Laporan</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Saring kriteria, draft Lapsit, ekspor DOCX, PDF &amp; WA</span></td>
-              <td class="mono">penyusun</td>
-              <td class="mono">penyusun123</td>
-            </tr>
-            <tr>
-              <td><strong>Administrator</strong><br><span style="color:#CBD5E1; font-size:0.72rem;">Siklus 24 jam, kelola akun &amp; peran, pengaturan, master</span></td>
-              <td class="mono">admin</td>
-              <td class="mono">admin123</td>
-            </tr>
-          </tbody>
-        </table>
+        <div style="margin-top:1.1rem; display:flex; flex-direction:column; gap:0.55rem; font-size:0.8rem; color:#E2E8F0;">
+          <div style="padding:0.55rem 0.7rem; background:rgba(255,255,255,0.06); border-left:3px solid #EA580C; border-radius:3px;">
+            <strong style="color:#FFFFFF;">Pemantauan &amp; Verifikasi 24 Jam</strong><br>
+            <span style="color:#CBD5E1; font-size:0.74rem;">Integrasi berita kebencanaan, BMKG, entri manual BPBD, serta sinkronisasi otomatis ke Logbook.</span>
+          </div>
+          <div style="padding:0.55rem 0.7rem; background:rgba(255,255,255,0.06); border-left:3px solid #FACC15; border-radius:3px;">
+            <strong style="color:#FFFFFF;">Logbook &amp; Laporan Harian Resmi BNPB</strong><br>
+            <span style="color:#CBD5E1; font-size:0.74rem;">Penyaringan kriteria SOP BNPB, penyuntingan langsung (Live Edit A4), serta ekspor DOCX, PDF, &amp; WhatsApp.</span>
+          </div>
+          <div style="padding:0.55rem 0.7rem; background:rgba(255,255,255,0.06); border-left:3px solid #38BDF8; border-radius:3px;">
+            <strong style="color:#FFFFFF;">Kendali Siklus &amp; Jejak Audit</strong><br>
+            <span style="color:#CBD5E1; font-size:0.74rem;">Akses terbatas sesuai peran petugas dengan pencatatan riwayat perubahan pada setiap shift piket.</span>
+          </div>
+        </div>
       </div>
 
       <div style="border-top:1px solid var(--navy-border); padding-top:0.75rem; font-size:0.74rem; color:#CBD5E1;">

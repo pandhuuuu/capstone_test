@@ -2,7 +2,7 @@
 """
 Mesin deduplikasi teks berbasis TF-IDF + Cosine Similarity (Python murni).
 Dirancang ringan tanpa dependensi scikit-learn agar kompatibel dengan batas
-serverless Vercel (250 MB) dan cepat saat scraping berita harian.
+serverless Vercel (250 MB) dan akurat dalam memisahkan kejadian seismik berbeda wilayah.
 """
 import math
 import re
@@ -77,9 +77,91 @@ def pairwise_similarity(text_a: str, text_b: str) -> float:
     return mat[0][1] if len(mat) == 2 else 0.0
 
 
+def _same_seismic_event(art_a: dict, art_b: dict) -> bool:
+    """
+    Memeriksa apakah dua laporan seismik (BMKG/USGS) merujuk gempa yang sama
+    berdasarkan kedekatan waktu (<= 15 menit) dan jarak koordinat (<= 3.0 derajat) atau provinsi sama.
+    Mencegah template teks BMKG/USGS menggabungkan gempa di pulau berbeda.
+    """
+    ts_a = art_a.get("_pub_ts")
+    ts_b = art_b.get("_pub_ts")
+    if ts_a is not None and ts_b is not None:
+        if abs(ts_a - ts_b) > 900:  # > 15 menit -> pasti gempa berbeda
+            return False
+
+    lat_a, lon_a = art_a.get("lat"), art_a.get("lon")
+    lat_b, lon_b = art_b.get("lat"), art_b.get("lon")
+    if lat_a is not None and lon_a is not None and lat_b is not None and lon_b is not None:
+        return math.hypot(lat_a - lat_b, lon_a - lon_b) <= 3.0
+
+    prov_a = art_a.get("_prov_code")
+    prov_b = art_b.get("_prov_code")
+    if prov_a and prov_b:
+        return prov_a == prov_b
+
+    return False
+
+
+def _same_quake_cross_source(art_a: dict, art_b: dict) -> bool:
+    """
+    Mendeteksi dua berita/data gempa (BMKG + media berita, atau dua media berita)
+    yang melaporkan gempa yang sama berdasarkan kesamaan provinsi, magnitudo (<= 0.3),
+    dan rentang waktu <= 6 jam.
+    """
+    mag_a = art_a.get("magnitude")
+    mag_b = art_b.get("magnitude")
+    if mag_a is None or mag_b is None:
+        return False
+    if abs(float(mag_a) - float(mag_b)) > 0.3:
+        return False
+
+    prov_a = art_a.get("_prov_code")
+    prov_b = art_b.get("_prov_code")
+    if not prov_a or not prov_b or prov_a != prov_b:
+        return False
+
+    ts_a = art_a.get("_pub_ts")
+    ts_b = art_b.get("_pub_ts")
+    if ts_a is not None and ts_b is not None and abs(ts_a - ts_b) > 21600:  # 6 jam
+        return False
+
+    return True
+
+
 class DeduplicationEngine:
-    def __init__(self, threshold: float = 0.60):
+    def __init__(self, threshold: float = 0.60, high_threshold: float = 0.85):
         self.threshold = threshold
+        self.high_threshold = max(threshold, high_threshold)
+
+    def _should_merge(self, lead: dict, candidate: dict, sim_score: float) -> tuple[bool, float]:
+        is_seismic_a = lead.get("event_type") == "SEISMIC"
+        is_seismic_b = candidate.get("event_type") == "SEISMIC"
+
+        # Khusus pasangan data seismik BMKG/USGS: gunakan pencocokan waktu + koordinat/provinsi
+        if is_seismic_a and is_seismic_b:
+            if _same_seismic_event(lead, candidate):
+                return True, max(sim_score, 0.90)
+            return False, sim_score
+
+        # Pasangan berita gempa lintas sumber (misal BMKG vs Detik/TVRI) pada gempa & provinsi sama
+        cat_a = lead.get("_cat_id")
+        cat_b = candidate.get("_cat_id")
+        if cat_a and cat_a == cat_b and _same_quake_cross_source(lead, candidate):
+            return True, max(sim_score, 0.88)
+
+        if sim_score < self.threshold:
+            return False, sim_score
+
+        if cat_a and cat_b and cat_a != cat_b:
+            return False, sim_score
+
+        prov_a = lead.get("_prov_code")
+        prov_b = candidate.get("_prov_code")
+        if prov_a and prov_b and prov_a != prov_b:
+            # Beda provinsi hanya digabung jika teks sangat identik (lapis 1)
+            return sim_score >= self.high_threshold, sim_score
+
+        return True, sim_score
 
     def cluster_articles(self, articles: list[dict]) -> list[dict]:
         """
@@ -90,7 +172,7 @@ class DeduplicationEngine:
             return []
 
         cleaned_texts = [
-            clean_text(f"{a.get('title', '')} {a.get('summary', '')}")
+            clean_text(a.get("_raw_text") or f"{a.get('title', '')} {a.get('summary', '')}")
             for a in articles
         ]
         sim_matrix = compute_tfidf_similarity_matrix(cleaned_texts)
@@ -106,9 +188,12 @@ class DeduplicationEngine:
             visited.add(i)
 
             for j in range(i + 1, len(articles)):
-                if j not in visited and sim_matrix[i][j] >= self.threshold:
+                if j in visited:
+                    continue
+                ok, eff_score = self._should_merge(articles[i], articles[j], sim_matrix[i][j])
+                if ok:
                     item_copy = dict(articles[j])
-                    item_copy["similarity_score"] = round(sim_matrix[i][j], 4)
+                    item_copy["similarity_score"] = round(eff_score, 4)
                     current_cluster.append(item_copy)
                     visited.add(j)
 

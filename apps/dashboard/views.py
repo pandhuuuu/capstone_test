@@ -513,7 +513,9 @@ def create_manual_event(request):
 
     aid_info = detect_aid_issue(f"{judul} {kronologi}")
     is_isu_bantuan = request.POST.get("is_isu_bantuan") == "on" or (
-        bool(aid_info.get("is_aid_issue")) if isinstance(aid_info, dict) else bool(aid_info)
+        bool(aid_info.get("is_issue") or aid_info.get("is_aid_issue"))
+        if isinstance(aid_info, dict)
+        else bool(aid_info)
     )
 
     kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(current_cycle["kode_siklus"])
@@ -789,7 +791,7 @@ def merge_events(request):
 def sync_now(request):
     """Memicu scraping langsung BMKG + Google News RSS lalu deduplikasi & simpan ke Sanity."""
     try:
-        result = run_live_ingestion_to_sanity(max_new_events=6)
+        result = run_live_ingestion_to_sanity(max_new_events=8)
         code = 403 if result.get("status") == "locked" else 200
         return JsonResponse(result, status=code)
     except Exception as exc:
