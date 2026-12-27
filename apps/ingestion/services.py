@@ -1,13 +1,23 @@
 """
 Layanan scraping multi-sumber (BMKG, USGS Indonesia, RSS Media Nasional, & Google News)
-yang menulis langsung ke Sanity CMS dengan deduplikasi 2 lapis (TF-IDF Python murni),
-pencocokan wilayah 38 Provinsi / 514 Kab-Kota Kemendagri (auto-upsert), dan klasifikasi otomatis.
+yang menulis langsung ke Sanity CMS dengan penyaringan ketat bencana alam Indonesia,
+deduplikasi 2 lapis (TF-IDF Python murni + pencocokan seismik waktu/koordinat),
+pencocokan wilayah 38 Provinsi / 514 Kab-Kota Kemendagri (tanpa fallback palsu DKI Jakarta),
+dan klasifikasi otomatis.
 """
-import html
+from collections import deque
 import re
 from typing import Any
 
 from apps.analytics.deduplication import DeduplicationEngine, pairwise_similarity
+from apps.analytics.disaster_filter import (
+    extract_initial_impacts,
+    extract_magnitude,
+    is_recent_article,
+    is_relevant_disaster_article,
+    parse_published_datetime,
+    strip_html,
+)
 from apps.analytics.issue_tagger import detect_aid_issue
 from apps.analytics.kemendagri_matcher import KemendagriMatcher
 from apps.ingestion.adapters import (
@@ -27,10 +37,103 @@ from apps.sanity_client.repositories import (
     now_wib,
 )
 
+# Domain resmi pemda untuk membantu identifikasi provinsi jika judul tidak menyebut provinsi
+_GOV_DOMAIN_PROVINCE_HINTS = {
+    "acehprov.go.id": "ACEH",
+    "sumutprov.go.id": "SUMATERA UTARA",
+    "sumbarprov.go.id": "SUMATERA BARAT",
+    "riau.go.id": "RIAU",
+    "jambiprov.go.id": "JAMBI",
+    "sumselprov.go.id": "SUMATERA SELATAN",
+    "bengkuluprov.go.id": "BENGKULU",
+    "lampungprov.go.id": "LAMPUNG",
+    "babelprov.go.id": "KEPULAUAN BANGKA BELITUNG",
+    "kepriprov.go.id": "KEPULAUAN RIAU",
+    "jakarta.go.id": "DKI JAKARTA",
+    "jabarprov.go.id": "JAWA BARAT",
+    "jatengprov.go.id": "JAWA TENGAH",
+    "jogjaprov.go.id": "DI YOGYAKARTA",
+    "jatimprov.go.id": "JAWA TIMUR",
+    "bantenprov.go.id": "BANTEN",
+    "baliprov.go.id": "BALI",
+    "ntbprov.go.id": "NUSA TENGGARA BARAT",
+    "nttprov.go.id": "NUSA TENGGARA TIMUR",
+    "kalbarprov.go.id": "KALIMANTAN BARAT",
+    "kalteng.go.id": "KALIMANTAN TENGAH",
+    "kalselprov.go.id": "KALIMANTAN SELATAN",
+    "kaltimprov.go.id": "KALIMANTAN TIMUR",
+    "kaltaraprov.go.id": "KALIMANTAN UTARA",
+    "sulutprov.go.id": "SULAWESI UTARA",
+    "sultengprov.go.id": "SULAWESI TENGAH",
+    "sulselprov.go.id": "SULAWESI SELATAN",
+    "sultraprov.go.id": "SULAWESI TENGGARA",
+    "gorontaloprov.go.id": "GORONTALO",
+    "sulbarprov.go.id": "SULAWESI BARAT",
+    "malukuprov.go.id": "MALUKU",
+    "malutprov.go.id": "MALUKU UTARA",
+    "papua.go.id": "PAPUA",
+    "papuabaratprov.go.id": "PAPUA BARAT",
+}
+
 
 def _strip_html(text: str) -> str:
-    cleaned = html.unescape(re.sub(r"<[^>]+>", " ", text or ""))
-    return re.sub(r"\s+", " ", cleaned).strip()
+    return strip_html(text)
+
+
+def _normalize_title_key(title: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (title or "").lower())).strip()
+
+
+def _clean_redundant_summary(title: str, summary: str, portal: str, pub_dt) -> str:
+    """
+    Google News RSS sering mengisi summary dengan duplikasi persis '<Judul> <Nama Portal>'.
+    Jika ringkasan tidak menambah informasi baru, ganti dengan deskripsi singkat yang bersih.
+    """
+    s = _strip_html(summary)[:500]
+    norm_t = _normalize_title_key(title)
+    norm_s = _normalize_title_key(s)
+    norm_p = _normalize_title_key(portal)
+    stripped_portal = norm_s
+    if norm_p and stripped_portal.endswith(norm_p):
+        stripped_portal = stripped_portal[: -len(norm_p)].strip()
+    if not s or norm_s == norm_t or stripped_portal == norm_t:
+        waktu_lbl = pub_dt.strftime("%d/%m/%Y %H:%M WIB") if pub_dt else ""
+        return (
+            f"Laporan kejadian dari {portal} ({waktu_lbl}). "
+            "Buka tautan sumber asli untuk membaca kronologi lengkap."
+        ).strip()
+    return s
+
+
+def _resolve_location(
+    article: dict[str, Any],
+    combined_text: str,
+    matcher: KemendagriMatcher,
+) -> dict[str, Any] | None:
+    """
+    Mencocokkan wilayah Indonesia dari teks berita, hint domain pemda resmi,
+    atau koordinat seismik BMKG/USGS (khusus gempa di perairan Indonesia).
+    Mengembalikan None jika tidak terbukti terjadi di Indonesia.
+    """
+    loc = matcher.match_hierarchy_from_text(combined_text)
+    if loc:
+        return loc
+
+    source_blob = f"{article.get('source_name', '')} {article.get('url', '')}".lower()
+    for domain, prov_name in _GOV_DOMAIN_PROVINCE_HINTS.items():
+        if domain in source_blob:
+            loc = matcher.match_hierarchy_from_text(prov_name)
+            if loc:
+                return loc
+
+    # Untuk gempa resmi BMKG/USGS di perairan Indonesia, petakan koordinat ke provinsi terdekat
+    if article.get("event_type") == "SEISMIC":
+        lat = article.get("lat")
+        lon = article.get("lon")
+        if lat is not None and lon is not None:
+            return matcher.match_province_from_coords(float(lat), float(lon))
+
+    return None
 
 
 def _ensure_wilayah_in_sanity(
@@ -50,7 +153,6 @@ def _ensure_wilayah_in_sanity(
     if target_id in wilayah_id_set:
         return target_id
 
-    # Cari baris sumber lengkap pada master_data Kemendagri
     level = loc_match.get("matched_level", "PROVINSI")
     matched_row = None
     for row in matcher.master_data:
@@ -123,14 +225,71 @@ def _ensure_wilayah_in_sanity(
     return target_id if target_id in wilayah_id_set else prov_id
 
 
+def _promote_best_cluster_lead(cluster: dict[str, Any]) -> dict[str, Any]:
+    """
+    Memilih artikel utama terbaik dalam klaster: prioritaskan sumber resmi BMKG/RSS langsung
+    yang memiliki ringkasan kronologi asli dan lokasi wilayah paling spesifik (Kab/Kota > Provinsi).
+    """
+    arts = cluster.get("all_articles") or []
+    if len(arts) <= 1:
+        return cluster
+
+    level_rank = {"KECAMATAN": 3, "KAB_KOTA": 2, "PROVINSI": 1}
+
+    def _score(art: dict[str, Any]) -> tuple[int, int, int]:
+        src_type = art.get("source_type", "")
+        has_real_summary = 0 if "Buka tautan sumber asli" in (art.get("summary") or "") else 1
+        src_prio = 3 if src_type == "API_GOV" else (2 if src_type == "RSS_DIRECT" else 1)
+        loc_prio = level_rank.get((art.get("_loc_match") or {}).get("matched_level", ""), 0)
+        return (has_real_summary, src_prio, loc_prio)
+
+    best_idx = max(range(len(arts)), key=lambda i: _score(arts[i]))
+    if best_idx != 0:
+        arts = [arts[best_idx]] + arts[:best_idx] + arts[best_idx + 1 :]
+        cluster = dict(cluster)
+        cluster["lead_article"] = arts[0]
+        cluster["all_articles"] = arts
+    return cluster
+
+
+def _interleave_clusters(clusters: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """
+    Mengurutkan klaster secara seimbang lintas sumber (Google News, RSS Nasional, BMKG, USGS)
+    dan menghindari dominasi satu sumber saja ketika jumlah kuota terbatas.
+    """
+    buckets: dict[str, deque] = {
+        "GOOGLE_NEWS": deque(),
+        "RSS_NATIONAL": deque(),
+        "SEISMIC": deque(),
+    }
+    for cl in clusters:
+        lead = cl["lead_article"]
+        if lead.get("event_type") == "SEISMIC":
+            buckets["SEISMIC"].append(cl)
+        elif lead.get("source_type") == "RSS_PORTAL":
+            buckets["GOOGLE_NEWS"].append(cl)
+        else:
+            buckets["RSS_NATIONAL"].append(cl)
+
+    # Prioritaskan ragam berita bencana daerah + gempa signifikan secara bergiliran
+    order = ["GOOGLE_NEWS", "RSS_NATIONAL", "GOOGLE_NEWS", "SEISMIC"]
+    balanced: list[dict[str, Any]] = []
+    while any(buckets.values()):
+        for key in order:
+            if buckets[key]:
+                balanced.append(buckets[key].popleft())
+    return balanced
+
+
 def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     """
-    Menarik data terkini dari 4 sumber terbuka:
-    1. BMKG Open Data (gempa signifikan + shakemap)
-    2. USGS Earthquake GeoJSON (gempa M >= 4.5 wilayah Indonesia)
-    3. RSS Media Nasional Langsung (Antara, CNN, Detik, Sindonews, Tempo)
-    4. Google News RSS Multi-Cluster Tematik
-    Lalu deduplikasi 2 lapis, pencocokan 38 Provinsi/514 Kab-Kota Kemendagri, dan simpan ke Sanity CMS.
+    Menarik data bencana alam Indonesia terkini dari 4 sumber terbuka:
+    1. Google News RSS Multi-Cluster Tematik (kejadian daerah se-Indonesia)
+    2. RSS Media Nasional Langsung (Antara, CNN, Detik, Sindonews Daerah, Tempo)
+    3. BMKG Open Data (gempa signifikan terbaru + shakemap)
+    4. USGS Earthquake GeoJSON (gempa signifikan khusus wilayah Indonesia)
+    Lalu validasi ketat bencana Indonesia, deduplikasi 2 lapis, pencocokan 38 Provinsi/514 Kab-Kota,
+    dan simpan ke Sanity CMS.
     """
     cycle = SiklusLaporanRepo.get_or_create_current_cycle()
     if cycle.get("is_locked"):
@@ -155,15 +314,15 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     errors: list[str] = []
 
     adapters = [
-        ("BMKG", BMKGAdapter()),
-        ("USGS", USGSAdapter(feed_level="4.5_day")),
-        ("RSS Nasional", NationalMediaRSSAdapter()),
-        ("Google News", GoogleNewsAdapter(limit_per_cluster=6)),
+        ("Google News", GoogleNewsAdapter(limit_per_cluster=8, max_age_hours=36.0)),
+        ("RSS Nasional", NationalMediaRSSAdapter(limit_per_feed=8, max_age_hours=36.0)),
+        ("BMKG", BMKGAdapter(max_age_hours=36.0)),
+        ("USGS", USGSAdapter(feed_level="4.5_day", max_age_hours=36.0)),
     ]
     for label, adapter in adapters:
         try:
             fetched = adapter.fetch_latest()
-            raw_articles.extend(fetched[:20])
+            raw_articles.extend(fetched)
         except Exception as exc:
             errors.append(f"{label}: {exc}")
 
@@ -174,29 +333,123 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             "merged_articles": 0,
             "fetched_raw": 0,
             "errors": errors,
-            "message": "Tidak ada artikel baru yang berhasil ditarik dari sumber eksternal.",
+            "message": "Tidak ada berita bencana alam Indonesia terbaru yang berhasil ditarik dari sumber eksternal.",
         }
 
-    clusters = DeduplicationEngine(threshold=threshold_2).cluster_articles(raw_articles)
-    existing_events = KejadianBencanaRepo.list_by_cycle(cycle["_id"])
     categories = KategoriBencanaRepo.list_all()
+    matcher = KemendagriMatcher()
+    now = now_wib()
+    cycle_start = cycle.get("waktu_buka_dt") or parse_published_datetime(cycle.get("waktu_buka") or "")
+    cycle_end = cycle.get("waktu_tutup_dt") or parse_published_datetime(cycle.get("waktu_tutup") or "")
+
+    # Tahap penyaringan ketat & pengayaan metadata sebelum deduplikasi
+    validated_articles: list[dict[str, Any]] = []
+    for art in raw_articles:
+        title = _strip_html(art.get("title") or "")
+        summary = _strip_html(art.get("summary") or title)[:500]
+        url = (art.get("url") or "").strip()
+        published_at = (art.get("published_at") or "").strip()
+        is_seismic = art.get("event_type") == "SEISMIC"
+
+        if not title:
+            continue
+
+        # Validasi umur & kesesuaian dengan rentang siklus aktif 24 jam (07.00 - 07.00 WIB)
+        pub_dt = parse_published_datetime(published_at)
+        if pub_dt is not None:
+            if not is_recent_article(published_at, now=now, max_age_hours=24.0):
+                continue
+            if cycle_start and pub_dt < cycle_start:
+                continue
+            if cycle_end and pub_dt > cycle_end:
+                continue
+        else:
+            pub_dt = now
+
+        # Validasi ketat konten bencana alam Indonesia untuk artikel non-seismik
+        if not is_seismic:
+            ok, _reason = is_relevant_disaster_article(
+                title,
+                summary,
+                url=url,
+                published_at=published_at,
+                max_age_hours=24.0,
+                now=now,
+            )
+            if not ok:
+                continue
+
+        combined_text = f"{title} {summary}"
+        matched_cat = KategoriBencanaRepo.match_from_text(
+            combined_text,
+            categories=categories,
+            title=title,
+        )
+        if not matched_cat:
+            continue
+
+        loc_match = _resolve_location(art, combined_text, matcher)
+        if not loc_match:
+            # Tolak berita yang tidak teridentifikasi lokasinya di wilayah Indonesia (hindari fallback palsu DKI Jakarta)
+            continue
+
+        portal = (art.get("source_name") or "Media Online").strip()
+        clean_summary = _clean_redundant_summary(title, summary, portal, pub_dt)
+
+        enriched = dict(art)
+        enriched["title"] = title
+        enriched["summary"] = clean_summary
+        enriched["url"] = url
+        enriched["_raw_text"] = combined_text
+        enriched["_cat"] = matched_cat
+        enriched["_cat_id"] = matched_cat["_id"]
+        enriched["_loc_match"] = loc_match
+        enriched["_prov_code"] = (loc_match.get("id_wilayah") or "").split(".")[0]
+        enriched["_pub_dt"] = pub_dt
+        enriched["_pub_ts"] = pub_dt.timestamp()
+        if enriched.get("magnitude") is None and "gempa" in (matched_cat.get("nama_kategori") or "").lower():
+            enriched["magnitude"] = extract_magnitude(combined_text)
+        validated_articles.append(enriched)
+
+    if not validated_articles:
+        return {
+            "status": "empty",
+            "added_events": 0,
+            "merged_articles": 0,
+            "fetched_raw": len(raw_articles),
+            "filtered_valid": 0,
+            "errors": errors,
+            "message": (
+                f"Dari {len(raw_articles)} kandidat sumber terbuka, tidak ada kejadian bencana alam "
+                "Indonesia baru yang memenuhi kriteria validasi."
+            ),
+        }
+
+    clusters = DeduplicationEngine(
+        threshold=threshold_2,
+        high_threshold=threshold_1,
+    ).cluster_articles(validated_articles)
+    clusters = [_promote_best_cluster_lead(c) for c in clusters]
+    clusters = _interleave_clusters(clusters)
+
+    existing_events = KejadianBencanaRepo.list_by_cycle(cycle["_id"])
     wilayah_all = MasterWilayahRepo.list_all()
-    default_wilayah_id = next(
-        (w["_id"] for w in wilayah_all if w.get("id_wilayah") == "31"),
-        wilayah_all[0]["_id"] if wilayah_all else make_id("wilayah", "31"),
-    )
     wilayah_id_set = {w["_id"] for w in wilayah_all}
 
-    matcher = KemendagriMatcher()
     existing_urls = {
         (b.get("url_artikel") or "").strip().lower()
         for ev in existing_events
         for b in (ev.get("berita_list") or [])
     }
+    existing_titles = {
+        _normalize_title_key(b.get("judul") or "")
+        for ev in existing_events
+        for b in (ev.get("berita_list") or [])
+        if b.get("judul")
+    }
 
     added_events = 0
     merged_articles = 0
-    now = now_wib()
 
     for cluster in clusters:
         if added_events >= max_new_events:
@@ -204,35 +457,61 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
 
         lead = cluster["lead_article"]
         lead_url = (lead.get("url") or "").strip()
-        lead_title = (lead.get("title") or "").strip()
-        lead_summary = _strip_html(lead.get("summary") or lead_title)[:500]
+        lead_title = lead["title"]
+        lead_title_key = _normalize_title_key(lead_title)
+        lead_summary = lead["summary"]
         lead_portal = (lead.get("source_name") or "Media Online").strip()
+        matched_cat = lead["_cat"]
+        loc_match = lead["_loc_match"]
+        pub_dt = lead["_pub_dt"]
 
-        if not lead_title or (lead_url and lead_url.lower() in existing_urls):
+        if (lead_url and lead_url.lower() in existing_urls) or (lead_title_key in existing_titles):
             continue
 
-        combined_text = f"{lead_title} {lead_summary}"
-
-        matched_cat = KategoriBencanaRepo.match_from_text(combined_text, categories=categories)
-        if not matched_cat:
+        wilayah_id = _ensure_wilayah_in_sanity(loc_match, matcher, wilayah_id_set)
+        if not wilayah_id:
             continue
 
-        loc_match = matcher.match_hierarchy_from_text(combined_text)
-        wilayah_id = default_wilayah_id
-        if loc_match:
-            resolved_id = _ensure_wilayah_in_sanity(loc_match, matcher, wilayah_id_set)
-            if resolved_id:
-                wilayah_id = resolved_id
+        combined_text = lead.get("_raw_text") or f"{lead_title} {lead_summary}"
+        lead_prov_code = lead["_prov_code"]
+        lead_mag = lead.get("magnitude")
+        is_quake_cat = "gempa" in (matched_cat.get("nama_kategori") or "").lower()
 
         matched_existing = None
         best_score = 0.0
         for ev in existing_events:
             ev_lead = ev.get("lead_article") or {}
             ev_text = f"{ev_lead.get('judul', '')} {ev_lead.get('isi_ringkas', '')}"
-            score = pairwise_similarity(combined_text, ev_text)
             same_cat = (ev.get("kategori") or {}).get("_id") == matched_cat["_id"]
-            same_loc = (ev.get("wilayah") or {}).get("_id") == wilayah_id
-            if score >= threshold_1 or (score >= threshold_2 and same_cat and same_loc):
+            ev_wil = ev.get("wilayah") or {}
+            ev_wil_code = (ev_wil.get("id_wilayah") or "").strip()
+            ev_prov_code = ev_wil_code.split(".")[0] if ev_wil_code else ""
+            same_loc = ev_wil.get("_id") == wilayah_id or (
+                bool(lead_prov_code) and lead_prov_code == ev_prov_code
+            )
+
+            # Khusus kejadian gempa (BMKG/USGS maupun berita media): gabungkan jika provinsi & magnitudo sama
+            if is_quake_cat and same_cat and same_loc:
+                ev_dt = ev.get("waktu_riil_dt") or parse_published_datetime(ev.get("waktu_kejadian_riil") or "")
+                ev_mag = extract_magnitude(ev_text)
+                if lead.get("event_type") == "SEISMIC" and ev_dt and abs((pub_dt - ev_dt).total_seconds()) <= 900:
+                    matched_existing = ev
+                    best_score = 0.92
+                    break
+                if (
+                    lead_mag is not None
+                    and ev_mag is not None
+                    and abs(float(lead_mag) - float(ev_mag)) <= 0.3
+                    and (ev_dt is None or abs((pub_dt - ev_dt).total_seconds()) <= 21600)
+                ):
+                    matched_existing = ev
+                    best_score = 0.90
+                    break
+                if lead.get("event_type") == "SEISMIC":
+                    continue
+
+            score = pairwise_similarity(combined_text, ev_text)
+            if (score >= threshold_1 and same_cat) or (score >= threshold_2 and same_cat and same_loc):
                 if score > best_score:
                     best_score = score
                     matched_existing = ev
@@ -244,26 +523,35 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
                 url_artikel=lead_url or "https://www.bnpb.go.id",
                 nama_portal=lead_portal,
                 isi_ringkas=lead_summary,
-                waktu_terbit=now.isoformat(),
+                waktu_terbit=pub_dt.isoformat(),
                 similarity_score=round(best_score, 4),
                 is_master_source=False,
             )
             if lead_url:
                 existing_urls.add(lead_url.lower())
+            existing_titles.add(lead_title_key)
             merged_articles += 1
             continue
 
         kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(cycle["kode_siklus"])
         aid_info = detect_aid_issue(combined_text)
-        is_isu_bantuan = bool(aid_info.get("is_aid_issue")) if isinstance(aid_info, dict) else bool(aid_info)
+        is_isu_bantuan = (
+            bool(aid_info.get("is_issue") or aid_info.get("is_aid_issue"))
+            if isinstance(aid_info, dict)
+            else bool(aid_info)
+        )
+
+        init_korban, init_kerusakan = extract_initial_impacts(combined_text)
 
         ev_doc = KejadianBencanaRepo.create_event(
             kode_kejadian=kode_kejadian,
             siklus_id=cycle["_id"],
             wilayah_id=wilayah_id,
             kategori_id=matched_cat["_id"],
-            waktu_kejadian_riil=now.isoformat(),
-            waktu_kejadian_text=now.strftime("%d/%m/%Y %H:%M WIB"),
+            waktu_kejadian_riil=pub_dt.isoformat(),
+            waktu_kejadian_text=pub_dt.strftime("%d/%m/%Y %H:%M WIB"),
+            dampak_korban=init_korban or None,
+            dampak_kerusakan=init_kerusakan or None,
             upaya="Menunggu konfirmasi dan penanganan awal BPBD setempat.",
             kondisi_mutakhir="Hasil penarikan otomatis multi-sumber; menunggu verifikasi meja piket.",
             status_verifikasi="PENDING",
@@ -273,23 +561,28 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
 
         for idx, art in enumerate(cluster["all_articles"]):
             art_url = (art.get("url") or "https://www.bnpb.go.id").strip()
+            art_title = (art.get("title") or lead_title).strip()
+            art_pub_dt = art.get("_pub_dt") or pub_dt
             BeritaBencanaRepo.create(
                 kejadian_id=ev_doc["_id"],
-                judul=(art.get("title") or lead_title).strip(),
+                judul=art_title,
                 url_artikel=art_url,
                 nama_portal=(art.get("source_name") or lead_portal).strip(),
-                isi_ringkas=_strip_html(art.get("summary") or art.get("title") or "")[:500],
-                waktu_terbit=now.isoformat(),
+                isi_ringkas=_strip_html(art.get("summary") or art_title)[:500],
+                waktu_terbit=art_pub_dt.isoformat(),
                 similarity_score=1.0 if idx == 0 else float(art.get("similarity_score", 0.75)),
                 is_master_source=(idx == 0),
             )
             existing_urls.add(art_url.lower())
+            existing_titles.add(_normalize_title_key(art_title))
 
         existing_events.append(
             {
                 "_id": ev_doc["_id"],
                 "kategori": matched_cat,
-                "wilayah": {"_id": wilayah_id},
+                "wilayah": {"_id": wilayah_id, "id_wilayah": loc_match.get("id_wilayah", "")},
+                "waktu_kejadian_riil": pub_dt.isoformat(),
+                "waktu_riil_dt": pub_dt,
                 "lead_article": {"judul": lead_title, "isi_ringkas": lead_summary},
             }
         )
@@ -300,10 +593,12 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         "added_events": added_events,
         "merged_articles": merged_articles,
         "fetched_raw": len(raw_articles),
+        "filtered_valid": len(validated_articles),
         "errors": errors,
         "message": (
-            f"Sinkronisasi selesai: {len(raw_articles)} berita dari BMKG, USGS, & RSS nasional diproses; "
-            f"{added_events} kejadian baru ditambahkan, {merged_articles} berita susulan digabungkan."
+            f"Sinkronisasi selesai: {len(validated_articles)} berita bencana alam Indonesia tervalidasi "
+            f"(dari {len(raw_articles)} kandidat); {added_events} kejadian baru ditambahkan, "
+            f"{merged_articles} berita susulan digabungkan."
         ),
     }
 
