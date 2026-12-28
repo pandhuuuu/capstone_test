@@ -81,6 +81,46 @@ LANDMARK_TO_KAB = {
     "talaud": "KABUPATEN KEPULAUAN TALAUD",
     "sangihe": "KABUPATEN KEPULAUAN SANGIHE",
     "tanimbar": "KABUPATEN KEPULAUAN TANIMBAR",
+    "inhil": "KABUPATEN INDRAGIRI HILIR",
+    "tembilahan": "KABUPATEN INDRAGIRI HILIR",
+    "inhu": "KABUPATEN INDRAGIRI HULU",
+    "rengat": "KABUPATEN INDRAGIRI HULU",
+    "rohil": "KABUPATEN ROKAN HILIR",
+    "rohul": "KABUPATEN ROKAN HULU",
+    "kuansing": "KABUPATEN KUANTAN SINGINGI",
+    "tapteng": "KABUPATEN TAPANULI TENGAH",
+    "taput": "KABUPATEN TAPANULI UTARA",
+    "tapsel": "KABUPATEN TAPANULI SELATAN",
+    "batang toru": "KABUPATEN TAPANULI SELATAN",
+    "madina": "KABUPATEN MANDAILING NATAL",
+    "sergai": "KABUPATEN SERDANG BEDAGAI",
+    "muba": "KABUPATEN MUSI BANYUASIN",
+    "muratara": "KABUPATEN MUSI RAWAS UTARA",
+    "limapuluh kota": "KABUPATEN LIMA PULUH KOTA",
+    "kukar": "KABUPATEN KUTAI KARTANEGARA",
+    "kubar": "KABUPATEN KUTAI BARAT",
+    "kutim": "KABUPATEN KUTAI TIMUR",
+    "bolmong": "KABUPATEN BOLAANG MONGONDOW",
+    "minsel": "KABUPATEN MINAHASA SELATAN",
+    "minut": "KABUPATEN MINAHASA UTARA",
+    "mitra": "KABUPATEN MINAHASA TENGGARA",
+    "parimo": "KABUPATEN PARIGI MOUTONG",
+    "touna": "KABUPATEN TOJO UNA UNA",
+    "morut": "KABUPATEN MOROWALI UTARA",
+    "pangkep": "KABUPATEN PANGKAJENE DAN KEPULAUAN",
+    "sidrap": "KABUPATEN SIDENRENG RAPPANG",
+    "flotim": "KABUPATEN FLORES TIMUR",
+    "lotim": "KABUPATEN LOMBOK TIMUR",
+    "loteng": "KABUPATEN LOMBOK TENGAH",
+    "lobar": "KABUPATEN LOMBOK BARAT",
+    "halbar": "KABUPATEN HALMAHERA BARAT",
+    "halut": "KABUPATEN HALMAHERA UTARA",
+    "halsel": "KABUPATEN HALMAHERA SELATAN",
+    "halteng": "KABUPATEN HALMAHERA TENGAH",
+    "haltim": "KABUPATEN HALMAHERA TIMUR",
+    "kelok 44": "KABUPATEN AGAM",
+    "maninjau": "KABUPATEN AGAM",
+    "tayan hulu": "KABUPATEN SANGGAU",
     # Gunung api aktif & landmark kebencanaan
     "karangetang": "KABUPATEN KEPULAUAN SIAU TAGULANDANG BIARO",
     "gunung ruang": "KABUPATEN KEPULAUAN SIAU TAGULANDANG BIARO",
@@ -210,6 +250,63 @@ def _normalize_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (name or "").lower())
 
 
+_BOILERPLATE_SUMMARY_RE = re.compile(
+    r"Laporan kejadian dari .*?Buka tautan sumber asli untuk membaca kronologi lengkap\.?",
+    re.IGNORECASE,
+)
+_MEDIA_DOMAIN_SUFFIX_RE = re.compile(
+    r"\s+[-–—|]\s+[A-Za-z0-9\s.&']+\.(?:com|id|net|org|co\.id|go\.id)\s*$",
+    re.IGNORECASE,
+)
+_EXPLICIT_KEC_RE = re.compile(
+    r"\b(?P<prefix>kecamatan|kec\.?|distrik|kapanewon|kemantren)\s+",
+    re.IGNORECASE,
+)
+_DIRECTION_WORDS = {
+    "utara", "selatan", "timur", "barat", "tengah", "pusat",
+    "hulu", "hilir", "ulu", "ilir", "kota", "pesisir",
+    "wetan", "kulon", "lor", "kidul", "raya", "baru", "lama",
+    "atas", "bawah", "dalam", "luar", "jaya", "indah", "makmur",
+}
+_KEC_STOPWORDS = {
+    # Preposisi, konjungsi, kata tunjuk, kuantifier
+    "di", "ke", "dari", "yang", "pada", "untuk", "oleh", "dengan", "dalam",
+    "hingga", "sampai", "akibat", "usai", "saat", "sejak", "karena", "sehingga",
+    "agar", "atau", "ini", "itu", "tersebut", "lain", "lainnya", "setempat",
+    "sekitar", "sekitarnya", "seluruh", "sejumlah", "beberapa", "banyak",
+    "semua", "masing", "setiap", "antara", "yakni", "yaitu", "seperti",
+    # Unit administratif / kata lokasi umum
+    "kabupaten", "kab", "kota", "provinsi", "prov", "desa", "kelurahan", "kel",
+    "kampung", "dusun", "nagari", "gampong", "pekon", "banjar", "wilayah",
+    "daerah", "lokasi", "titik", "kawasan", "area", "perbatasan", "jalur",
+    "jalan", "akses", "sungai", "kali", "gunung", "laut", "pantai", "pulau",
+    # Kata kebencanaan / berita / instansi / waktu
+    "banjir", "longsor", "gempa", "tsunami", "erupsi", "karhutla", "kebakaran",
+    "angin", "puting", "beliung", "cuaca", "ekstrem", "badai", "rob", "bencana",
+    "terendam", "terdampak", "dilanda", "terkepung", "terputus", "tertimbun",
+    "tertimpa", "terjadi", "mengalami", "melanda", "menerjang", "merendam",
+    "menggenangi", "mengungsi", "dievakuasi", "evakuasi", "rusak", "roboh",
+    "ambruk", "tumbang", "lumpuh", "masih", "telah", "sudah", "kembali",
+    "mulai", "kini", "juga", "hanya", "akan", "sedang", "belum", "tidak",
+    "bukan", "hari", "pagi", "siang", "sore", "malam", "senin", "selasa",
+    "rabu", "kamis", "jumat", "sabtu", "minggu", "warga", "rumah", "jiwa",
+    "orang", "korban", "keluarga", "kk", "bpbd", "bnpb", "bmkg", "trc",
+    "basarnas", "polres", "polda", "tni", "polri", "pemkab", "pemkot", "pemprov",
+    "melaporkan", "mencatat", "mengatakan", "memastikan", "menyebut", "terus",
+    "hujan", "deras", "lebat", "tinggi", "meter", "sentimeter", "cm", "km",
+} | set(PROVINSI_ALIASES.keys())
+
+
+def clean_news_text_for_location(text: str) -> str:
+    """Membersihkan HTML, boilerplate summary otomatis, dan akhiran nama domain portal."""
+    if not text:
+        return ""
+    cleaned = re.sub(r"<[^>]+>", " ", str(text))
+    cleaned = _BOILERPLATE_SUMMARY_RE.sub(" ", cleaned)
+    cleaned = _MEDIA_DOMAIN_SUFFIX_RE.sub("", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 class KemendagriMatcher:
     def __init__(self, master_data_path=None):
         if master_data_path is None:
@@ -229,16 +326,20 @@ class KemendagriMatcher:
         self.ambiguous_kab_rows = {}
         self.provinsis = {}
         self.provinsis_by_code = {}
+        self.kab_rows_by_prov = {}
 
         for row in self.master_data:
             kec_nama = row.get("kecamatan_nama", "").strip().lower()
             if kec_nama:
                 self.kecamatans[kec_nama] = row
 
+            prov_kode = (row.get("provinsi_kode") or "").strip()
             kab_nama = row.get("kab_kota_nama", "").strip().lower()
             if kab_nama:
                 self.kab_kotas[kab_nama] = row
                 self.kab_kotas_compact[_normalize_key(kab_nama)] = row
+                if prov_kode:
+                    self.kab_rows_by_prov.setdefault(prov_kode, []).append(row)
                 clean_kab = re.sub(r"^(kabupaten|kota|kab\.?)\s+", "", kab_nama).strip()
                 if clean_kab and len(clean_kab) >= 4:
                     if clean_kab in AMBIGUOUS_BARE_KABS:
@@ -250,7 +351,6 @@ class KemendagriMatcher:
                             self.kab_kotas_compact[compact_clean] = row
 
             prov_nama = row.get("provinsi_nama", "").strip().lower()
-            prov_kode = (row.get("provinsi_kode") or "").strip()
             if prov_nama:
                 self.provinsis[prov_nama] = row
             if prov_kode and prov_kode not in self.provinsis_by_code:
@@ -268,10 +368,12 @@ class KemendagriMatcher:
         )
 
     def _sanitize_text(self, text: str) -> str:
-        text_clean = (text or "").lower()
+        text_clean = clean_news_text_for_location(text).lower()
         for pat in NON_LOCATION_PHRASES:
             text_clean = re.sub(pat, " ", text_clean)
         text_clean = re.sub(r"[^\w\s]", " ", text_clean)
+        text_clean = re.sub(r"\b(?:kab|pemkab)\s+", "kabupaten ", text_clean)
+        text_clean = re.sub(r"\bpemkot\s+", "kota ", text_clean)
         return re.sub(r"\s+", " ", text_clean).strip()
 
     def match_province_from_coords(self, lat: float, lon: float, max_dist_deg: float = 5.5):
@@ -302,6 +404,147 @@ class KemendagriMatcher:
                 }
         return None
 
+    def extract_kecamatan_from_text(
+        self,
+        raw_text: str,
+        *,
+        kab_kota_name: str = "",
+        provinsi_name: str = "",
+    ) -> str:
+        """
+        Mengekstrak nama kecamatan dari teks berita secara konservatif:
+        1. Pola eksplisit ('Kecamatan ...', 'Kec. ...', 'Distrik ...', 'Kapanewon ...', 'Kemantren ...')
+        2. Pencocokan master kecamatan Kemendagri bila pola eksplisit tidak ditemukan.
+        """
+        cleaned = clean_news_text_for_location(raw_text)
+        if not cleaned:
+            return ""
+
+        clean_kab = re.sub(r"^(kabupaten|kota|kab\.?)\s+", "", (kab_kota_name or "").strip().lower()).strip()
+        clean_prov = (provinsi_name or "").strip().lower()
+        prov_first_words = {p.split()[0] for p in self.provinsis.keys() if p}
+        kab_tokens = set(clean_kab.split()) if clean_kab else set()
+        prov_tokens = set(clean_prov.split()) if clean_prov else set()
+
+        extracted: list[str] = []
+        seen_lower: set[str] = set()
+
+        def _add_candidate(words: list[str], prefix_used: str = "") -> None:
+            if not words:
+                return
+            name = " ".join(words).strip(" ,.-;:")
+            if len(name) < 3:
+                return
+            if prefix_used.lower() == "distrik" and not name.lower().startswith("distrik "):
+                name = f"Distrik {name}"
+            key = name.lower()
+            if key not in seen_lower:
+                seen_lower.add(key)
+                extracted.append(name)
+
+        for match in _EXPLICIT_KEC_RE.finditer(cleaned):
+            prefix_used = match.group("prefix")
+            tail = cleaned[match.end() : match.end() + 140]
+            # Hilangkan titik singkatan umum ('Kec.', 'Kab.', 'Prov.') sebelum memotong di titik akhir kalimat
+            tail = re.sub(r"\b(kec|kab|prov|kel|ds|kp)\.", r"\1", tail, flags=re.IGNORECASE)
+            # Potong di tanda baca penutup klausa
+            clause = re.split(r"[.;:!?()\[\]]", tail, maxsplit=1)[0]
+            # Tokenisasi mempertahankan koma & konektor
+            raw_tokens = re.findall(r",|&|/|[A-Za-z0-9'-]+", clause)
+
+            current: list[str] = []
+            segment_count = 0
+            for idx, tok in enumerate(raw_tokens):
+                low = tok.lower().strip("'-")
+                if not low:
+                    continue
+
+                # Pemisah daftar kecamatan: ',', '&', '/', 'dan', 'serta'
+                if tok in (",", "&", "/") or low in ("dan", "serta"):
+                    if current:
+                        _add_candidate(current, prefix_used)
+                        segment_count += 1
+                        current = []
+                    elif tok == ",":
+                        break
+                    continue
+
+                # Abaikan pengulangan kata 'Kec.' / 'Kecamatan' pada daftar: 'Kec. A, Kec. B'
+                if low in ("kec", "kec.", "kecamatan", "distrik", "kapanewon", "kemantren"):
+                    if current:
+                        _add_candidate(current, prefix_used)
+                        segment_count += 1
+                        current = []
+                    continue
+
+                if tok.isdigit() or low in _KEC_STOPWORDS:
+                    break
+
+                # Jika sudah ada segmen/kata, hentikan bila bertemu nama Kab/Kota atau Provinsi
+                if current or segment_count > 0:
+                    next_low = raw_tokens[idx + 1].lower().strip("'-") if idx + 1 < len(raw_tokens) else ""
+                    two_words = f"{low} {next_low}".strip()
+                    if clean_kab and (
+                        low == clean_kab
+                        or two_words == clean_kab
+                        or (len(current) >= 1 and low in kab_tokens and low not in _DIRECTION_WORDS)
+                    ):
+                        break
+                    if clean_prov and (
+                        low == clean_prov
+                        or two_words == clean_prov
+                        or (low in prov_tokens and low not in _DIRECTION_WORDS)
+                    ):
+                        break
+                    if segment_count > 0 and low not in _DIRECTION_WORDS and (
+                        low in self.kab_kotas or low in self.provinsis or low in prov_first_words
+                    ):
+                        break
+
+                # Di teks narasi huruf campuran, kata huruf kecil bukan arah/konektor menandakan akhir nama diri
+                is_capitalized = tok[0].isupper()
+                if not is_capitalized:
+                    if not (current and low in _DIRECTION_WORDS):
+                        break
+
+                current.append(tok)
+                if len(current) >= 3:
+                    # Batasi maksimal 3 kata per nama kecamatan kecuali kata berikutnya arah
+                    next_low = raw_tokens[idx + 1].lower() if idx + 1 < len(raw_tokens) else ""
+                    if next_low not in _DIRECTION_WORDS:
+                        _add_candidate(current, prefix_used)
+                        segment_count += 1
+                        current = []
+                        if next_low not in (",", "&", "/", "dan", "serta"):
+                            break
+
+            if current:
+                _add_candidate(current, prefix_used)
+
+            if extracted:
+                break
+
+        if extracted:
+            return ", ".join(extracted[:4])
+
+        # Fallback: cocokkan daftar kecamatan resmi Kemendagri yang tersedia
+        text_clean = self._sanitize_text(cleaned)
+        if text_clean:
+            for kec_name, data in sorted(self.kecamatans.items(), key=lambda x: len(x[0]), reverse=True):
+                if len(kec_name) < 4:
+                    continue
+                if clean_kab:
+                    row_kab_clean = re.sub(
+                        r"^(kabupaten|kota|kab\.?)\s+", "", (data.get("kab_kota_nama") or "").strip().lower()
+                    ).strip()
+                    if row_kab_clean and row_kab_clean != clean_kab:
+                        continue
+                pattern = r"\b" + re.escape(kec_name) + r"\b"
+                if re.search(pattern, text_clean):
+                    return data["kecamatan_nama"]
+
+        return ""
+
     def match_hierarchy_from_text(self, text: str):
         """
         Menganalisis judul berita, ringkasan, atau isi teks untuk mendeteksi
@@ -319,16 +562,22 @@ class KemendagriMatcher:
             if len(kec_name) >= 4:
                 pattern = r"\b" + re.escape(kec_name) + r"\b"
                 if re.search(pattern, text_clean):
-                    hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {data['kecamatan_nama']}"
+                    explicit_kec = self.extract_kecamatan_from_text(
+                        text,
+                        kab_kota_name=data["kab_kota_nama"],
+                        provinsi_name=data["provinsi_nama"],
+                    )
+                    kec_label = explicit_kec or data["kecamatan_nama"]
+                    hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {kec_label}"
                     return {
                         "matched_level": "KECAMATAN",
                         "id_wilayah": data["kecamatan_kode"],
-                        "kecamatan": data["kecamatan_nama"],
+                        "kecamatan": kec_label,
                         "kab_kota": data["kab_kota_nama"],
                         "provinsi": data["provinsi_nama"],
                         "hierarchy": hierarchy,
                         "confidence": 1.0,
-                        "keterangan": f"Ditemukan pencocokan presisi pada Kecamatan {data['kecamatan_nama']}",
+                        "keterangan": f"Ditemukan pencocokan presisi pada Kecamatan {kec_label}",
                     }
 
         # 1b. Pencocokan Landmark Geografis / Gunung Api / Ibu Kota Kabupaten
@@ -337,11 +586,20 @@ class KemendagriMatcher:
             if re.search(pattern, text_clean):
                 data = self._resolve_kab_row(LANDMARK_TO_KAB[landmark])
                 if data:
-                    hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                    explicit_kec = self.extract_kecamatan_from_text(
+                        text,
+                        kab_kota_name=data["kab_kota_nama"],
+                        provinsi_name=data["provinsi_nama"],
+                    )
+                    hierarchy = (
+                        f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {explicit_kec}"
+                        if explicit_kec
+                        else f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                    )
                     return {
                         "matched_level": "KAB_KOTA",
                         "id_wilayah": data["kab_kota_kode"],
-                        "kecamatan": None,
+                        "kecamatan": explicit_kec or None,
                         "kab_kota": data["kab_kota_nama"],
                         "provinsi": data["provinsi_nama"],
                         "hierarchy": hierarchy,
@@ -356,11 +614,20 @@ class KemendagriMatcher:
                 pattern = r"\b" + re.escape(kab_name) + r"\b"
                 if re.search(pattern, text_clean):
                     data = self.kab_kotas[kab_name]
-                    hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                    explicit_kec = self.extract_kecamatan_from_text(
+                        text,
+                        kab_kota_name=data["kab_kota_nama"],
+                        provinsi_name=data["provinsi_nama"],
+                    )
+                    hierarchy = (
+                        f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {explicit_kec}"
+                        if explicit_kec
+                        else f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                    )
                     return {
                         "matched_level": "KAB_KOTA",
                         "id_wilayah": data["kab_kota_kode"],
-                        "kecamatan": None,
+                        "kecamatan": explicit_kec or None,
                         "kab_kota": data["kab_kota_nama"],
                         "provinsi": data["provinsi_nama"],
                         "hierarchy": hierarchy,
@@ -368,17 +635,27 @@ class KemendagriMatcher:
                         "keterangan": f"Ditemukan pencocokan pada {data['kab_kota_nama']}",
                     }
 
-        # 2b. Pencocokan variasi ejaan tanpa spasi (misal 'baubau' -> KOTA BAU BAU, 'gunung kidul' -> GUNUNGKIDUL)
+        # 2b. Pencocokan variasi ejaan tanpa spasi (misal 'baubau' -> KOTA BAU BAU, 'serambagiantimur', 'limapuluh kota')
         tokens = text_clean.split()
         bigrams = {f"{tokens[i]}{tokens[i + 1]}" for i in range(len(tokens) - 1)}
-        candidates_compact = set(tokens) | bigrams
+        trigrams = {f"{tokens[i]}{tokens[i + 1]}{tokens[i + 2]}" for i in range(len(tokens) - 2)}
+        candidates_compact = set(tokens) | bigrams | trigrams
         for compact_key, data in self.kab_kotas_compact.items():
             if len(compact_key) >= 6 and compact_key in candidates_compact:
-                hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                explicit_kec = self.extract_kecamatan_from_text(
+                    text,
+                    kab_kota_name=data["kab_kota_nama"],
+                    provinsi_name=data["provinsi_nama"],
+                )
+                hierarchy = (
+                    f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {explicit_kec}"
+                    if explicit_kec
+                    else f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                )
                 return {
                     "matched_level": "KAB_KOTA",
                     "id_wilayah": data["kab_kota_kode"],
-                    "kecamatan": None,
+                    "kecamatan": explicit_kec or None,
                     "kab_kota": data["kab_kota_nama"],
                     "provinsi": data["provinsi_nama"],
                     "hierarchy": hierarchy,
@@ -402,11 +679,20 @@ class KemendagriMatcher:
                 contextual_patterns.append(r"\bdi\s+" + re.escape(ambig_name) + r"\b")
 
             if any(re.search(pat, text_clean) for pat in contextual_patterns):
-                hierarchy = f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                explicit_kec = self.extract_kecamatan_from_text(
+                    text,
+                    kab_kota_name=data["kab_kota_nama"],
+                    provinsi_name=data["provinsi_nama"],
+                )
+                hierarchy = (
+                    f"{data['provinsi_nama']} > {data['kab_kota_nama']} > {explicit_kec}"
+                    if explicit_kec
+                    else f"{data['provinsi_nama']} > {data['kab_kota_nama']}"
+                )
                 return {
                     "matched_level": "KAB_KOTA",
                     "id_wilayah": data["kab_kota_kode"],
-                    "kecamatan": None,
+                    "kecamatan": explicit_kec or None,
                     "kab_kota": data["kab_kota_nama"],
                     "provinsi": data["provinsi_nama"],
                     "hierarchy": hierarchy,
@@ -421,10 +707,14 @@ class KemendagriMatcher:
                 prov_key = prov_full.lower()
                 if prov_key in self.provinsis:
                     data = self.provinsis[prov_key]
+                    explicit_kec = self.extract_kecamatan_from_text(
+                        text,
+                        provinsi_name=data["provinsi_nama"],
+                    )
                     return {
                         "matched_level": "PROVINSI",
                         "id_wilayah": data["provinsi_kode"],
-                        "kecamatan": None,
+                        "kecamatan": explicit_kec or None,
                         "kab_kota": None,
                         "provinsi": data["provinsi_nama"],
                         "hierarchy": data["provinsi_nama"],
@@ -439,10 +729,14 @@ class KemendagriMatcher:
                 pattern = r"\b" + re.escape(prov_name) + r"\b"
                 if re.search(pattern, text_clean):
                     data = self.provinsis[prov_name]
+                    explicit_kec = self.extract_kecamatan_from_text(
+                        text,
+                        provinsi_name=data["provinsi_nama"],
+                    )
                     return {
                         "matched_level": "PROVINSI",
                         "id_wilayah": data["provinsi_kode"],
-                        "kecamatan": None,
+                        "kecamatan": explicit_kec or None,
                         "kab_kota": None,
                         "provinsi": data["provinsi_nama"],
                         "hierarchy": data["provinsi_nama"],
@@ -451,3 +745,198 @@ class KemendagriMatcher:
                     }
 
         return None
+
+    def extract_location_from_articles(
+        self,
+        articles: list[dict],
+        *,
+        provinsi_hint: str = "",
+        kab_hint: str = "",
+    ) -> dict:
+        """
+        Mengekstrak lokasi terstruktur (provinsi, kabupaten/kota, kecamatan) dari daftar
+        artikel berita kejadian (memprioritaskan judul berita utama lalu ringkasan & rujukan lain).
+        """
+        result = {
+            "provinsi_kode": "",
+            "provinsi_nama": "",
+            "kab_kota_kode": "",
+            "kab_kota_nama": "",
+            "kecamatan_nama": "",
+        }
+        if not articles:
+            return result
+
+        ordered = sorted(articles, key=lambda a: (0 if a.get("is_master_source") else 1))
+
+        # 1. Cocokkan Provinsi & Kab/Kota (prioritaskan judul sebelum ringkasan)
+        for art in ordered:
+            title = clean_news_text_for_location(art.get("judul") or art.get("title") or "")
+            summary = clean_news_text_for_location(art.get("isi_ringkas") or art.get("summary") or "")
+            for segment in (title, f"{title} {summary}".strip()):
+                if not segment:
+                    continue
+                loc = self.match_hierarchy_from_text(segment)
+                if not loc:
+                    continue
+                prov_code = (loc.get("id_wilayah") or "").split(".")[0]
+                if not result["provinsi_nama"] and loc.get("provinsi"):
+                    result["provinsi_kode"] = prov_code
+                    result["provinsi_nama"] = loc["provinsi"]
+                if not result["kab_kota_nama"] and loc.get("kab_kota"):
+                    result["provinsi_kode"] = prov_code
+                    result["provinsi_nama"] = loc.get("provinsi") or result["provinsi_nama"]
+                    result["kab_kota_nama"] = loc["kab_kota"]
+                    if loc.get("matched_level") == "KAB_KOTA":
+                        result["kab_kota_kode"] = loc.get("id_wilayah") or ""
+                    elif loc.get("matched_level") == "KECAMATAN":
+                        parts = (loc.get("id_wilayah") or "").split(".")
+                        if len(parts) >= 2:
+                            result["kab_kota_kode"] = f"{parts[0]}.{parts[1]}"
+                if not result["kecamatan_nama"] and loc.get("kecamatan"):
+                    result["kecamatan_nama"] = loc["kecamatan"]
+                if result["kab_kota_nama"] and result["kecamatan_nama"]:
+                    break
+            if result["kab_kota_nama"] and result["kecamatan_nama"]:
+                break
+
+        # 2. Jika kecamatan belum terdeteksi, pindai eksplisit seluruh teks berita dengan konteks Kab/Kota & Provinsi
+        if not result["kecamatan_nama"]:
+            ctx_kab = kab_hint or result["kab_kota_nama"]
+            ctx_prov = provinsi_hint or result["provinsi_nama"]
+            for art in ordered:
+                title = clean_news_text_for_location(art.get("judul") or art.get("title") or "")
+                summary = clean_news_text_for_location(art.get("isi_ringkas") or art.get("summary") or "")
+                for segment in (title, summary):
+                    if not segment:
+                        continue
+                    kec = self.extract_kecamatan_from_text(
+                        segment,
+                        kab_kota_name=ctx_kab,
+                        provinsi_name=ctx_prov,
+                    )
+                    if kec:
+                        result["kecamatan_nama"] = kec
+                        break
+                if result["kecamatan_nama"]:
+                    break
+
+        return result
+
+    def resolve_manual_wilayah(
+        self,
+        *,
+        provinsi_code: str = "",
+        kab_kota_text: str = "",
+        kecamatan_text: str = "",
+    ):
+        """
+        Memetakan input teks manual (Provinsi + Kabupaten/Kota + Kecamatan) ke dokumen
+        masterWilayah Kemendagri yang paling spesifik bila cocok, tanpa melompat provinsi
+        ketika pengguna sudah memilih provinsi tertentu.
+        """
+        prov_code = (provinsi_code or "").strip()
+        kab_raw = (kab_kota_text or "").strip()
+        kec_raw = (kecamatan_text or "").strip()
+
+        candidate_rows = self.kab_rows_by_prov.get(prov_code, []) if prov_code else self.master_data
+
+        # 1. Coba cocokkan Kecamatan resmi Kemendagri (bila input merupakan 1 kecamatan tunggal yang ada di master)
+        if kec_raw:
+            kec_norm = re.sub(r"^(?:kecamatan|kec\.?)\s+", "", kec_raw.lower()).strip()
+            for row in candidate_rows:
+                row_kec = (row.get("kecamatan_nama") or "").strip().lower()
+                if not row_kec or row_kec != kec_norm:
+                    continue
+                if kab_raw:
+                    kab_norm = self._sanitize_text(kab_raw)
+                    row_kab = (row.get("kab_kota_nama") or "").strip().lower()
+                    row_kab_clean = re.sub(r"^(kabupaten|kota)\s+", "", row_kab).strip()
+                    if kab_norm not in (row_kab, row_kab_clean) and _normalize_key(kab_norm) != _normalize_key(row_kab_clean):
+                        continue
+                return {
+                    "matched_level": "KECAMATAN",
+                    "id_wilayah": row["kecamatan_kode"],
+                    "provinsi": row["provinsi_nama"],
+                    "kab_kota": row["kab_kota_nama"],
+                    "kecamatan": row["kecamatan_nama"],
+                    "row": row,
+                }
+
+        # 2. Coba cocokkan Kabupaten / Kota Kemendagri (prioritas dalam provinsi terpilih)
+        if kab_raw:
+            kab_norm = self._sanitize_text(kab_raw)
+            kab_clean = re.sub(r"^(kabupaten|kota)\s+", "", kab_norm).strip()
+            kab_compact = _normalize_key(kab_norm)
+            kab_clean_compact = _normalize_key(kab_clean)
+            wants_kab = kab_norm.startswith("kabupaten ")
+            wants_kota = kab_norm.startswith("kota ")
+
+            def _match_in_rows(rows: list[dict]):
+                # a. Cocok persis nama lengkap ('kabupaten bandung' / 'kota bandung')
+                for row in rows:
+                    rk = (row.get("kab_kota_nama") or "").strip().lower()
+                    if rk and rk == kab_norm:
+                        return row
+                # b. Cocok nama bersih tanpa prefiks, hormati prefiks kabupaten/kota bila ditulis
+                best_clean = None
+                for row in rows:
+                    rk = (row.get("kab_kota_nama") or "").strip().lower()
+                    rk_clean = re.sub(r"^(kabupaten|kota)\s+", "", rk).strip()
+                    if not rk_clean:
+                        continue
+                    if rk_clean == kab_clean or _normalize_key(rk_clean) in (kab_compact, kab_clean_compact):
+                        if wants_kab and rk.startswith("kabupaten "):
+                            return row
+                        if wants_kota and rk.startswith("kota "):
+                            return row
+                        if best_clean is None:
+                            best_clean = row
+                return best_clean
+
+            matched_row = _match_in_rows(candidate_rows)
+
+            # c. Cocokkan alias / singkatan (misal 'sitaro', 'tangsel', 'inhil')
+            if not matched_row:
+                for alias_key in (kab_norm, kab_clean):
+                    target = LANDMARK_TO_KAB.get(alias_key)
+                    if target:
+                        row = self._resolve_kab_row(target)
+                        if row and (not prov_code or row.get("provinsi_kode") == prov_code):
+                            matched_row = row
+                            break
+
+            if matched_row:
+                return {
+                    "matched_level": "KAB_KOTA",
+                    "id_wilayah": matched_row["kab_kota_kode"],
+                    "provinsi": matched_row["provinsi_nama"],
+                    "kab_kota": matched_row["kab_kota_nama"],
+                    "kecamatan": None,
+                    "row": matched_row,
+                }
+
+        # 3. Fallback ke Provinsi terpilih
+        if prov_code and prov_code in self.provinsis_by_code:
+            row = self.provinsis_by_code[prov_code]
+            return {
+                "matched_level": "PROVINSI",
+                "id_wilayah": row["provinsi_kode"],
+                "provinsi": row["provinsi_nama"],
+                "kab_kota": None,
+                "kecamatan": None,
+                "row": row,
+            }
+
+        return None
+
+
+_MATCHER_INSTANCE = None
+
+
+def get_kemendagri_matcher() -> KemendagriMatcher:
+    """Singleton KemendagriMatcher agar JSON 514 Kab/Kota tidak dibaca ulang tiap request."""
+    global _MATCHER_INSTANCE
+    if _MATCHER_INSTANCE is None:
+        _MATCHER_INSTANCE = KemendagriMatcher()
+    return _MATCHER_INSTANCE

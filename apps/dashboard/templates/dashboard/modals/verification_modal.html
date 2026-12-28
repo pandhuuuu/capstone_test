@@ -13,7 +13,8 @@
       <div class="alert-banner is-info" style="margin-bottom:0;">
         <div>
           <strong id="verifLeadHeadline">-</strong>
-          <div class="form-hint">Sumber utama: <span id="verifLeadSource">-</span></div>
+          <div id="verifLeadSummary" class="form-hint" style="margin-top:0.2rem;" hidden></div>
+          <div class="form-hint" style="margin-top:0.15rem;">Sumber utama: <span id="verifLeadSource">-</span></div>
         </div>
       </div>
 
@@ -45,23 +46,28 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="v_kab">Kabupaten / Kota</label>
-            <select id="v_kab" name="kab_kota_id" class="field-select">
-              <option value="">-- Pilih Kab/Kota --</option>
-              {% for k in kab_kotas %}
-              <option value="{{ k.id }}" data-parent="{{ k.parent.id|default:'' }}">{{ k.nama_wilayah }}</option>
-              {% endfor %}
-            </select>
+            <input
+              id="v_kab"
+              type="text"
+              name="kab_kota_text"
+              class="field-input"
+              placeholder="Contoh: Kabupaten Bandung / Kota Batam"
+              autocomplete="off"
+            >
           </div>
           <div class="form-group">
             <label class="form-label" for="v_kec">Kecamatan (Opsional)</label>
-            <select id="v_kec" name="kecamatan_id" class="field-select">
-              <option value="">-- Pilih Kecamatan --</option>
-              {% for kc in kecamatans %}
-              <option value="{{ kc.id }}" data-parent="{{ kc.parent.id|default:'' }}">{{ kc.nama_wilayah }}</option>
-              {% endfor %}
-            </select>
+            <input
+              id="v_kec"
+              type="text"
+              name="kecamatan_text"
+              class="field-input"
+              placeholder="Contoh: Dayeuhkolot / Serasan"
+              autocomplete="off"
+            >
           </div>
         </div>
+        <div id="verifLocationHint" class="form-hint" style="margin-top:0.4rem;" hidden></div>
       </fieldset>
 
       <fieldset class="dialog-section">

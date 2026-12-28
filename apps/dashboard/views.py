@@ -9,6 +9,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.analytics.issue_tagger import detect_aid_issue
+from apps.analytics.kemendagri_matcher import get_kemendagri_matcher
 from apps.dashboard.auth import (
     ROLE_ADMIN,
     ROLE_LABELS,
@@ -35,7 +36,7 @@ from apps.dashboard.services.report_criteria import (
     filter_events_by_sop_mode,
 )
 from apps.ingestion.services import run_live_ingestion_to_sanity
-from apps.sanity_client.client import SanityError, ref
+from apps.sanity_client.client import SanityError, make_id, ref
 from apps.sanity_client.repositories import (
     BeritaBencanaRepo,
     KategoriBencanaRepo,
@@ -48,6 +49,7 @@ from apps.sanity_client.repositories import (
     PenggunaRepo,
     SiklusLaporanRepo,
     WIB,
+    extract_wilayah_parts,
     now_wib,
 )
 
@@ -265,11 +267,7 @@ def verification_queue(request):
 
     all_cycle_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
     categories = KategoriBencanaRepo.list_all()
-    wilayah_all = MasterWilayahRepo.list_all()
-
-    provinces = [w for w in wilayah_all if w["level"] == "PROVINSI"]
-    kab_kotas = [w for w in wilayah_all if w["level"] == "KAB_KOTA"]
-    kecamatans = [w for w in wilayah_all if w["level"] == "KECAMATAN"]
+    provinces = MasterWilayahRepo.list_by_level("PROVINSI")
 
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(all_cycle_events, categories)
     impact_stats = _aggregate_impacts(all_cycle_events)
@@ -322,8 +320,6 @@ def verification_queue(request):
             "priority_alerts": priority_alerts,
             "categories": categories,
             "provinces": provinces,
-            "kab_kotas": kab_kotas,
-            "kecamatans": kecamatans,
             "search_query": search_query,
             "provinsi_filter": provinsi_filter,
             "kategori_filter": kategori_filter,
@@ -339,15 +335,13 @@ def event_detail(request, event_id: str):
         raise Http404("Kejadian bencana tidak ditemukan di Sanity.")
     active_cycle = SiklusLaporanRepo.get_by_id((event.get("siklus") or {}).get("_id", "")) or SiklusLaporanRepo.get_or_create_current_cycle()
     categories = KategoriBencanaRepo.list_all()
-    wilayah_all = MasterWilayahRepo.list_all()
+    provinces = MasterWilayahRepo.list_by_level("PROVINSI")
     context = _base_context(request, active_menu="dashboard", current_cycle=active_cycle)
     context.update(
         {
             "event": event,
             "categories": categories,
-            "provinces": [w for w in wilayah_all if w["level"] == "PROVINSI"],
-            "kab_kotas": [w for w in wilayah_all if w["level"] == "KAB_KOTA"],
-            "kecamatans": [w for w in wilayah_all if w["level"] == "KECAMATAN"],
+            "provinces": provinces,
         }
     )
     return render(request, "dashboard/detail.html", context)
@@ -412,6 +406,58 @@ def disaster_history(request):
 # ==============================================================================
 # API & AKSI VERIFIKASI (KHUSUS PETUGAS VERIFIKASI & ADMINISTRATOR)
 # ==============================================================================
+def _resolve_wilayah_submission(
+    request,
+    *,
+    fallback_wilayah_id: str = "",
+) -> tuple[str, str | None, str | None]:
+    """
+    Memproses input lokasi dari form (Provinsi dropdown + Kabupaten/Kota text + Kecamatan text).
+    Memetakan ke dokumen masterWilayah Kemendagri bila cocok, sambil tetap mempertahankan teks manual.
+    """
+    provinsi_id = request.POST.get("provinsi_id", "").strip()
+    has_text_fields = ("kab_kota_text" in request.POST) or ("kecamatan_text" in request.POST)
+
+    if not has_text_fields:
+        legacy_id = (
+            request.POST.get("kecamatan_id")
+            or request.POST.get("kab_kota_id")
+            or provinsi_id
+            or fallback_wilayah_id
+        ).strip()
+        return legacy_id, None, None
+
+    kab_text = request.POST.get("kab_kota_text", "").strip()
+    kec_text = request.POST.get("kecamatan_text", "").strip()
+
+    matcher = get_kemendagri_matcher()
+    prov_code = ""
+    if provinsi_id:
+        candidate_code = provinsi_id.removeprefix("wilayah-").strip()
+        if candidate_code in matcher.provinsis_by_code:
+            prov_code = candidate_code
+        else:
+            prov_doc = MasterWilayahRepo.get_by_id(provinsi_id)
+            if prov_doc:
+                prov_code = (prov_doc.get("id_wilayah") or "").split(".")[0].strip()
+
+    resolved = matcher.resolve_manual_wilayah(
+        provinsi_code=prov_code,
+        kab_kota_text=kab_text,
+        kecamatan_text=kec_text,
+    )
+    target_wilayah_id = ""
+    if resolved and resolved.get("row"):
+        target_wilayah_id = (
+            MasterWilayahRepo.ensure_from_kemendagri_row(resolved["row"], resolved["matched_level"]) or ""
+        )
+
+    if not target_wilayah_id:
+        target_wilayah_id = provinsi_id or fallback_wilayah_id
+
+    return target_wilayah_id, kab_text, kec_text
+
+
 @login_required_sanity
 @require_GET
 def get_event_json(request, event_id: str):
@@ -420,21 +466,52 @@ def get_event_json(request, event_id: str):
         return JsonResponse({"status": "error", "message": "Kejadian tidak ditemukan."}, status=404)
 
     wilayah = event.get("wilayah") or {}
-    parent = wilayah.get("parent") or {}
-    grandparent = parent.get("parent") or {}
+    wil_parts = extract_wilayah_parts(
+        wilayah,
+        kab_kota_text=event.get("kab_kota_text"),
+        kecamatan_text=event.get("kecamatan_text"),
+    )
+    prov_id = wil_parts["provinsi_id"]
+    prov_nama = wil_parts["provinsi_nama"]
+    kab_id = wil_parts["kab_kota_id"]
+    kab_nama = wil_parts["kab_kota_nama"]
+    kec_id = wil_parts["kecamatan_id"]
+    kec_nama = wil_parts["kecamatan_nama"]
 
-    prov_id = ""
-    kab_id = ""
-    kec_id = ""
-    if wilayah.get("level") == "KECAMATAN":
-        kec_id = wilayah.get("_id", "")
-        kab_id = parent.get("_id", "")
-        prov_id = grandparent.get("_id", "")
-    elif wilayah.get("level") == "KAB_KOTA":
-        kab_id = wilayah.get("_id", "")
-        prov_id = parent.get("_id", "")
-    elif wilayah.get("level") == "PROVINSI":
-        prov_id = wilayah.get("_id", "")
+    has_saved_kab = event.get("kab_kota_text") is not None
+    has_saved_kec = event.get("kecamatan_text") is not None
+
+    auto_filled_fields: list[str] = []
+    if (not has_saved_kab and not kab_nama) or (not has_saved_kec and not kec_nama) or not prov_id:
+        news_loc = get_kemendagri_matcher().extract_location_from_articles(
+            event.get("berita_list") or [],
+            provinsi_hint=prov_nama,
+            kab_hint=kab_nama,
+        )
+        if not prov_id and news_loc.get("provinsi_kode"):
+            prov_id = make_id("wilayah", news_loc["provinsi_kode"])
+            prov_nama = news_loc.get("provinsi_nama") or prov_nama
+        if not has_saved_kab and not kab_nama and news_loc.get("kab_kota_nama"):
+            news_prov_id = make_id("wilayah", news_loc["provinsi_kode"]) if news_loc.get("provinsi_kode") else ""
+            if not prov_id or not news_prov_id or news_prov_id == prov_id:
+                kab_nama = news_loc["kab_kota_nama"]
+                auto_filled_fields.append("Kabupaten/Kota")
+                if not prov_id and news_prov_id:
+                    prov_id = news_prov_id
+                    prov_nama = news_loc.get("provinsi_nama") or prov_nama
+        if not has_saved_kec and not kec_nama and news_loc.get("kecamatan_nama"):
+            kec_nama = news_loc["kecamatan_nama"]
+            auto_filled_fields.append("Kecamatan")
+
+    if auto_filled_fields:
+        auto_filled_note = f"{' & '.join(auto_filled_fields)} terisi otomatis dari teks berita (dapat diedit manual)."
+    elif not event.get("is_manual_entry") and (kab_nama or kec_nama) and not (has_saved_kab or has_saved_kec):
+        present_labels = [lbl for lbl, val in (("Kabupaten/Kota", kab_nama), ("Kecamatan", kec_nama)) if val]
+        auto_filled_note = f"{' & '.join(present_labels)} terisi otomatis dari informasi berita (dapat diedit manual)."
+    elif not kab_nama and not kec_nama:
+        auto_filled_note = "Lokasi spesifik belum terdeteksi dari berita; silakan isi Kabupaten/Kota dan Kecamatan secara manual."
+    else:
+        auto_filled_note = ""
 
     lead = event.get("lead_article") or {}
     return JsonResponse(
@@ -452,8 +529,12 @@ def get_event_json(request, event_id: str):
                 "id": wilayah.get("_id", ""),
                 "hierarchy": event["wilayah_hierarchy"],
                 "provinsi_id": prov_id,
+                "provinsi_nama": prov_nama,
                 "kab_kota_id": kab_id,
+                "kab_kota_nama": kab_nama,
                 "kecamatan_id": kec_id,
+                "kecamatan_nama": kec_nama,
+                "auto_filled_note": auto_filled_note,
             },
             "dampak_korban": event["dampak_korban"],
             "dampak_kerusakan": event["dampak_kerusakan"],
@@ -486,12 +567,7 @@ def create_manual_event(request):
         )
 
     kategori_id = request.POST.get("kategori_id", "").strip()
-    wilayah_id = (
-        request.POST.get("kecamatan_id")
-        or request.POST.get("kab_kota_id")
-        or request.POST.get("provinsi_id")
-        or ""
-    ).strip()
+    wilayah_id, kab_kota_text, kecamatan_text = _resolve_wilayah_submission(request)
 
     judul = request.POST.get("judul", "").strip()
     kronologi = request.POST.get("kronologi", "").strip()
@@ -526,6 +602,8 @@ def create_manual_event(request):
         kategori_id=kategori_id,
         waktu_kejadian_riil=now.isoformat(),
         waktu_kejadian_text=waktu_text,
+        kab_kota_text=kab_kota_text,
+        kecamatan_text=kecamatan_text,
         dampak_korban={
             "meninggal": _safe_int(request.POST.get("korban_meninggal")),
             "luka_berat": _safe_int(request.POST.get("korban_luka_berat")),
@@ -643,14 +721,16 @@ def update_verification(request, event_id: str):
         "kondisi_mutakhir": request.POST.get("kondisi_mutakhir", "").strip(),
     }
 
-    wilayah_id = (
-        request.POST.get("kecamatan_id")
-        or request.POST.get("kab_kota_id")
-        or request.POST.get("provinsi_id")
-        or ""
-    ).strip()
+    wilayah_id, kab_kota_text, kecamatan_text = _resolve_wilayah_submission(
+        request,
+        fallback_wilayah_id=(event.get("wilayah") or {}).get("_id", ""),
+    )
     if wilayah_id:
         patch_fields["wilayah"] = ref(wilayah_id)
+    if kab_kota_text is not None:
+        patch_fields["kab_kota_text"] = kab_kota_text
+    if kecamatan_text is not None:
+        patch_fields["kecamatan_text"] = kecamatan_text
 
     kategori_id = request.POST.get("kategori_id", "").strip()
     if kategori_id:

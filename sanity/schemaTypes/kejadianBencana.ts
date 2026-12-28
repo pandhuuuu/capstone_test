@@ -27,6 +27,18 @@ export const kejadianBencana = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'kab_kota_text',
+      title: 'Kabupaten / Kota (Teks)',
+      type: 'string',
+      description: 'Nama kabupaten/kota hasil ekstraksi berita atau input manual petugas.',
+    }),
+    defineField({
+      name: 'kecamatan_text',
+      title: 'Kecamatan (Teks)',
+      type: 'string',
+      description: 'Nama kecamatan hasil ekstraksi berita atau input manual petugas (opsional).',
+    }),
+    defineField({
       name: 'kategori',
       title: 'Kategori Bencana',
       type: 'reference',

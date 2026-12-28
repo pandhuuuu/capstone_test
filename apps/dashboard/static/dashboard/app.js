@@ -122,9 +122,9 @@ function closeOpsDialog(id) {
   }
 }
 
-/* Cascading Kemendagri Dropdowns (Provinsi -> Kabupaten/Kota -> Kecamatan) */
+/* Cascading Kemendagri Dropdowns (hanya aktif bila elemen anak berbentuk <select>) */
 function filterChildSelect(parentVal, childSelect, preserveCurrent = false) {
-  if (!childSelect) return;
+  if (!childSelect || childSelect.tagName !== "SELECT") return;
   const currentVal = childSelect.value;
   let currentStillVisible = false;
   Array.from(childSelect.options).forEach((opt) => {
@@ -146,7 +146,7 @@ function initKemendagriCascade(provId, kabId, kecId) {
   const prov = document.getElementById(provId);
   const kab = document.getElementById(kabId);
   const kec = document.getElementById(kecId);
-  if (!prov || !kab || !kec) return;
+  if (!prov || !kab || !kec || kab.tagName !== "SELECT" || kec.tagName !== "SELECT") return;
 
   prov.addEventListener("change", () => {
     filterChildSelect(prov.value, kab, false);
@@ -240,16 +240,28 @@ async function openVerificationModal(eventId) {
     document.getElementById("verifLeadHeadline").textContent = data.lead_article.judul || "-";
     document.getElementById("verifLeadSource").textContent = data.lead_article.nama_portal || "-";
 
+    const summaryEl = document.getElementById("verifLeadSummary");
+    if (summaryEl) {
+      const snippet = (data.lead_article && data.lead_article.isi_ringkas) || "";
+      summaryEl.textContent = snippet;
+      summaryEl.hidden = !snippet;
+    }
+
     form.querySelector('[name="kategori_id"]').value = data.kategori_id || "";
 
     const provSel = form.querySelector('[name="provinsi_id"]');
-    const kabSel = form.querySelector('[name="kab_kota_id"]');
-    const kecSel = form.querySelector('[name="kecamatan_id"]');
-    provSel.value = data.wilayah.provinsi_id || "";
-    filterChildSelect(provSel.value, kabSel, false);
-    kabSel.value = data.wilayah.kab_kota_id || "";
-    filterChildSelect(kabSel.value, kecSel, false);
-    kecSel.value = data.wilayah.kecamatan_id || "";
+    const kabInput = form.querySelector('[name="kab_kota_text"]');
+    const kecInput = form.querySelector('[name="kecamatan_text"]');
+    if (provSel) provSel.value = data.wilayah.provinsi_id || "";
+    if (kabInput) kabInput.value = data.wilayah.kab_kota_nama || "";
+    if (kecInput) kecInput.value = data.wilayah.kecamatan_nama || "";
+
+    const locHint = document.getElementById("verifLocationHint");
+    if (locHint) {
+      const note = data.wilayah.auto_filled_note || "";
+      locHint.textContent = note;
+      locHint.hidden = !note;
+    }
 
     form.querySelector('[name="waktu_kejadian_text"]').value = data.waktu_kejadian_text || "";
 

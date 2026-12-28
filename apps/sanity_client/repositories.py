@@ -55,22 +55,82 @@ def format_cycle_range(waktu_buka: Optional[str], waktu_tutup: Optional[str]) ->
     return f"{buka.strftime('%d/%m/%Y %H:%M')} WIB - {tutup.strftime('%d/%m/%Y %H:%M')} WIB"
 
 
-def format_wilayah_hierarchy(wilayah: Optional[dict[str, Any]]) -> str:
-    if not wilayah:
-        return "Wilayah Nasional"
-    level = wilayah.get("level")
-    nama = wilayah.get("nama_wilayah", "")
-    parent = wilayah.get("parent") or {}
+def extract_wilayah_parts(
+    wilayah: Optional[dict[str, Any]],
+    *,
+    kab_kota_text: Optional[str] = None,
+    kecamatan_text: Optional[str] = None,
+) -> dict[str, str]:
+    """
+    Mengekstrak komponen lokasi (provinsi, kab/kota, kecamatan) dari referensi masterWilayah,
+    dengan prioritas nilai teks manual bila sudah tersimpan eksplisit (termasuk string kosong).
+    """
+    w = wilayah or {}
+    parent = w.get("parent") or {}
     grandparent = parent.get("parent") or {}
-    if level == "PROVINSI":
-        return nama
-    if level == "KAB_KOTA":
-        parts = [p for p in [parent.get("nama_wilayah"), nama] if p]
-        return " > ".join(parts)
+    level = w.get("level")
+
+    prov_id = ""
+    prov_nama = ""
+    wil_kab_id = ""
+    wil_kab_nama = ""
+    wil_kec_id = ""
+    wil_kec_nama = ""
+
     if level == "KECAMATAN":
-        parts = [p for p in [grandparent.get("nama_wilayah"), parent.get("nama_wilayah"), nama] if p]
-        return " > ".join(parts)
-    return nama or "Wilayah Nasional"
+        wil_kec_id = w.get("_id", "")
+        wil_kec_nama = (w.get("nama_wilayah") or "").strip()
+        wil_kab_id = parent.get("_id", "")
+        wil_kab_nama = (parent.get("nama_wilayah") or "").strip()
+        prov_id = grandparent.get("_id", "")
+        prov_nama = (grandparent.get("nama_wilayah") or "").strip()
+    elif level == "KAB_KOTA":
+        wil_kab_id = w.get("_id", "")
+        wil_kab_nama = (w.get("nama_wilayah") or "").strip()
+        prov_id = parent.get("_id", "")
+        prov_nama = (parent.get("nama_wilayah") or "").strip()
+    elif level == "PROVINSI":
+        prov_id = w.get("_id", "")
+        prov_nama = (w.get("nama_wilayah") or "").strip()
+    else:
+        prov_nama = (w.get("nama_wilayah") or "").strip()
+
+    kab_nama = kab_kota_text.strip() if kab_kota_text is not None else wil_kab_nama
+    kec_nama = kecamatan_text.strip() if kecamatan_text is not None else wil_kec_nama
+
+    return {
+        "provinsi_id": prov_id,
+        "provinsi_nama": prov_nama,
+        "kab_kota_id": wil_kab_id,
+        "kab_kota_nama": kab_nama,
+        "kecamatan_id": wil_kec_id,
+        "kecamatan_nama": kec_nama,
+    }
+
+
+def format_wilayah_hierarchy(
+    wilayah: Optional[dict[str, Any]],
+    *,
+    kab_kota_text: Optional[str] = None,
+    kecamatan_text: Optional[str] = None,
+) -> str:
+    if not wilayah and not kab_kota_text and not kecamatan_text:
+        return "Wilayah Nasional"
+    parts_dict = extract_wilayah_parts(
+        wilayah,
+        kab_kota_text=kab_kota_text,
+        kecamatan_text=kecamatan_text,
+    )
+    parts = [
+        p
+        for p in (
+            parts_dict["provinsi_nama"],
+            parts_dict["kab_kota_nama"],
+            parts_dict["kecamatan_nama"],
+        )
+        if p
+    ]
+    return " > ".join(parts) if parts else "Wilayah Nasional"
 
 
 def extract_provinsi_nama(wilayah: Optional[dict[str, Any]]) -> str:
@@ -126,8 +186,19 @@ def enrich_event(ev: dict[str, Any]) -> dict[str, Any]:
     ev["luas_ha"] = float(kerusakan.get("luas_ha") or 0)
 
     wilayah = ev.get("wilayah") or {}
-    ev["wilayah_hierarchy"] = format_wilayah_hierarchy(wilayah)
-    ev["provinsi_nama"] = extract_provinsi_nama(wilayah)
+    wil_parts = extract_wilayah_parts(
+        wilayah,
+        kab_kota_text=ev.get("kab_kota_text"),
+        kecamatan_text=ev.get("kecamatan_text"),
+    )
+    ev["wilayah_hierarchy"] = format_wilayah_hierarchy(
+        wilayah,
+        kab_kota_text=ev.get("kab_kota_text"),
+        kecamatan_text=ev.get("kecamatan_text"),
+    )
+    ev["provinsi_nama"] = wil_parts["provinsi_nama"] or "Nasional"
+    ev["kab_kota_nama"] = wil_parts["kab_kota_nama"]
+    ev["kecamatan_nama"] = wil_parts["kecamatan_nama"]
 
     kategori = ev.get("kategori") or {}
     ev["jenis_bencana"] = kategori.get("nama_kategori") or ev.get("jenis_bencana") or "Lainnya"
@@ -409,6 +480,71 @@ class MasterWilayahRepo:
         get_sanity_client().create_or_replace(doc)
         return doc
 
+    @classmethod
+    def ensure_from_kemendagri_row(cls, row: dict[str, Any], level: str) -> Optional[str]:
+        """
+        Memastikan hierarki dokumen masterWilayah (Provinsi -> Kab/Kota -> Kecamatan)
+        tersedia di Sanity CMS menggunakan createIfNotExists, lalu mengembalikan _id target.
+        """
+        if not row:
+            return None
+        mutations: list[dict[str, Any]] = []
+
+        prov_code = (row.get("provinsi_kode") or "").strip()
+        prov_name = (row.get("provinsi_nama") or "").strip()
+        prov_id = make_id("wilayah", prov_code) if prov_code else None
+        if prov_id and prov_name:
+            mutations.append(
+                {
+                    "createIfNotExists": {
+                        "_id": prov_id,
+                        "_type": "masterWilayah",
+                        "id_wilayah": prov_code,
+                        "nama_wilayah": prov_name,
+                        "level": "PROVINSI",
+                    }
+                }
+            )
+
+        kab_code = (row.get("kab_kota_kode") or "").strip()
+        kab_name = (row.get("kab_kota_nama") or "").strip()
+        kab_id = make_id("wilayah", kab_code) if kab_code else None
+        if level in ("KAB_KOTA", "KECAMATAN") and kab_id and kab_name:
+            kab_doc: dict[str, Any] = {
+                "_id": kab_id,
+                "_type": "masterWilayah",
+                "id_wilayah": kab_code,
+                "nama_wilayah": kab_name,
+                "level": "KAB_KOTA",
+            }
+            if prov_id:
+                kab_doc["parent"] = ref(prov_id)
+            mutations.append({"createIfNotExists": kab_doc})
+
+        kec_code = (row.get("kecamatan_kode") or "").strip()
+        kec_name = (row.get("kecamatan_nama") or "").strip()
+        kec_id = make_id("wilayah", kec_code) if kec_code else None
+        if level == "KECAMATAN" and kec_id and kec_name:
+            kec_doc: dict[str, Any] = {
+                "_id": kec_id,
+                "_type": "masterWilayah",
+                "id_wilayah": kec_code,
+                "nama_wilayah": kec_name,
+                "level": "KECAMATAN",
+            }
+            if kab_id:
+                kec_doc["parent"] = ref(kab_id)
+            mutations.append({"createIfNotExists": kec_doc})
+
+        if mutations:
+            get_sanity_client().mutate(mutations)
+
+        if level == "KECAMATAN" and kec_id:
+            return kec_id
+        if level == "KAB_KOTA" and kab_id:
+            return kab_id
+        return prov_id
+
 
 # ==============================================================================
 # 4. KATEGORI BENCANA REPOSITORY
@@ -651,6 +787,8 @@ class KejadianBencanaRepo:
         kode_kejadian,
         waktu_kejadian_riil,
         waktu_kejadian_text,
+        kab_kota_text,
+        kecamatan_text,
         dampak_korban,
         dampak_kerusakan,
         upaya,
@@ -743,6 +881,8 @@ class KejadianBencanaRepo:
         kategori_id: str,
         waktu_kejadian_riil: str,
         waktu_kejadian_text: str,
+        kab_kota_text: Optional[str] = None,
+        kecamatan_text: Optional[str] = None,
         dampak_korban: Optional[dict[str, Any]] = None,
         dampak_kerusakan: Optional[dict[str, Any]] = None,
         upaya: str = "",
@@ -771,6 +911,10 @@ class KejadianBencanaRepo:
             "is_manual_entry": is_manual_entry,
             "is_isu_bantuan": is_isu_bantuan,
         }
+        if kab_kota_text is not None:
+            doc["kab_kota_text"] = kab_kota_text.strip()
+        if kecamatan_text is not None:
+            doc["kecamatan_text"] = kecamatan_text.strip()
         if created_by_id:
             doc["created_by"] = ref(created_by_id)
         get_sanity_client().create_or_replace(doc)
