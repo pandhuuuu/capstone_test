@@ -236,6 +236,7 @@ async function openVerificationModal(eventId) {
     }
 
     form.dataset.eventId = data.id;
+    form.dataset.isLocked = data.is_locked ? "1" : "0";
     document.getElementById("verifTitleCode").textContent = `${data.kode_kejadian} (${data.jenis_bencana})`;
     document.getElementById("verifLeadHeadline").textContent = data.lead_article.judul || "-";
     document.getElementById("verifLeadSource").textContent = data.lead_article.nama_portal || "-";
@@ -247,6 +248,8 @@ async function openVerificationModal(eventId) {
       summaryEl.hidden = !snippet;
     }
 
+    const kodeIn = form.querySelector('[name="kode_kejadian"]');
+    if (kodeIn) kodeIn.value = data.kode_kejadian || "";
     form.querySelector('[name="kategori_id"]').value = data.kategori_id || "";
 
     const provSel = form.querySelector('[name="provinsi_id"]');
@@ -266,6 +269,10 @@ async function openVerificationModal(eventId) {
     form.querySelector('[name="waktu_kejadian_text"]').value = data.waktu_kejadian_text || "";
 
     const k = data.dampak_korban || {};
+    const kStatusSel = form.querySelector('[name="korban_status"]');
+    if (kStatusSel) kStatusSel.value = k.status_pelaporan || "DALAM_PENDATAAN";
+    const kSebCb = form.querySelector('[name="korban_sebagian_pendataan"]');
+    if (kSebCb) kSebCb.checked = Boolean(k.sebagian_dalam_pendataan);
     form.querySelector('[name="korban_meninggal"]').value = k.meninggal ?? 0;
     form.querySelector('[name="korban_luka_berat"]').value = k.luka_berat ?? 0;
     form.querySelector('[name="korban_luka_ringan"]').value = k.luka_ringan ?? 0;
@@ -274,6 +281,10 @@ async function openVerificationModal(eventId) {
     form.querySelector('[name="lokasi_pengungsi"]').value = k.lokasi_pengungsi || "";
 
     const r = data.dampak_kerusakan || {};
+    const rStatusSel = form.querySelector('[name="kerusakan_status"]');
+    if (rStatusSel) rStatusSel.value = r.status_pelaporan || "DALAM_PENDATAAN";
+    const rSebCb = form.querySelector('[name="kerusakan_sebagian_pendataan"]');
+    if (rSebCb) rSebCb.checked = Boolean(r.sebagian_dalam_pendataan);
     form.querySelector('[name="rumah_rb"]').value = r.rumah_rb ?? 0;
     form.querySelector('[name="rumah_rs"]').value = r.rumah_rs ?? 0;
     form.querySelector('[name="rumah_rr"]').value = r.rumah_rr ?? 0;
@@ -284,6 +295,7 @@ async function openVerificationModal(eventId) {
 
     form.querySelector('[name="upaya"]').value = data.upaya || "";
     form.querySelector('[name="kondisi_mutakhir"]').value = data.kondisi_mutakhir || "";
+
     form.querySelector('[name="status_verifikasi"]').value = data.status_verifikasi || "PENDING";
     form.querySelector('[name="is_isu_bantuan"]').checked = Boolean(data.is_isu_bantuan);
     form.querySelector('[name="kontak_bpbd"]').value = "";
@@ -300,6 +312,72 @@ async function openVerificationModal(eventId) {
     if (firstInput) firstInput.focus();
   } catch (err) {
     showToast("Gagal memuat data verifikasi.", true);
+  }
+}
+
+/* Template cepat Blok 4 BPBD & Sinkronisasi Status Dampak */
+function fillStandardBpbdNotes() {
+  const upaya = document.getElementById("v_upaya");
+  const kondisi = document.getElementById("v_kondisi");
+  if (upaya && !upaya.value.trim()) {
+    upaya.value = "BPBD setempat melakukan kaji cepat, koordinasi dengan instansi terkait, dan pemantauan di lokasi kejadian.";
+  }
+  if (kondisi && !kondisi.value.trim()) {
+    kondisi.value = "Situasi kondusif dalam pemantauan Pusdalops BPBD setempat.";
+  }
+  showToast("Template operasional standar BPBD diisikan.");
+}
+
+function initImpactStatusControls() {
+  const form = document.getElementById("verificationForm");
+  if (!form) return;
+
+  const bindGroup = (groupName, statusSelId, sebagianId) => {
+    const sel = document.getElementById(statusSelId);
+    const seb = document.getElementById(sebagianId);
+    const inputs = form.querySelectorAll(`[data-impact-group="${groupName}"]`);
+    if (!sel || !inputs.length) return;
+
+    inputs.forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const val = parseFloat(inp.value || "0");
+        if (val > 0 && sel.value !== "TERDATA") {
+          sel.value = "TERDATA";
+        }
+      });
+    });
+
+    sel.addEventListener("change", () => {
+      if (sel.value === "NIHIL" || sel.value === "DALAM_PENDATAAN") {
+        inputs.forEach((inp) => {
+          inp.value = "0";
+        });
+        if (seb) seb.checked = false;
+      }
+    });
+  };
+
+  bindGroup("korban", "v_korban_status", "v_korban_sebagian");
+  bindGroup("kerusakan", "v_kerusakan_status", "v_kerusakan_sebagian");
+}
+
+/* Muat Petugas Piket Berdasarkan Shift 8 Jam (Pagi / Sore / Malam / Semua 24 Jam) */
+function loadShiftOfficers(textareaId, shiftKey) {
+  const node = document.getElementById("shiftOfficersJson");
+  const ta = document.getElementById(textareaId);
+  if (!node || !ta) return;
+  try {
+    const map = JSON.parse(node.textContent);
+    const list = Array.isArray(map[shiftKey]) ? map[shiftKey] : [];
+    if (!list.length) {
+      showToast(`Belum ada petugas terdaftar pada shift ${shiftKey}.`, true);
+      return;
+    }
+    ta.value = list.join("\n");
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    showToast(`Memuat ${list.length} petugas (${shiftKey === "ALL" ? "Gabungan 24 Jam" : "Shift " + shiftKey}).`);
+  } catch {
+    showToast("Gagal membaca daftar petugas shift.", true);
   }
 }
 
@@ -374,20 +452,96 @@ async function copyWhatsAppSummary(cycleCode = "", draftId = "") {
 }
 
 /* Live Editable A4 Document Preview & Export on /laporan/ */
-let __blueUpdateMode = false;
+/* Bagian Tambahan Laporan (C, D, E, ...) */
+let __reportExtraSections = [];
 
-function toggleBlueUpdateMode() {
-  __blueUpdateMode = !__blueUpdateMode;
-  const btn = document.getElementById("toggleBlueUpdateBtn");
-  if (btn) {
-    btn.textContent = __blueUpdateMode ? "Mode Update Biru: ON" : "Mode Update Biru: OFF";
-    btn.classList.toggle("btn-info", __blueUpdateMode);
+function renderReportExtraSections() {
+  const container = document.getElementById("extraSectionsContainer");
+  if (!container) return;
+  container.innerHTML = "";
+  __reportExtraSections.forEach((sec, idx) => {
+    const wrap = document.createElement("div");
+    wrap.className = "a4-extra-section";
+
+    const headRow = document.createElement("div");
+    headRow.className = "a4-extra-section-head";
+
+    const h4 = document.createElement("h4");
+    h4.className = "doc-sec-heading";
+    h4.style.margin = "0";
+    h4.style.flex = "1";
+
+    const kodeSpan = document.createElement("span");
+    kodeSpan.className = "a4-editable";
+    kodeSpan.contentEditable = "true";
+    kodeSpan.textContent = sec.kode_bagian || "";
+    kodeSpan.addEventListener("input", () => {
+      __reportExtraSections[idx].kode_bagian = (kodeSpan.innerText || "").trim();
+      serializeLiveReportEdits();
+    });
+
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "a4-editable";
+    titleSpan.contentEditable = "true";
+    titleSpan.textContent = sec.judul || "Bagian Tambahan";
+    titleSpan.addEventListener("input", () => {
+      __reportExtraSections[idx].judul = (titleSpan.innerText || "").trim();
+      serializeLiveReportEdits();
+    });
+
+    h4.appendChild(kodeSpan);
+    if (sec.kode_bagian) h4.appendChild(document.createTextNode(". "));
+    h4.appendChild(titleSpan);
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "btn btn-xs btn-danger a4-no-print";
+    delBtn.textContent = "Hapus";
+    delBtn.addEventListener("click", () => removeReportExtraSection(idx));
+
+    headRow.appendChild(h4);
+    headRow.appendChild(delBtn);
+
+    const bodyDiv = document.createElement("div");
+    bodyDiv.className = "a4-editable a4-editable-block";
+    bodyDiv.contentEditable = "true";
+    bodyDiv.style.whiteSpace = "pre-line";
+    bodyDiv.style.marginTop = "0.25rem";
+    bodyDiv.style.fontFamily = "Arial, sans-serif";
+    bodyDiv.style.fontSize = "0.84rem";
+    bodyDiv.textContent = sec.isi || "";
+    bodyDiv.addEventListener("input", () => {
+      __reportExtraSections[idx].isi = (bodyDiv.innerText || "").replace(/\r\n/g, "\n").trim();
+      serializeLiveReportEdits();
+    });
+
+    wrap.appendChild(headRow);
+    wrap.appendChild(bodyDiv);
+    container.appendChild(wrap);
+  });
+  serializeLiveReportEdits();
+}
+
+function addReportExtraSection(kode, judul, isi) {
+  let finalKode = (kode || "").trim();
+  if (!finalKode) {
+    const used = new Set(__reportExtraSections.map((s) => (s.kode_bagian || "").toUpperCase()));
+    const letters = ["C", "D", "E", "F", "G"];
+    finalKode = letters.find((l) => !used.has(l)) || `C${__reportExtraSections.length + 1}`;
   }
-  showToast(
-    __blueUpdateMode
-      ? "Mode Update Biru aktif: data yang Anda sunting di A4 akan ditandai warna biru."
-      : "Mode Update Biru dimatikan."
-  );
+  __reportExtraSections.push({
+    kode_bagian: finalKode,
+    judul: judul || "Bagian Tambahan",
+    isi: isi || "",
+  });
+  renderReportExtraSections();
+  showToast(`Bagian ${finalKode}. ${judul || "Tambahan"} ditambahkan ke naskah A4.`);
+}
+
+function removeReportExtraSection(idx) {
+  if (idx < 0 || idx >= __reportExtraSections.length) return;
+  __reportExtraSections.splice(idx, 1);
+  renderReportExtraSections();
 }
 
 function serializeLiveReportEdits() {
@@ -419,6 +573,11 @@ function serializeLiveReportEdits() {
 
   const catatanEl = document.getElementById("previewCatatanPenutup");
   const tanggalEl = document.getElementById("previewTanggalLaporan");
+  const kopBlock = document.getElementById("previewKopBlock");
+  const kopInstansiEl = document.getElementById("previewKopInstansi");
+  const kopAlamatEl = document.getElementById("previewKopAlamat");
+  const kopKontakEl = document.getElementById("previewKopKontak");
+  const kopEmailEl = document.getElementById("previewKopEmailWeb");
   const piketCells = sheet.querySelectorAll("#petugasPiketTableBody [data-piket-row]");
   const piketLines = [];
   piketCells.forEach((cell) => {
@@ -427,14 +586,87 @@ function serializeLiveReportEdits() {
   });
 
   const payload = {
+    kop: {
+      instansi: kopInstansiEl ? (kopInstansiEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
+      alamat: kopAlamatEl ? (kopAlamatEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
+      kontak: kopKontakEl ? (kopKontakEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
+      email_web: kopEmailEl ? (kopEmailEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
+      logo_url: kopBlock ? (kopBlock.dataset.logoUrl || "").trim() : "",
+    },
     tanggal_laporan: tanggalEl ? (tanggalEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
     petugas_piket: piketLines.join("\n"),
     events: eventsMap,
     updated_fields: updatedFieldsMap,
+    bagian_tambahan: __reportExtraSections,
     catatan_penutup: catatanEl ? (catatanEl.innerText || "").replace(/\r\n/g, "\n").trim() : "",
   };
   hiddenInput.value = JSON.stringify(payload);
   return payload;
+}
+
+async function uploadReportKopLogo(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    showToast("Pilih berkas gambar logo (PNG/JPG/WebP).", true);
+    return;
+  }
+  const kopBlock = document.getElementById("previewKopBlock");
+  const logoImg = document.getElementById("previewKopLogo");
+  const resetBtn = document.getElementById("reportKopResetLogoBtn");
+  const fd = new FormData();
+  fd.append("kop_logo", file, file.name || "logo_kop.png");
+  showToast("Mengunggah logo kop surat...");
+  try {
+    const resp = await fetch("/laporan/upload-kop-logo/", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": getCsrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: fd,
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "success") {
+      showToast(data.message || "Gagal mengunggah logo kop surat.", true);
+      return;
+    }
+    if (kopBlock) kopBlock.dataset.logoUrl = data.logo_url || "";
+    if (logoImg && data.logo_url) logoImg.src = `${data.logo_url}?w=240&fit=max&auto=format`;
+    if (resetBtn) resetBtn.hidden = !data.logo_url;
+    serializeLiveReportEdits();
+    showToast(data.message || "Logo kop surat berhasil diperbarui.");
+  } catch {
+    showToast("Gagal terhubung saat mengunggah logo.", true);
+  }
+}
+
+async function resetReportKopLogo() {
+  const kopBlock = document.getElementById("previewKopBlock");
+  const logoImg = document.getElementById("previewKopLogo");
+  const resetBtn = document.getElementById("reportKopResetLogoBtn");
+  const fd = new FormData();
+  fd.append("reset_logo", "1");
+  try {
+    const resp = await fetch("/laporan/upload-kop-logo/", {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": getCsrfToken(),
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      body: fd,
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "success") {
+      showToast(data.message || "Gagal mereset logo.", true);
+      return;
+    }
+    if (kopBlock) kopBlock.dataset.logoUrl = "";
+    if (logoImg && kopBlock?.dataset.defaultLogo) logoImg.src = kopBlock.dataset.defaultLogo;
+    if (resetBtn) resetBtn.hidden = true;
+    serializeLiveReportEdits();
+    showToast("Logo kop dikembalikan ke logo bawaan BNPB.");
+  } catch {
+    showToast("Gagal terhubung saat mereset logo.", true);
+  }
 }
 
 function submitFormCopyToAction(formEl, targetAction) {
@@ -544,17 +776,47 @@ function initLiveReportPreview() {
     markDirty();
   });
 
-  // Bidirectional sync Petugas Shift textarea <-> 10-row A4 table
+  // Bidirectional sync Petugas Shift textarea <-> dinamis A4 table (min 5 baris, berkembang otomatis)
+  const renderPiketTableRows = (names) => {
+    if (!piketTableBody) return;
+    const count = Math.max(5, names.length);
+    piketTableBody.innerHTML = "";
+    for (let idx = 0; idx < count; idx += 1) {
+      const tr = document.createElement("tr");
+      const tdNo = document.createElement("td");
+      tdNo.className = "piket-no";
+      tdNo.textContent = String(idx + 1);
+      const tdName = document.createElement("td");
+      tdName.className = "piket-name a4-editable";
+      tdName.contentEditable = "true";
+      tdName.dataset.piketRow = String(idx + 1);
+      tdName.spellcheck = false;
+      tdName.textContent = names[idx] || "";
+      tr.appendChild(tdNo);
+      tr.appendChild(tdName);
+      piketTableBody.appendChild(tr);
+    }
+  };
+
   piketTextarea?.addEventListener("input", () => {
     if (!piketTableBody) return;
     const names = piketTextarea.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    const cells = piketTableBody.querySelectorAll("[data-piket-row]");
-    cells.forEach((cell, idx) => {
-      cell.textContent = names[idx] || "";
-    });
+    renderPiketTableRows(names);
     serializeLiveReportEdits();
     markDirty();
   });
+
+  // Muat bagian tambahan (C, D, E, ...) tersimpan
+  const extraNode = document.getElementById("bagianTambahanJson");
+  if (extraNode) {
+    try {
+      const parsed = JSON.parse(extraNode.textContent);
+      __reportExtraSections = Array.isArray(parsed) ? parsed : [];
+    } catch {
+      __reportExtraSections = [];
+    }
+    renderReportExtraSections();
+  }
 
   piketTableBody?.addEventListener("input", () => {
     if (!piketTextarea) return;
@@ -616,11 +878,7 @@ function initLiveReportPreview() {
     }
   }
 
-  sheet?.addEventListener("input", (evt) => {
-    const target = evt.target;
-    if (__blueUpdateMode && target instanceof HTMLElement && target.dataset.evField) {
-      target.classList.add("is-updated-blue");
-    }
+  sheet?.addEventListener("input", () => {
     serializeLiveReportEdits();
     markDirty();
   });
@@ -652,6 +910,15 @@ function initLiveReportPreview() {
     };
     checkboxes.forEach((cb) => cb.addEventListener("change", syncEvents));
     syncEvents();
+  }
+
+  const kopLogoInput = document.getElementById("reportKopLogoInput");
+  if (kopLogoInput) {
+    kopLogoInput.addEventListener("change", () => {
+      const f = kopLogoInput.files && kopLogoInput.files[0];
+      if (f) uploadReportKopLogo(f);
+      kopLogoInput.value = "";
+    });
   }
 
   serializeLiveReportEdits();
@@ -851,10 +1118,20 @@ function initLogbookEditor() {
   lbPetugasIn?.addEventListener("input", () => {
     if (!lbPiketBody) return;
     const names = lbPetugasIn.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-    const nameCells = lbPiketBody.querySelectorAll(".piket-name");
-    nameCells.forEach((cell, idx) => {
-      cell.textContent = names[idx] || "";
-    });
+    const count = Math.max(5, names.length);
+    lbPiketBody.innerHTML = "";
+    for (let idx = 0; idx < count; idx += 1) {
+      const tr = document.createElement("tr");
+      const tdNo = document.createElement("td");
+      tdNo.className = "piket-no";
+      tdNo.textContent = String(idx + 1);
+      const tdName = document.createElement("td");
+      tdName.className = "piket-name";
+      tdName.textContent = names[idx] || "";
+      tr.appendChild(tdNo);
+      tr.appendChild(tdName);
+      lbPiketBody.appendChild(tr);
+    }
   });
 
   renderLogbookRows();
@@ -1118,6 +1395,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initCategorizationCharts();
   initKemendagriCascade("v_prov", "v_kab", "v_kec");
   initKemendagriCascade("m_prov", "m_kab", "m_kec");
+  initImpactStatusControls();
   initLiveReportPreview();
   initLogbookEditor();
 

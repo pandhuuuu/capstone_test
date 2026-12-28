@@ -3,6 +3,7 @@ import io
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+import requests
 from django.conf import settings
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -17,6 +18,29 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+
+from apps.sanity_client.repositories import (
+    DEFAULT_KOP_CONFIG,
+    format_kerusakan_text,
+    format_korban_text,
+    has_pending_impact_data,
+    sanitize_operational_text,
+)
+
+
+def _fetch_pdf_image(url: str, *, width: int = 800, timeout: int = 4) -> io.BytesIO | None:
+    if not url:
+        return None
+    try:
+        target = url
+        if "cdn.sanity.io" in url and "?" not in url:
+            target = f"{url}?w={width}&fit=max&fm=jpg&q=80"
+        resp = requests.get(target, timeout=timeout)
+        if resp.status_code == 200 and resp.content and len(resp.content) <= 5 * 1024 * 1024:
+            return io.BytesIO(resp.content)
+    except Exception:
+        return None
+    return None
 
 
 def _get_logo_path() -> Path:
@@ -47,6 +71,7 @@ def build_sitrep_pdf(
     narasi_draft: str = "",
     disusun_oleh: str = "",
     custom_payload: dict | None = None,
+    kop_config: dict | None = None,
 ) -> io.BytesIO:
     """
     Menghasilkan dokumen resmi PDF sesuai template resmi Laporan Harian
@@ -161,24 +186,38 @@ def build_sitrep_pdf(
     )
 
     custom = custom_payload or {}
+    kop = {**DEFAULT_KOP_CONFIG, **(kop_config or {})}
     tanggal_laporan = (custom.get("tanggal_laporan") or "").strip() or str(_get(current_cycle, "range_display", "-"))
     heading_title = (judul_laporan or "LAPORAN HARIAN").strip()
 
     story = []
+    logo_stream = _fetch_pdf_image(kop.get("logo_url", ""), width=300, timeout=4)
     logo_path = _get_logo_path()
-    if logo_path.exists():
+    if logo_stream is not None:
+        try:
+            img = Image(logo_stream, width=1.45 * cm, height=1.45 * cm, kind="proportional")
+            img.hAlign = "CENTER"
+            story.append(img)
+            story.append(Spacer(1, 2))
+        except Exception:
+            if logo_path.exists():
+                img = Image(str(logo_path), width=1.45 * cm, height=1.45 * cm, kind="proportional")
+                img.hAlign = "CENTER"
+                story.append(img)
+                story.append(Spacer(1, 2))
+    elif logo_path.exists():
         img = Image(str(logo_path), width=1.45 * cm, height=1.45 * cm, kind="proportional")
         img.hAlign = "CENTER"
         story.append(img)
         story.append(Spacer(1, 2))
 
-    story.append(Paragraph("BNPB", st_bnpb))
-    story.append(Paragraph("BADAN NASIONAL PENANGGULANGAN BENCANA", st_kop))
+    singkatan_txt = (kop.get("singkatan") or "").strip()
+    if singkatan_txt and (kop.get("logo_url") or singkatan_txt.upper() != "BNPB"):
+        story.append(Paragraph(escape(singkatan_txt), st_bnpb))
+    story.append(Paragraph(escape(kop["instansi"].upper()), st_kop))
     story.append(
         Paragraph(
-            "Gedung Graha BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120<br/>"
-            "Dit. Koordalops BNPB: 117, Whatsapp: 0812-123-7575<br/>"
-            "E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id",
+            f"{escape(kop['alamat'])}<br/>{escape(kop['kontak'])}<br/>{escape(kop['email_web'])}",
             st_addr,
         )
     )
@@ -235,33 +274,13 @@ def build_sitrep_pdf(
             berita_list = _get(ev, "berita_list") or []
             sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
             sources_str = ", ".join(sources) if sources else "Pusdalops BPBD"
+
+            korban_text = ov.get("dampak_korban") or format_korban_text(ev, bullet="-")
+            kerusakan_text = ov.get("kerusakan") or format_kerusakan_text(ev, bullet="-")
+            clean_upaya = sanitize_operational_text(_get(ev, "upaya"))
+            clean_kondisi = sanitize_operational_text(_get(ev, "kondisi_mutakhir"))
             links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
-
-            korban_parts = []
-            if int(_get(ev, "korban_meninggal", 0)) > 0:
-                korban_parts.append(f"- {_get(ev, 'korban_meninggal')} Jiwa Meninggal Dunia")
-            if int(_get(ev, "korban_luka", 0)) > 0:
-                korban_parts.append(f"- {_get(ev, 'korban_luka')} Jiwa Luka-Luka")
-            if int(_get(ev, "korban_hilang", 0)) > 0:
-                korban_parts.append(f"- {_get(ev, 'korban_hilang')} Jiwa Hilang")
-            if int(_get(ev, "korban_mengungsi", 0)) > 0:
-                korban_parts.append(f"- {_get(ev, 'korban_mengungsi')} Jiwa Mengungsi")
-            korban_text = ov.get("dampak_korban") or ("\n".join(korban_parts) if korban_parts else "- Nihil")
-
-            kerusakan_parts = []
-            if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
-                kerusakan_parts.append(f"- {_get(ev, 'rumah_rusak_berat')} unit rumah rusak berat (RB)")
-            if int(_get(ev, "rumah_rusak_sedang", 0)) > 0:
-                kerusakan_parts.append(f"- {_get(ev, 'rumah_rusak_sedang')} unit rumah rusak sedang (RS)")
-            if int(_get(ev, "rumah_rusak_ringan", 0)) > 0:
-                kerusakan_parts.append(f"- {_get(ev, 'rumah_rusak_ringan')} unit rumah rusak ringan (RR)")
-            if int(_get(ev, "rumah_terendam", 0)) > 0:
-                kerusakan_parts.append(f"- {_get(ev, 'rumah_terendam')} unit rumah terendam")
-            if int(_get(ev, "fasum", 0)) > 0:
-                kerusakan_parts.append(f"- {_get(ev, 'fasum')} unit fasilitas umum terdampak")
-            if float(_get(ev, "luas_ha", 0)) > 0:
-                kerusakan_parts.append(f"- +/- {_get(ev, 'luas_ha')} Ha lahan terdampak")
-            kerusakan_text = ov.get("kerusakan") or ("\n".join(kerusakan_parts) if kerusakan_parts else "- Dalam pendataan")
+            dok_label_val = ov.get("dokumentasi") or (links[0] if links else "Dokumentasi lapangan melalui BPBD setempat")
 
             def _fmt(txt: str) -> str:
                 return escape(str(txt or "-")).replace("\n", "<br/>")
@@ -272,16 +291,16 @@ def build_sitrep_pdf(
                 ("lokasi", "Lokasi", ov.get("lokasi") or wilayah),
                 ("dampak_korban", "Korban Jiwa", korban_text),
                 ("kerusakan", "Kerugian Materiil", kerusakan_text),
-                ("upaya", "Upaya", ov.get("upaya") or _get(ev, "upaya") or "- BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait."),
+                ("upaya", "Upaya", ov.get("upaya") or (f"- {clean_upaya}" if clean_upaya else "- BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.")),
                 ("status", "Status", ov.get("status") or "- Penetapan Status: Dalam pemantauan."),
                 ("unsur", "Unsur yang terlibat", ov.get("unsur") or "- BPBD, TNI, Polri, Relawan, dan Masyarakat."),
-                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "- Situasi kondusif dalam pemantauan."),
-                ("dokumentasi", "Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link")),
+                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or (f"- {clean_kondisi}" if clean_kondisi else "- Situasi kondusif dalam pemantauan.")),
+                ("dokumentasi", "Dokumentasi", dok_label_val),
             ]
             for field_key, label, val in attrs:
                 val_html = _fmt(val)
                 is_blue = field_key in ev_blue_fields
-                if label == "Dokumentasi":
+                if label == "Dokumentasi" and (str(val).startswith("http://") or str(val).startswith("https://")):
                     val_html = f"<b><u><font color='#1D4ED8'>{val_html}</font></u></b>"
                 else:
                     if is_blue:
@@ -336,8 +355,29 @@ def build_sitrep_pdf(
     )
     story.append(tbl)
     story.append(Paragraph("Sumber: Pusat Data Informasi dan Komunikasi Kebencanaan BNPB", st_cap))
+    if has_pending_impact_data(verified_events):
+        story.append(
+            Paragraph(
+                "<font color='#92400E'><i>Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan.</i></font>",
+                st_cap,
+            )
+        )
 
-    # H. Petugas Piket (5 rows)
+    # Bagian Tambahan Dinamis (C, D, E, ...)
+    for sec in custom.get("bagian_tambahan") or []:
+        if not isinstance(sec, dict):
+            continue
+        kode_b = (sec.get("kode_bagian") or "").strip()
+        judul_b = (sec.get("judul") or "").strip()
+        isi_b = (sec.get("isi") or "").strip()
+        if not judul_b and not isi_b:
+            continue
+        heading_txt = f"{kode_b}. {judul_b}" if kode_b else judul_b
+        story.append(Paragraph(escape(heading_txt), st_sec))
+        if isi_b:
+            story.append(Paragraph(escape(isi_b).replace("\n", "<br/>"), st_item))
+
+    # H. Petugas Piket (dinamis sesuai jumlah petugas shift, minimal 5 baris)
     story.append(Paragraph(f"H. Petugas Piket: {escape(tanggal_laporan)}", st_sec))
     piket_raw = (custom.get("petugas_piket") or "").strip()
     officers = [ln.strip() for ln in piket_raw.splitlines() if ln.strip()]
@@ -348,7 +388,8 @@ def build_sitrep_pdf(
         ["OPERATOR DIT. KOORDALOPS BNPB", ""],
         ["No.", "PETUGAS SHIFT"],
     ]
-    for idx in range(5):
+    piket_row_count = max(5, len(officers))
+    for idx in range(piket_row_count):
         piket_rows.append([str(idx + 1), officers[idx] if idx < len(officers) else ""])
 
     t_piket = Table(piket_rows, colWidths=[1.4 * cm, 11.0 * cm], hAlign="LEFT")

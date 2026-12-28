@@ -68,6 +68,25 @@ export const kejadianBencana = defineType({
       title: 'Dampak Korban Jiwa',
       type: 'object',
       fields: [
+        defineField({
+          name: 'status_pelaporan',
+          title: 'Status Kepastian Data Korban',
+          type: 'string',
+          options: {
+            list: [
+              { title: 'Ada Angka (Terdata)', value: 'TERDATA' },
+              { title: 'Nihil Pasti', value: 'NIHIL' },
+              { title: 'Masih Dalam Pendataan', value: 'DALAM_PENDATAAN' },
+            ],
+          },
+          initialValue: 'DALAM_PENDATAAN',
+        }),
+        defineField({
+          name: 'sebagian_dalam_pendataan',
+          title: 'Sebagian Masih Dalam Pendataan',
+          type: 'boolean',
+          initialValue: false,
+        }),
         defineField({ name: 'meninggal', title: 'Meninggal Dunia', type: 'number', initialValue: 0 }),
         defineField({ name: 'luka_berat', title: 'Luka Berat', type: 'number', initialValue: 0 }),
         defineField({ name: 'luka_ringan', title: 'Luka Ringan', type: 'number', initialValue: 0 }),
@@ -81,6 +100,25 @@ export const kejadianBencana = defineType({
       title: 'Dampak Kerusakan Fisik',
       type: 'object',
       fields: [
+        defineField({
+          name: 'status_pelaporan',
+          title: 'Status Kepastian Data Kerusakan',
+          type: 'string',
+          options: {
+            list: [
+              { title: 'Ada Angka (Terdata)', value: 'TERDATA' },
+              { title: 'Nihil Pasti', value: 'NIHIL' },
+              { title: 'Masih Dalam Pendataan', value: 'DALAM_PENDATAAN' },
+            ],
+          },
+          initialValue: 'DALAM_PENDATAAN',
+        }),
+        defineField({
+          name: 'sebagian_dalam_pendataan',
+          title: 'Sebagian Masih Dalam Pendataan',
+          type: 'boolean',
+          initialValue: false,
+        }),
         defineField({ name: 'rumah_rb', title: 'Rumah Rusak Berat', type: 'number', initialValue: 0 }),
         defineField({ name: 'rumah_rs', title: 'Rumah Rusak Sedang', type: 'number', initialValue: 0 }),
         defineField({ name: 'rumah_rr', title: 'Rumah Rusak Ringan', type: 'number', initialValue: 0 }),
@@ -101,6 +139,17 @@ export const kejadianBencana = defineType({
       title: 'Kondisi Mutakhir Lapangan',
       type: 'text',
       rows: 3,
+    }),
+    defineField({
+      name: 'ada_update_baru',
+      title: 'Ada Pembaruan Berita Susulan Lintas Siklus',
+      type: 'boolean',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'last_article_added_at',
+      title: 'Waktu Berita Susulan Terakhir',
+      type: 'datetime',
     }),
     defineField({
       name: 'status_verifikasi',

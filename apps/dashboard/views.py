@@ -1,11 +1,16 @@
 # apps/dashboard/views.py
 import datetime
+import hmac
 import json
+import re
+import uuid
 from typing import Any
 
+from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.analytics.issue_tagger import detect_aid_issue
@@ -36,7 +41,7 @@ from apps.dashboard.services.report_criteria import (
     filter_events_by_sop_mode,
 )
 from apps.ingestion.services import run_live_ingestion_to_sanity
-from apps.sanity_client.client import SanityError, make_id, ref
+from apps.sanity_client.client import SanityError, get_sanity_client, make_id, ref
 from apps.sanity_client.repositories import (
     BeritaBencanaRepo,
     KategoriBencanaRepo,
@@ -50,7 +55,11 @@ from apps.sanity_client.repositories import (
     SiklusLaporanRepo,
     WIB,
     extract_wilayah_parts,
+    format_kerusakan_text,
+    format_korban_text,
+    has_pending_impact_data,
     now_wib,
+    sanitize_operational_text,
 )
 
 
@@ -66,6 +75,95 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return max(0.0, float(value))
     except (TypeError, ValueError):
         return default
+
+
+def _current_shift_key() -> str:
+    h = now_wib().hour
+    if 7 <= h < 15:
+        return "PAGI"
+    if 15 <= h < 23:
+        return "SORE"
+    return "MALAM"
+
+
+def _build_shift_officers_map(all_users: list[dict[str, Any]], current_user: dict[str, Any] | None = None) -> dict[str, list[str]]:
+    buckets: dict[str, list[str]] = {"PAGI": [], "SORE": [], "MALAM": [], "ALL": []}
+    for u in all_users:
+        if not u.get("is_active", True):
+            continue
+        nama = (u.get("nama") or "").strip()
+        if not nama:
+            continue
+        sh = (u.get("shift") or "PAGI").strip().upper()
+        if sh not in ("PAGI", "SORE", "MALAM"):
+            sh = "PAGI"
+        if nama not in buckets[sh]:
+            buckets[sh].append(nama)
+        if nama not in buckets["ALL"]:
+            buckets["ALL"].append(nama)
+    if current_user and current_user.get("nama"):
+        cn = current_user["nama"].strip()
+        csh = (current_user.get("shift") or "PAGI").strip().upper()
+        if csh in ("PAGI", "SORE", "MALAM") and cn not in buckets[csh]:
+            buckets[csh].insert(0, cn)
+        if cn not in buckets["ALL"]:
+            buckets["ALL"].insert(0, cn)
+    return buckets
+
+
+def _parse_impact_payload(request) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Membangun objek dampak_korban & dampak_kerusakan lengkap dengan status kepastian data."""
+    md = _safe_int(request.POST.get("korban_meninggal"))
+    lb = _safe_int(request.POST.get("korban_luka_berat"))
+    lr = _safe_int(request.POST.get("korban_luka_ringan"))
+    hl = _safe_int(request.POST.get("korban_hilang"))
+    mg = _safe_int(request.POST.get("korban_mengungsi"))
+    has_korban_num = (md + lb + lr + hl + mg) > 0
+    raw_k_status = (request.POST.get("korban_status") or "").strip().upper()
+    if has_korban_num:
+        k_status = "TERDATA"
+    elif raw_k_status in ("NIHIL", "DALAM_PENDATAAN"):
+        k_status = raw_k_status
+    else:
+        k_status = "NIHIL" if raw_k_status == "TERDATA" else "DALAM_PENDATAAN"
+
+    rb = _safe_int(request.POST.get("rumah_rb"))
+    rs = _safe_int(request.POST.get("rumah_rs"))
+    rr = _safe_int(request.POST.get("rumah_rr"))
+    tr = _safe_int(request.POST.get("rumah_terendam"))
+    fasum = _safe_int(request.POST.get("fasum"))
+    luas = _safe_float(request.POST.get("luas_ha"))
+    has_kerusakan_num = (rb + rs + rr + tr + fasum) > 0 or luas > 0
+    raw_r_status = (request.POST.get("kerusakan_status") or "").strip().upper()
+    if has_kerusakan_num:
+        r_status = "TERDATA"
+    elif raw_r_status in ("NIHIL", "DALAM_PENDATAAN"):
+        r_status = raw_r_status
+    else:
+        r_status = "NIHIL" if raw_r_status == "TERDATA" else "DALAM_PENDATAAN"
+
+    dampak_korban = {
+        "status_pelaporan": k_status,
+        "sebagian_dalam_pendataan": request.POST.get("korban_sebagian_pendataan") == "on",
+        "meninggal": md,
+        "luka_berat": lb,
+        "luka_ringan": lr,
+        "hilang": hl,
+        "mengungsi": mg,
+        "lokasi_pengungsi": request.POST.get("lokasi_pengungsi", "").strip(),
+    }
+    dampak_kerusakan = {
+        "status_pelaporan": r_status,
+        "sebagian_dalam_pendataan": request.POST.get("kerusakan_sebagian_pendataan") == "on",
+        "rumah_rb": rb,
+        "rumah_rs": rs,
+        "rumah_rr": rr,
+        "rumah_terendam": tr,
+        "fasum": fasum,
+        "luas_ha": luas,
+        "sarpras_keterangan": request.POST.get("sarpras_keterangan", "").strip(),
+    }
+    return dampak_korban, dampak_kerusakan
 
 
 def _resolve_active_cycle(request) -> tuple[dict, list[dict], dict | None, dict | None]:
@@ -101,6 +199,7 @@ def _base_context(request, active_menu: str, current_cycle: dict | None = None) 
         "current_cycle": current_cycle,
         "now_wib": now_wib(),
         "can_verify": has_role(user, (ROLE_VERIFIKATOR,)),
+        "can_view_verification": has_role(user, (ROLE_VERIFIKATOR, ROLE_PENYUSUN)),
         "can_compose_report": has_role(user, (ROLE_PENYUSUN,)),
         "is_admin": role == ROLE_ADMIN,
         "role_labels": ROLE_LABELS,
@@ -249,12 +348,13 @@ def index(request):
 # ==============================================================================
 # AKTOR 1: HALAMAN KHUSUS VERIFIKASI BENCANA (MEJA PIKET ANTREAN KEJADIAN)
 # ==============================================================================
-@login_required_sanity
+@roles_required(ROLE_VERIFIKATOR, ROLE_PENYUSUN)
 def verification_queue(request):
     """
     Halaman khusus daftar bencana yang perlu diverifikasi (Meja Piket Verifikasi).
-    - Petugas Verifikasi & Administrator: akses penuh (verifikasi, koreksi, entri manual, merge, sync).
+    - Petugas Verifikasi: akses penuh (verifikasi, koreksi, entri manual, merge, sync, hapus).
     - Petugas Penyusun Laporan: akses tinjau (read-only).
+    - Administrator: tidak mengakses ruang kerja verifikasi (fokus pada dashboard grafik, riwayat, & panel administrasi).
     """
     active_cycle, all_cycles, prev_cycle, next_cycle = _resolve_active_cycle(request)
     status_tab = request.GET.get("tab", "PENDING").upper()
@@ -323,6 +423,7 @@ def verification_queue(request):
             "search_query": search_query,
             "provinsi_filter": provinsi_filter,
             "kategori_filter": kategori_filter,
+            "last_sync": PengaturanRepo.get_last_sync_info(),
         }
     )
     return render(request, "dashboard/verification.html", context)
@@ -333,6 +434,8 @@ def event_detail(request, event_id: str):
     event = KejadianBencanaRepo.get_by_id(event_id)
     if not event:
         raise Http404("Kejadian bencana tidak ditemukan di Sanity.")
+    event["upaya"] = sanitize_operational_text(event.get("upaya"))
+    event["kondisi_mutakhir"] = sanitize_operational_text(event.get("kondisi_mutakhir"))
     active_cycle = SiklusLaporanRepo.get_by_id((event.get("siklus") or {}).get("_id", "")) or SiklusLaporanRepo.get_or_create_current_cycle()
     categories = KategoriBencanaRepo.list_all()
     provinces = MasterWilayahRepo.list_by_level("PROVINSI")
@@ -458,7 +561,7 @@ def _resolve_wilayah_submission(
     return target_wilayah_id, kab_text, kec_text
 
 
-@login_required_sanity
+@roles_required(ROLE_VERIFIKATOR)
 @require_GET
 def get_event_json(request, event_id: str):
     event = KejadianBencanaRepo.get_by_id(event_id)
@@ -538,8 +641,9 @@ def get_event_json(request, event_id: str):
             },
             "dampak_korban": event["dampak_korban"],
             "dampak_kerusakan": event["dampak_kerusakan"],
-            "upaya": event.get("upaya", ""),
-            "kondisi_mutakhir": event.get("kondisi_mutakhir", ""),
+            "upaya": sanitize_operational_text(event.get("upaya", "")),
+            "kondisi_mutakhir": sanitize_operational_text(event.get("kondisi_mutakhir", "")),
+            "ada_update_baru": bool(event.get("ada_update_baru")),
             "lead_article": {
                 "judul": lead.get("judul", ""),
                 "nama_portal": lead.get("nama_portal", ""),
@@ -594,7 +698,33 @@ def create_manual_event(request):
         else bool(aid_info)
     )
 
-    kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(current_cycle["kode_siklus"])
+    custom_kode = request.POST.get("kode_kejadian", "").strip()
+    if custom_kode:
+        if KejadianBencanaRepo.exists_kode_kejadian(custom_kode):
+            return JsonResponse(
+                {"status": "error", "message": f"Kode kejadian '{custom_kode}' sudah digunakan oleh kejadian lain."},
+                status=400,
+            )
+        kode_kejadian = custom_kode
+    else:
+        cat_doc = KategoriBencanaRepo.get_by_id(kategori_id) or {}
+        kat_code = re.sub(r"[^A-Za-z0-9]+", "", (cat_doc.get("nama_kategori") or "GEN").upper())[:4]
+        wil_code = wilayah_id.removeprefix("wilayah-").replace("-", ".")
+        kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(
+            current_cycle["kode_siklus"],
+            wilayah_code=wil_code,
+            kategori_code=kat_code,
+        )
+
+    dampak_korban, dampak_kerusakan = _parse_impact_payload(request)
+    upaya_clean = sanitize_operational_text(request.POST.get("upaya", ""))
+    kondisi_clean = sanitize_operational_text(request.POST.get("kondisi_mutakhir", ""))
+    if status_awal == "TERVERIFIKASI":
+        if not upaya_clean:
+            upaya_clean = "TRC BPBD setempat melakukan kaji cepat dan koordinasi penanganan darurat."
+        if not kondisi_clean:
+            kondisi_clean = "Situasi dalam pemantauan Pusdalops BPBD setempat."
+
     ev_doc = KejadianBencanaRepo.create_event(
         kode_kejadian=kode_kejadian,
         siklus_id=current_cycle["_id"],
@@ -604,25 +734,10 @@ def create_manual_event(request):
         waktu_kejadian_text=waktu_text,
         kab_kota_text=kab_kota_text,
         kecamatan_text=kecamatan_text,
-        dampak_korban={
-            "meninggal": _safe_int(request.POST.get("korban_meninggal")),
-            "luka_berat": _safe_int(request.POST.get("korban_luka_berat")),
-            "luka_ringan": _safe_int(request.POST.get("korban_luka_ringan")),
-            "hilang": _safe_int(request.POST.get("korban_hilang")),
-            "mengungsi": _safe_int(request.POST.get("korban_mengungsi")),
-            "lokasi_pengungsi": request.POST.get("lokasi_pengungsi", "").strip(),
-        },
-        dampak_kerusakan={
-            "rumah_rb": _safe_int(request.POST.get("rumah_rb")),
-            "rumah_rs": _safe_int(request.POST.get("rumah_rs")),
-            "rumah_rr": _safe_int(request.POST.get("rumah_rr")),
-            "rumah_terendam": _safe_int(request.POST.get("rumah_terendam")),
-            "fasum": _safe_int(request.POST.get("fasum")),
-            "luas_ha": _safe_float(request.POST.get("luas_ha")),
-            "sarpras_keterangan": request.POST.get("sarpras_keterangan", "").strip(),
-        },
-        upaya=request.POST.get("upaya", "").strip() or "TRC BPBD melakukan asesmen cepat di lokasi.",
-        kondisi_mutakhir=request.POST.get("kondisi_mutakhir", "").strip() or "Situasi dalam pemantauan Pusdalops.",
+        dampak_korban=dampak_korban,
+        dampak_kerusakan=dampak_kerusakan,
+        upaya=upaya_clean,
+        kondisi_mutakhir=kondisi_clean,
         status_verifikasi=status_awal,
         is_manual_entry=True,
         is_isu_bantuan=is_isu_bantuan,
@@ -696,30 +811,35 @@ def update_verification(request, event_id: str):
             status=400,
         )
 
+    new_kode = request.POST.get("kode_kejadian", "").strip()
+    if new_kode and new_kode != event["kode_kejadian"]:
+        if KejadianBencanaRepo.exists_kode_kejadian(new_kode, exclude_id=event["_id"]):
+            return JsonResponse(
+                {"status": "error", "message": f"Kode kejadian '{new_kode}' sudah digunakan oleh kejadian lain."},
+                status=400,
+            )
+
+    dampak_korban, dampak_kerusakan = _parse_impact_payload(request)
+    upaya_clean = sanitize_operational_text(request.POST.get("upaya", ""))
+    kondisi_clean = sanitize_operational_text(request.POST.get("kondisi_mutakhir", ""))
+    if new_status == "TERVERIFIKASI":
+        if not upaya_clean:
+            upaya_clean = "BPBD setempat melakukan kaji cepat dan koordinasi penanganan darurat di lokasi kejadian."
+        if not kondisi_clean:
+            kondisi_clean = "Situasi dalam pemantauan Pusdalops BPBD setempat."
+
     patch_fields: dict[str, Any] = {
         "status_verifikasi": new_status,
         "waktu_kejadian_text": request.POST.get("waktu_kejadian_text", event.get("waktu_kejadian_text", "")).strip(),
         "is_isu_bantuan": request.POST.get("is_isu_bantuan") == "on",
-        "dampak_korban": {
-            "meninggal": _safe_int(request.POST.get("korban_meninggal")),
-            "luka_berat": _safe_int(request.POST.get("korban_luka_berat")),
-            "luka_ringan": _safe_int(request.POST.get("korban_luka_ringan")),
-            "hilang": _safe_int(request.POST.get("korban_hilang")),
-            "mengungsi": _safe_int(request.POST.get("korban_mengungsi")),
-            "lokasi_pengungsi": request.POST.get("lokasi_pengungsi", "").strip(),
-        },
-        "dampak_kerusakan": {
-            "rumah_rb": _safe_int(request.POST.get("rumah_rb")),
-            "rumah_rs": _safe_int(request.POST.get("rumah_rs")),
-            "rumah_rr": _safe_int(request.POST.get("rumah_rr")),
-            "rumah_terendam": _safe_int(request.POST.get("rumah_terendam")),
-            "fasum": _safe_int(request.POST.get("fasum")),
-            "luas_ha": _safe_float(request.POST.get("luas_ha")),
-            "sarpras_keterangan": request.POST.get("sarpras_keterangan", "").strip(),
-        },
-        "upaya": request.POST.get("upaya", "").strip(),
-        "kondisi_mutakhir": request.POST.get("kondisi_mutakhir", "").strip(),
+        "dampak_korban": dampak_korban,
+        "dampak_kerusakan": dampak_kerusakan,
+        "upaya": upaya_clean,
+        "kondisi_mutakhir": kondisi_clean,
+        "ada_update_baru": False,
     }
+    if new_kode and new_kode != event["kode_kejadian"]:
+        patch_fields["kode_kejadian"] = new_kode
 
     wilayah_id, kab_kota_text, kecamatan_text = _resolve_wilayah_submission(
         request,
@@ -868,14 +988,87 @@ def merge_events(request):
 
 @roles_required(ROLE_VERIFIKATOR)
 @require_POST
+def delete_event_view(request, event_id: str):
+    """Menghapus permanen kejadian bencana beserta berita & log audit terkait dari antrean verifikasi."""
+    event = KejadianBencanaRepo.get_by_id(event_id)
+    next_url = request.POST.get("next", "").strip()
+    if not next_url.startswith("/") or next_url.startswith("//"):
+        next_url = "/verifikasi/"
+
+    if not event:
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"status": "error", "message": "Kejadian tidak ditemukan."}, status=404)
+        messages.error(request, "Kejadian yang akan dihapus tidak ditemukan.")
+        return redirect(next_url)
+
+    if (event.get("siklus") or {}).get("is_locked"):
+        msg = "Siklus sudah terkunci (Read-Only). Kejadian tidak dapat dihapus."
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"status": "error", "message": msg}, status=403)
+        messages.error(request, msg)
+        return redirect(next_url)
+
+    kode = event.get("kode_kejadian") or event["_id"]
+    try:
+        KejadianBencanaRepo.delete_event(event["_id"])
+    except SanityError as exc:
+        msg = f"Gagal menghapus kejadian {kode}: {exc}"
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"status": "error", "message": msg}, status=502)
+        messages.error(request, msg)
+        return redirect(next_url)
+
+    msg = f"Kejadian {kode} berhasil dihapus permanen."
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({"status": "success", "message": msg})
+    messages.success(request, msg)
+    return redirect(next_url)
+
+
+@roles_required(ROLE_VERIFIKATOR)
+@require_POST
 def sync_now(request):
     """Memicu scraping langsung BMKG + Google News RSS lalu deduplikasi & simpan ke Sanity."""
     try:
-        result = run_live_ingestion_to_sanity(max_new_events=8)
+        result = run_live_ingestion_to_sanity(max_new_events=8, trigger_source="manual")
         code = 403 if result.get("status") == "locked" else 200
         return JsonResponse(result, status=code)
     except Exception as exc:
         return JsonResponse({"status": "error", "message": f"Gagal sinkronisasi: {exc}"}, status=500)
+
+
+@csrf_exempt
+def cron_sync_now(request):
+    """
+    Endpoint khusus penarikan otomatis berkala (GitHub Actions / Vercel Cron / cron-job.org).
+    Otorisasi memakai header 'Authorization: Bearer <CRON_SECRET>' atau 'X-Cron-Secret'.
+    """
+    if request.method not in ("GET", "POST"):
+        return JsonResponse({"status": "error", "message": "Method tidak diizinkan."}, status=405)
+
+    expected = (getattr(settings, "CRON_SECRET", "") or "").strip()
+    if not expected:
+        return JsonResponse(
+            {"status": "error", "message": "CRON_SECRET belum dikonfigurasi pada environment server."},
+            status=503,
+        )
+
+    auth_header = (request.headers.get("Authorization") or "").strip()
+    provided = ""
+    if auth_header.lower().startswith("bearer "):
+        provided = auth_header[7:].strip()
+    if not provided:
+        provided = (request.headers.get("X-Cron-Secret") or "").strip()
+
+    if not provided or not hmac.compare_digest(provided, expected):
+        return JsonResponse({"status": "error", "message": "Token cron tidak valid."}, status=401)
+
+    try:
+        result = run_live_ingestion_to_sanity(max_new_events=8, trigger_source="cron")
+        code = 403 if result.get("status") == "locked" else 200
+        return JsonResponse(result, status=code)
+    except Exception as exc:
+        return JsonResponse({"status": "error", "message": f"Gagal cron sinkronisasi: {exc}"}, status=500)
 
 
 # ==============================================================================
@@ -924,51 +1117,25 @@ def _event_to_logbook_entry(ev: dict[str, Any], user_name: str = "") -> dict[str
     else:
         lokasi = wilayah_raw
 
-    korban_lines = []
-    if ev.get("korban_meninggal", 0) > 0:
-        korban_lines.append(f"• {ev['korban_meninggal']} jiwa MD")
-    if ev.get("korban_luka_berat", 0) > 0:
-        korban_lines.append(f"• {ev['korban_luka_berat']} jiwa Luka Berat")
-    if ev.get("korban_luka_ringan", 0) > 0:
-        korban_lines.append(f"• {ev['korban_luka_ringan']} jiwa Luka Ringan")
-    if ev.get("korban_hilang", 0) > 0:
-        korban_lines.append(f"• {ev['korban_hilang']} jiwa Hilang")
-    if ev.get("korban_mengungsi", 0) > 0:
-        korban_lines.append(f"• {ev['korban_mengungsi']} jiwa Mengungsi")
-    if not korban_lines:
-        korban_lines.append("• Nihil")
+    korban_text = format_korban_text(ev, bullet="•")
+    materiil_text = format_kerusakan_text(ev, bullet="•")
 
-    materiil_lines = []
-    if ev.get("rumah_rusak_berat", 0) > 0:
-        materiil_lines.append(f"• {ev['rumah_rusak_berat']} unit rumah RB")
-    if ev.get("rumah_rusak_sedang", 0) > 0:
-        materiil_lines.append(f"• {ev['rumah_rusak_sedang']} unit rumah RS")
-    if ev.get("rumah_rusak_ringan", 0) > 0:
-        materiil_lines.append(f"• {ev['rumah_rusak_ringan']} unit rumah RR")
-    if ev.get("rumah_terendam", 0) > 0:
-        materiil_lines.append(f"• {ev['rumah_terendam']} unit rumah terendam")
-    if ev.get("fasum", 0) > 0:
-        materiil_lines.append(f"• {ev['fasum']} unit fasum terdampak")
-    if ev.get("luas_ha", 0) > 0:
-        materiil_lines.append(f"• ± {ev['luas_ha']} Ha lahan terdampak")
-    if not materiil_lines:
-        materiil_lines.append("• Dalam pendataan")
-
-    dampak = (
-        "Korban Jiwa:\n"
-        + "\n".join(korban_lines)
-        + "\n\nKerugian Materiil:\n"
-        + "\n".join(materiil_lines)
-    )
+    dampak = f"Korban Jiwa:\n{korban_text}\n\nKerugian Materiil:\n{materiil_text}"
 
     kronologi = lead.get("isi_ringkas") or lead.get("judul") or "-"
-    upaya = ev.get("upaya") or "BPBD setempat melakukan asesmen cepat, kaji cepat, dan koordinasi penanganan darurat."
+    upaya = sanitize_operational_text(
+        ev.get("upaya"),
+        default="BPBD setempat melakukan asesmen cepat, kaji cepat, dan koordinasi penanganan darurat.",
+    )
     status_darurat = "Dalam pemantauan Pusdalops BNPB / BPBD."
     unsur = "BPBD, TNI, Polri, Relawan, dan Masyarakat."
-    kondisi = ev.get("kondisi_mutakhir") or "Situasi kondusif dalam pemantauan."
+    kondisi = sanitize_operational_text(
+        ev.get("kondisi_mutakhir"),
+        default="Situasi kondusif dalam pemantauan.",
+    )
     berita_list = ev.get("berita_list") or []
     links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
-    dok_link = "\n".join(links) if links else "Link"
+    dok_link = "\n".join(links) if links else "Dokumentasi lapangan melalui BPBD setempat"
 
     keterangan = (
         f"Kronologi:\n{kronologi}\n\n"
@@ -1227,14 +1394,14 @@ def logbook_workspace(request):
     default_tanggal_val = active_logbook.get("tanggal_periode") if active_logbook else default_tanggal
     default_catatan = active_logbook.get("catatan_shift", "") if active_logbook else ""
 
+    all_users = PenggunaRepo.list_all()
+    shift_officers = _build_shift_officers_map(all_users, user)
+    active_shift = _current_shift_key()
     if active_logbook and active_logbook.get("petugas_piket"):
         default_petugas = active_logbook["petugas_piket"]
     else:
-        all_users = PenggunaRepo.list_all()
-        active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
-        if user.get("nama") and user["nama"] not in active_names:
-            active_names.insert(0, user["nama"])
-        default_petugas = "\n".join(active_names[:5]) if active_names else user.get("nama", "Petugas Piket")
+        shift_names = shift_officers.get(active_shift) or shift_officers.get("ALL") or []
+        default_petugas = "\n".join(shift_names) if shift_names else user.get("nama", "Petugas Piket")
 
     # Map semua kejadian siklus ke template baris logbook agar user bisa menambah/sinkronisasi instan
     event_templates = {
@@ -1269,9 +1436,10 @@ def logbook_workspace(request):
     selected_event_ids = {row.get("kejadian_id") for row in entries if row.get("kejadian_id")}
 
     petugas_list = [p.strip() for p in default_petugas.splitlines() if p.strip()]
+    petugas_row_count = max(5, len(petugas_list))
     petugas_rows = [
         {"no": idx + 1, "nama": petugas_list[idx] if idx < len(petugas_list) else ""}
-        for idx in range(5)
+        for idx in range(petugas_row_count)
     ]
 
     context = _base_context(request, active_menu="logbook", current_cycle=active_cycle)
@@ -1296,6 +1464,8 @@ def logbook_workspace(request):
             "default_hari_singkat": default_hari_singkat,
             "default_petugas": default_petugas,
             "petugas_rows": petugas_rows,
+            "shift_officers_json": json.dumps(shift_officers, ensure_ascii=False),
+            "active_shift": active_shift,
             "default_catatan": default_catatan,
         }
     )
@@ -1621,36 +1791,16 @@ def _attach_report_preview_fields(
         sources_str = ", ".join(sources) if sources else "Pusdalops BPBD"
         links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
 
-        rumpun = (ev.get("rumpun_bencana") or "").upper()
+        rumpun = (ev.get("rumpun_bencana") or ev.get("kelompok_bencana") or "").upper()
         jenis = ev.get("jenis_bencana") or "Bencana"
         jenis_prefix = "Bencana Non Alam" if ("NON" in rumpun or "SOSIAL" in rumpun) else "Bencana Alam"
         wilayah = ev.get("wilayah_hierarchy") or "Wilayah Indonesia"
 
-        korban_parts = []
-        if ev.get("korban_meninggal", 0) > 0:
-            korban_parts.append(f"• {ev['korban_meninggal']} Jiwa Meninggal Dunia")
-        if ev.get("korban_luka", 0) > 0:
-            korban_parts.append(f"• {ev['korban_luka']} Jiwa Luka-Luka")
-        if ev.get("korban_hilang", 0) > 0:
-            korban_parts.append(f"• {ev['korban_hilang']} Jiwa Hilang")
-        if ev.get("korban_mengungsi", 0) > 0:
-            korban_parts.append(f"• {ev['korban_mengungsi']} Jiwa Mengungsi")
-        default_korban = lb_parsed.get("dampak_korban") or ("\n".join(korban_parts) if korban_parts else "• Nihil")
-
-        kerusakan_parts = []
-        if ev.get("rumah_rusak_berat", 0) > 0:
-            kerusakan_parts.append(f"• {ev['rumah_rusak_berat']} unit rumah rusak berat (RB)")
-        if ev.get("rumah_rusak_sedang", 0) > 0:
-            kerusakan_parts.append(f"• {ev['rumah_rusak_sedang']} unit rumah rusak sedang (RS)")
-        if ev.get("rumah_rusak_ringan", 0) > 0:
-            kerusakan_parts.append(f"• {ev['rumah_rusak_ringan']} unit rumah rusak ringan (RR)")
-        if ev.get("rumah_terendam", 0) > 0:
-            kerusakan_parts.append(f"• {ev['rumah_terendam']} unit rumah terendam")
-        if ev.get("fasum", 0) > 0:
-            kerusakan_parts.append(f"• {ev['fasum']} unit fasilitas umum terdampak")
-        if ev.get("luas_ha", 0) > 0:
-            kerusakan_parts.append(f"• ± {ev['luas_ha']} Ha lahan terdampak")
-        default_kerusakan = lb_parsed.get("kerusakan") or ("\n".join(kerusakan_parts) if kerusakan_parts else "• Dalam pendataan")
+        default_korban = lb_parsed.get("dampak_korban") or format_korban_text(ev, bullet="•")
+        default_kerusakan = lb_parsed.get("kerusakan") or format_kerusakan_text(ev, bullet="•")
+        clean_upaya = sanitize_operational_text(ev.get("upaya"))
+        clean_kondisi = sanitize_operational_text(ev.get("kondisi_mutakhir"))
+        default_dok = links[0] if links else "Dokumentasi lapangan melalui BPBD setempat"
 
         default_judul = f"{jenis_prefix} {jenis} di {wilayah}"
         ev["rpt_judul"] = ov.get("judul") or default_judul
@@ -1660,11 +1810,11 @@ def _attach_report_preview_fields(
         ev["rpt_kronologi"] = ov.get("kronologi") or lb_parsed.get("kronologi") or lead.get("isi_ringkas") or lead.get("judul") or "-"
         ev["rpt_dampak_korban"] = ov.get("dampak_korban") or default_korban
         ev["rpt_kerusakan"] = ov.get("kerusakan") or default_kerusakan
-        ev["rpt_upaya"] = ov.get("upaya") or lb_parsed.get("upaya") or (f"• {ev['upaya']}" if ev.get("upaya") else "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.")
+        ev["rpt_upaya"] = ov.get("upaya") or lb_parsed.get("upaya") or (f"• {clean_upaya}" if clean_upaya else "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.")
         ev["rpt_status"] = ov.get("status") or lb_parsed.get("status") or "• Penetapan Status: Dalam pemantauan (format TMT: Tanggap Darurat TMT dd/mm/yyyy s.d dd/mm/yyyy)"
         ev["rpt_unsur"] = ov.get("unsur") or lb_parsed.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat."
-        ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or lb_parsed.get("kondisi_mutakhir") or (f"• {ev['kondisi_mutakhir']}" if ev.get("kondisi_mutakhir") else "• Situasi kondusif dalam pemantauan.")
-        ev["rpt_dokumentasi"] = ov.get("dokumentasi") or lb_parsed.get("dokumentasi") or (", ".join(links) if links else "Link")
+        ev["rpt_kondisi"] = ov.get("kondisi_mutakhir") or lb_parsed.get("kondisi_mutakhir") or (f"• {clean_kondisi}" if clean_kondisi else "• Situasi kondusif dalam pemantauan.")
+        ev["rpt_dokumentasi"] = ov.get("dokumentasi") or lb_parsed.get("dokumentasi") or default_dok
         ev["rpt_sumber"] = ov.get("sumber") or lb_parsed.get("sumber") or f"Pusdalops BPBD / {sources_str} ({ev['kode_kejadian']})"
 
 
@@ -1726,6 +1876,14 @@ def report_workspace(request):
     filtered_events, logbook_event_ids, latest_logbook = _merge_logbook_into_report_events(
         filtered_events, all_cycle_events, active_cycle
     )
+    updated_prior_events = KejadianBencanaRepo.list_updated_prior_events(active_cycle["_id"], hours=72)
+    existing_filtered_ids = {e["_id"] for e in filtered_events}
+    for pev in updated_prior_events:
+        if pev["_id"] not in existing_filtered_ids:
+            pev["is_prior_update"] = True
+            filtered_events.append(pev)
+            existing_filtered_ids.add(pev["_id"])
+
     for ev in filtered_events:
         ev["sop"] = evaluate_event_criteria(ev)
 
@@ -1759,20 +1917,27 @@ def report_workspace(request):
     )
     default_catatan_penutup = custom_payload.get("catatan_penutup", "")
 
+    all_users = PenggunaRepo.list_all()
+    shift_officers = _build_shift_officers_map(all_users, request.sanity_user)
+    active_shift = _current_shift_key()
     if custom_payload.get("petugas_piket"):
         default_petugas_piket = custom_payload["petugas_piket"]
     else:
-        all_users = PenggunaRepo.list_all()
-        active_names = [u["nama"] for u in all_users if u.get("is_active", True) and u.get("nama")]
-        if request.sanity_user.get("nama") and request.sanity_user["nama"] not in active_names:
-            active_names.insert(0, request.sanity_user["nama"])
-        default_petugas_piket = "\n".join(active_names[:5])
+        shift_names = shift_officers.get(active_shift) or shift_officers.get("ALL") or []
+        default_petugas_piket = "\n".join(shift_names)
 
     piket_names = [n.strip() for n in default_petugas_piket.splitlines() if n.strip()]
+    piket_row_count = max(5, len(piket_names))
     petugas_piket_rows = [
         {"no": idx + 1, "nama": piket_names[idx] if idx < len(piket_names) else ""}
-        for idx in range(5)
+        for idx in range(piket_row_count)
     ]
+
+    bagian_tambahan = custom_payload.get("bagian_tambahan")
+    if not isinstance(bagian_tambahan, list):
+        bagian_tambahan = (active_draft or {}).get("bagian_tambahan") or []
+    kop_config = _merge_kop_config(PengaturanRepo.get_kop_config(), custom_payload)
+    has_pending_impacts = has_pending_impact_data(filtered_events)
 
     cat_counter: dict[str, int] = {}
     for ev in filtered_events:
@@ -1804,7 +1969,7 @@ def report_workspace(request):
             custom_payload.get("selected_logbook_rows") or []
         )
     else:
-        selected_event_ids = {e["_id"] for e in filtered_events}
+        selected_event_ids = {e["_id"] for e in filtered_events if not e.get("is_prior_update")}
 
     context = _base_context(request, active_menu="reports", current_cycle=active_cycle)
     context.update(
@@ -1817,6 +1982,7 @@ def report_workspace(request):
             "filtered_events": filtered_events,
             "selected_event_ids": selected_event_ids,
             "logbook_events_count": len(logbook_event_ids),
+            "updated_prior_count": len(updated_prior_events),
             "latest_logbook": latest_logbook,
             "sop_counts": sop_counts,
             "updated_fields_json": json.dumps(custom_payload.get("updated_fields") or {}, ensure_ascii=False),
@@ -1824,6 +1990,11 @@ def report_workspace(request):
             "provinces": provinces,
             "criteria": criteria,
             "stats": stats,
+            "has_pending_impacts": has_pending_impacts,
+            "kop_config": kop_config,
+            "bagian_tambahan_json": json.dumps(bagian_tambahan, ensure_ascii=False),
+            "shift_officers_json": json.dumps(shift_officers, ensure_ascii=False),
+            "active_shift": active_shift,
             "category_summary": category_summary,
             "tahun_laporan": tahun_laporan,
             "chart_data_json": json.dumps(chart_data, ensure_ascii=False),
@@ -1869,6 +2040,38 @@ def save_report_draft(request):
     # Simpan pilihan baris manual logbook di dalam isi_laporan_custom agar referensi Sanity tetap valid
     custom_dict = _parse_json_dict(isi_laporan_custom)
     custom_dict["selected_logbook_rows"] = manual_lb_ids
+    raw_extra_sections = custom_dict.get("bagian_tambahan") or []
+    bagian_tambahan = [
+        {
+            "_key": str(sec.get("_key") or uuid.uuid4().hex[:10]),
+            "kode_bagian": str(sec.get("kode_bagian") or "").strip(),
+            "judul": str(sec.get("judul") or "").strip(),
+            "isi": str(sec.get("isi") or "").strip(),
+        }
+        for sec in raw_extra_sections
+        if isinstance(sec, dict) and (str(sec.get("judul") or "").strip() or str(sec.get("isi") or "").strip())
+    ]
+    custom_dict["bagian_tambahan"] = bagian_tambahan
+    kop_override = custom_dict.get("kop")
+    if isinstance(kop_override, dict):
+        for field_key, setting_key, desc in (
+            ("instansi", "kop_instansi", "Nama instansi resmi pada kop surat laporan."),
+            ("alamat", "kop_alamat", "Baris alamat gedung pada kop surat laporan."),
+            ("kontak", "kop_kontak", "Baris nomor call center & WhatsApp pada kop surat."),
+            ("email_web", "kop_email_web", "Baris email & website resmi pada kop surat."),
+        ):
+            val = str(kop_override.get(field_key) or "").strip()
+            if val:
+                try:
+                    PengaturanRepo.upsert(
+                        kunci_pengaturan=setting_key,
+                        nilai_pengaturan=val,
+                        kategori_pengaturan="LAPORAN",
+                        deskripsi=desc,
+                        admin_user_id=user["_id"],
+                    )
+                except Exception:
+                    pass
     isi_laporan_custom = json.dumps(custom_dict, ensure_ascii=False)
 
     if not nomor_laporan or not judul_laporan or not narasi_draft:
@@ -1894,6 +2097,7 @@ def save_report_draft(request):
         kriteria_penyaringan=criteria,
         narasi_draft=narasi_draft,
         isi_laporan_custom=isi_laporan_custom,
+        bagian_tambahan=bagian_tambahan,
         status_laporan=status_laporan,
         doc_id=draft_id,
     )
@@ -1905,8 +2109,75 @@ def save_report_draft(request):
     return redirect(f"/laporan/?cycle={active_cycle['kode_siklus']}&draft={saved['_id']}")
 
 
+def _merge_kop_config(base_kop: dict, custom_payload: dict | None) -> dict:
+    """Menggabungkan hasil suntingan langsung Kop Surat pada live editor A4 dengan kop tersimpan."""
+    merged = dict(base_kop or {})
+    kop_ov = (custom_payload or {}).get("kop")
+    if not isinstance(kop_ov, dict):
+        return merged
+    for key in ("instansi", "alamat", "kontak", "email_web", "singkatan"):
+        val = kop_ov.get(key)
+        if isinstance(val, str) and val.strip():
+            merged[key] = val.strip()
+    if "logo_url" in kop_ov and isinstance(kop_ov.get("logo_url"), str):
+        merged["logo_url"] = kop_ov["logo_url"].strip()
+    return merged
+
+
+@roles_required(ROLE_PENYUSUN)
+@require_POST
+def upload_report_kop_logo(request):
+    """Mengunggah atau mereset logo kop surat langsung dari editor Laporan Harian."""
+    user = request.sanity_user
+    if request.POST.get("reset_logo") == "1":
+        try:
+            PengaturanRepo.upsert(
+                kunci_pengaturan="kop_logo_url",
+                nilai_pengaturan="",
+                kategori_pengaturan="LAPORAN",
+                deskripsi="URL logo kustom kop laporan (kosong = logo bawaan BNPB).",
+                admin_user_id=user["_id"],
+            )
+        except SanityError as exc:
+            return JsonResponse({"status": "error", "message": f"Gagal mereset logo: {exc}"}, status=502)
+        return JsonResponse({"status": "success", "logo_url": "", "message": "Logo dikembalikan ke bawaan BNPB."})
+
+    logo_file = request.FILES.get("kop_logo")
+    if not logo_file:
+        return JsonResponse({"status": "error", "message": "Berkas gambar logo belum dipilih."}, status=400)
+    ct = (logo_file.content_type or "image/png").lower()
+    if not ct.startswith("image/"):
+        return JsonResponse({"status": "error", "message": "Logo harus berupa file gambar (PNG/JPG/WebP)."}, status=400)
+    raw = logo_file.read()
+    if len(raw) > 2 * 1024 * 1024:
+        return JsonResponse({"status": "error", "message": "Ukuran logo maksimal 2 MB."}, status=400)
+
+    try:
+        uploaded = get_sanity_client().upload_image_asset(
+            raw, filename=logo_file.name or "logo_kop.png", content_type=ct
+        )
+        PengaturanRepo.upsert(
+            kunci_pengaturan="kop_logo_url",
+            nilai_pengaturan=uploaded["asset_url"],
+            kategori_pengaturan="LAPORAN",
+            deskripsi="URL logo kustom kop laporan (kosong = logo bawaan BNPB).",
+            admin_user_id=user["_id"],
+        )
+    except SanityError as exc:
+        return JsonResponse({"status": "error", "message": f"Gagal mengunggah logo: {exc}"}, status=502)
+
+    return JsonResponse(
+        {
+            "status": "success",
+            "logo_url": uploaded["asset_url"],
+            "message": "Logo kop surat berhasil diperbarui.",
+        }
+    )
+
+
 def _resolve_export_payload(request):
     """Memuat payload ekspor dari POST (live-edited) maupun GET (draft tersimpan)."""
+    base_kop = PengaturanRepo.get_kop_config()
     if request.method == "POST":
         cycle_id = request.POST.get("siklus_id", "").strip() or request.POST.get("cycle", "").strip()
         active_cycle = SiklusLaporanRepo.get_by_id(cycle_id) if cycle_id else SiklusLaporanRepo.get_or_create_current_cycle()
@@ -1915,6 +2186,12 @@ def _resolve_export_payload(request):
 
         all_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
         pool_events, _, _ = _merge_logbook_into_report_events(all_events, all_events, active_cycle)
+        pool_ids = {e["_id"] for e in pool_events}
+        for pev in KejadianBencanaRepo.list_updated_prior_events(active_cycle["_id"], hours=72):
+            if pev["_id"] not in pool_ids:
+                pool_events.append(pev)
+                pool_ids.add(pev["_id"])
+
         draft_id = request.POST.get("draft_id", "").strip()
         draft = LaporanHarianRepo.get_by_id(draft_id) if draft_id else None
 
@@ -1927,11 +2204,13 @@ def _resolve_export_payload(request):
 
         events.sort(key=lambda e: (e["jenis_bencana"], e["kode_kejadian"]))
         custom_payload = _parse_json_dict(request.POST.get("isi_laporan_custom", ""))
+        kop_config = _merge_kop_config(base_kop, custom_payload)
         meta = {
             "nomor_laporan": request.POST.get("nomor_laporan", "").strip() or (draft or {}).get("nomor_laporan", ""),
             "judul_laporan": request.POST.get("judul_laporan", "").strip() or (draft or {}).get("judul_laporan", ""),
             "narasi_draft": request.POST.get("narasi_draft", "").strip() or (draft or {}).get("narasi_draft", ""),
             "custom_payload": custom_payload,
+            "kop_config": kop_config,
         }
         return active_cycle, draft, events, meta
 
@@ -1943,8 +2222,17 @@ def _resolve_export_payload(request):
 
     all_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
     pool_events, _, _ = _merge_logbook_into_report_events(all_events, all_events, active_cycle)
+    pool_ids = {e["_id"] for e in pool_events}
+    for pev in KejadianBencanaRepo.list_updated_prior_events(active_cycle["_id"], hours=72):
+        if pev["_id"] not in pool_ids:
+            pool_events.append(pev)
+            pool_ids.add(pev["_id"])
+
     draft = LaporanHarianRepo.get_by_id(draft_id) if draft_id else None
     custom_payload = _parse_json_dict((draft or {}).get("isi_laporan_custom", ""))
+    if not custom_payload.get("bagian_tambahan") and (draft or {}).get("bagian_tambahan"):
+        custom_payload["bagian_tambahan"] = draft["bagian_tambahan"]
+    kop_config = _merge_kop_config(base_kop, custom_payload)
 
     if draft and (draft.get("daftar_kejadian_ids") or custom_payload.get("selected_logbook_rows")):
         id_set = set(draft.get("daftar_kejadian_ids") or []) | set(custom_payload.get("selected_logbook_rows") or [])
@@ -1958,6 +2246,7 @@ def _resolve_export_payload(request):
         "judul_laporan": (draft or {}).get("judul_laporan", ""),
         "narasi_draft": (draft or {}).get("narasi_draft", ""),
         "custom_payload": custom_payload,
+        "kop_config": kop_config,
     }
     return active_cycle, draft, events, meta
 
@@ -1974,6 +2263,7 @@ def export_word_report(request):
         narasi_draft=meta["narasi_draft"],
         disusun_oleh=user["nama"],
         custom_payload=meta["custom_payload"],
+        kop_config=meta["kop_config"],
     )
     filename = f"Lapsit_BNPB_Bagian_A_{active_cycle['kode_siklus']}.docx"
     if draft and request.method == "GET":
@@ -1998,6 +2288,7 @@ def export_pdf_report(request):
         narasi_draft=meta["narasi_draft"],
         disusun_oleh=user["nama"],
         custom_payload=meta["custom_payload"],
+        kop_config=meta["kop_config"],
     )
     filename = f"Lapsit_BNPB_Bagian_A_{active_cycle['kode_siklus']}.pdf"
     if draft and request.method == "GET":
@@ -2015,6 +2306,7 @@ def export_wa_summary(request):
         active_cycle,
         narasi_draft=meta["narasi_draft"],
         custom_payload=meta["custom_payload"],
+        kop_config=meta["kop_config"],
     )
     return JsonResponse({"status": "success", "text": text_output})
 
@@ -2037,14 +2329,13 @@ def admin_panel(request):
     for u in users:
         u["role_label"] = ROLE_LABELS.get(u.get("role", ""), u.get("role", ""))
         u["shift_label"] = SHIFT_LABELS.get(u.get("shift", "PAGI"), u.get("shift", "PAGI"))
-    settings_list = PengaturanRepo.list_all()
     categories = KategoriBencanaRepo.list_all()
     recent_audits = LogAuditRepo.list_recent(limit=20)
     cycle_events = KejadianBencanaRepo.list_by_cycle(active_cycle["_id"])
     chart_data = KejadianBencanaRepo.compute_dashboard_charts(cycle_events, categories)
 
     active_section = request.GET.get("section", "overview")
-    if active_section not in ("overview", "cycles", "users", "settings", "categories"):
+    if active_section not in ("overview", "cycles", "users", "categories"):
         active_section = "overview"
 
     context = _base_context(request, active_menu="admin", current_cycle=active_cycle)
@@ -2053,12 +2344,12 @@ def admin_panel(request):
             "active_section": active_section,
             "cycles": cycles,
             "users": users,
-            "settings_list": settings_list,
             "categories": categories,
             "recent_audits": recent_audits,
             "cycle_events_count": len(cycle_events),
             "chart_data_json": json.dumps(chart_data, ensure_ascii=False),
             "today_iso": now_wib().date().isoformat(),
+            "login_url": request.build_absolute_uri("/login/"),
         }
     )
     return render(request, "dashboard/admin_panel.html", context)
@@ -2163,6 +2454,87 @@ def admin_save_user(request):
         )
         messages.success(request, f"Akun baru '{username}' ({ROLE_LABELS[role]}) berhasil ditambahkan.")
     return redirect("/admin-panel/?section=users")
+
+
+@roles_required(ROLE_ADMIN)
+@require_POST
+def admin_delete_user(request, user_id: str):
+    """Menghapus permanen akun petugas dari Sanity CMS dengan proteksi akun aktif sendiri."""
+    acting_user = request.sanity_user
+    target_user = PenggunaRepo.get_by_id(user_id)
+    if not target_user:
+        messages.error(request, "Akun pengguna tidak ditemukan.")
+        return redirect("/admin-panel/?section=users")
+
+    if target_user["_id"] == acting_user["_id"]:
+        messages.error(request, "Anda tidak dapat menghapus akun Administrator yang sedang digunakan login.")
+        return redirect("/admin-panel/?section=users")
+
+    try:
+        PenggunaRepo.delete_user(target_user["_id"])
+    except SanityError as exc:
+        messages.error(request, f"Gagal menghapus akun '{target_user.get('username', user_id)}': {exc}")
+        return redirect("/admin-panel/?section=users")
+
+    messages.success(
+        request,
+        f"Akun '{target_user.get('nama') or target_user.get('username')}' (@{target_user.get('username')}) berhasil dihapus.",
+    )
+    return redirect("/admin-panel/?section=users")
+
+
+@roles_required(ROLE_ADMIN)
+@require_POST
+def admin_save_kop(request):
+    """Menyimpan konfigurasi Kop Surat & Logo Laporan Resmi di pengaturanSistem."""
+    user = request.sanity_user
+    kop_fields = [
+        ("kop_singkatan", request.POST.get("kop_singkatan", "").strip(), "Singkatan instansi pada kop laporan (misal BNPB)."),
+        ("kop_instansi", request.POST.get("kop_instansi", "").strip(), "Nama instansi resmi pada kop surat laporan."),
+        ("kop_alamat", request.POST.get("kop_alamat", "").strip(), "Baris alamat gedung pada kop surat laporan."),
+        ("kop_kontak", request.POST.get("kop_kontak", "").strip(), "Baris nomor call center & WhatsApp pada kop surat."),
+        ("kop_email_web", request.POST.get("kop_email_web", "").strip(), "Baris email & website resmi pada kop surat."),
+    ]
+    for key, val, desc in kop_fields:
+        if val:
+            PengaturanRepo.upsert(
+                kunci_pengaturan=key,
+                nilai_pengaturan=val,
+                kategori_pengaturan="LAPORAN",
+                deskripsi=desc,
+                admin_user_id=user["_id"],
+            )
+
+    if request.POST.get("reset_logo") == "1":
+        PengaturanRepo.upsert(
+            kunci_pengaturan="kop_logo_url",
+            nilai_pengaturan="",
+            kategori_pengaturan="LAPORAN",
+            deskripsi="URL logo kustom kop laporan (kosong = logo bawaan BNPB).",
+            admin_user_id=user["_id"],
+        )
+    elif request.FILES.get("kop_logo"):
+        logo_file = request.FILES["kop_logo"]
+        ct = (logo_file.content_type or "image/png").lower()
+        raw = logo_file.read()
+        if not ct.startswith("image/") or len(raw) > 2 * 1024 * 1024:
+            messages.error(request, "Logo harus berupa gambar (PNG/JPG/WebP) maksimal 2 MB.")
+            return redirect("/admin-panel/?section=settings")
+        try:
+            uploaded = get_sanity_client().upload_image_asset(raw, filename=logo_file.name or "logo_kop.png", content_type=ct)
+            PengaturanRepo.upsert(
+                kunci_pengaturan="kop_logo_url",
+                nilai_pengaturan=uploaded["asset_url"],
+                kategori_pengaturan="LAPORAN",
+                deskripsi="URL logo kustom kop laporan (kosong = logo bawaan BNPB).",
+                admin_user_id=user["_id"],
+            )
+        except SanityError as exc:
+            messages.error(request, f"Gagal mengunggah logo kop: {exc}")
+            return redirect("/admin-panel/?section=settings")
+
+    messages.success(request, "Konfigurasi Kop & Logo Laporan berhasil diperbarui.")
+    return redirect("/admin-panel/?section=settings")
 
 
 @roles_required(ROLE_ADMIN)

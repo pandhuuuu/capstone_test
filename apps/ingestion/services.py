@@ -302,15 +302,41 @@ def _interleave_clusters(clusters: list[dict[str, Any]]) -> list[dict[str, Any]]
     return balanced
 
 
-def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
+def _record_sync_metadata(trigger_source: str, summary: str) -> None:
+    """Menyimpan waktu & ringkasan sinkronisasi terakhir di pengaturanSistem."""
+    try:
+        now = now_wib()
+        PengaturanRepo.upsert(
+            kunci_pengaturan="last_sync_at",
+            nilai_pengaturan=now.isoformat(),
+            kategori_pengaturan="SCRAPING",
+            deskripsi="Waktu penarikan otomatis / manual berita bencana terakhir (WIB).",
+            admin_user_id=None,
+        )
+        PengaturanRepo.upsert(
+            kunci_pengaturan="last_sync_summary",
+            nilai_pengaturan=f"[{trigger_source.upper()}] {summary}",
+            kategori_pengaturan="SCRAPING",
+            deskripsi="Ringkasan hasil sinkronisasi berita bencana terakhir.",
+            admin_user_id=None,
+        )
+    except Exception:
+        pass
+
+
+def run_live_ingestion_to_sanity(
+    max_new_events: int = 8,
+    *,
+    trigger_source: str = "manual",
+) -> dict[str, Any]:
     """
-    Menarik data bencana alam Indonesia terkini dari 4 sumber terbuka:
-    1. Google News RSS Multi-Cluster Tematik (kejadian daerah se-Indonesia)
+    Menarik data bencana Indonesia terkini dari 4 sumber terbuka:
+    1. Google News RSS Multi-Cluster Tematik (+ klaster dinamis dari Master Kategori)
     2. RSS Media Nasional Langsung (Antara, CNN, Detik, Sindonews Daerah, Tempo)
     3. BMKG Open Data (gempa signifikan terbaru + shakemap)
     4. USGS Earthquake GeoJSON (gempa signifikan khusus wilayah Indonesia)
-    Lalu validasi ketat bencana Indonesia, deduplikasi 2 lapis, pencocokan 38 Provinsi/514 Kab-Kota,
-    dan simpan ke Sanity CMS.
+    Mendukung validasi kategori dinamis (termasuk Non-Alam seperti Kebakaran Pemukiman),
+    deduplikasi lintas hari (72 jam), pencocokan 38 Provinsi/514 Kab-Kota, dan pencatatan waktu sync.
     """
     cycle = SiklusLaporanRepo.get_or_create_current_cycle()
     if cycle.get("is_locked"):
@@ -331,14 +357,15 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     except ValueError:
         threshold_2 = 0.60
 
+    categories = KategoriBencanaRepo.list_all()
     raw_articles: list[dict[str, Any]] = []
     errors: list[str] = []
 
     adapters = [
-        ("Google News", GoogleNewsAdapter(limit_per_cluster=8, max_age_hours=36.0)),
-        ("RSS Nasional", NationalMediaRSSAdapter(limit_per_feed=8, max_age_hours=36.0)),
-        ("BMKG", BMKGAdapter(max_age_hours=36.0)),
-        ("USGS", USGSAdapter(feed_level="4.5_day", max_age_hours=36.0)),
+        ("Google News", GoogleNewsAdapter(limit_per_cluster=8, max_age_hours=48.0, custom_categories=categories)),
+        ("RSS Nasional", NationalMediaRSSAdapter(limit_per_feed=8, max_age_hours=48.0, custom_categories=categories)),
+        ("BMKG", BMKGAdapter(max_age_hours=48.0)),
+        ("USGS", USGSAdapter(feed_level="4.5_day", max_age_hours=48.0)),
     ]
     for label, adapter in adapters:
         try:
@@ -348,22 +375,22 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             errors.append(f"{label}: {exc}")
 
     if not raw_articles:
+        msg = "Tidak ada berita bencana Indonesia terbaru yang berhasil ditarik dari sumber eksternal."
+        _record_sync_metadata(trigger_source, "0 berita baru (sumber eksternal kosong)")
         return {
             "status": "empty",
             "added_events": 0,
             "merged_articles": 0,
             "fetched_raw": 0,
             "errors": errors,
-            "message": "Tidak ada berita bencana alam Indonesia terbaru yang berhasil ditarik dari sumber eksternal.",
+            "message": msg,
         }
 
-    categories = KategoriBencanaRepo.list_all()
     matcher = get_kemendagri_matcher()
     now = now_wib()
-    cycle_start = cycle.get("waktu_buka_dt") or parse_published_datetime(cycle.get("waktu_buka") or "")
     cycle_end = cycle.get("waktu_tutup_dt") or parse_published_datetime(cycle.get("waktu_tutup") or "")
 
-    # Tahap penyaringan ketat & pengayaan metadata sebelum deduplikasi
+    # Tahap penyaringan ketat & pengayaan metadata sebelum deduplikasi (jendela 48 jam lintas hari)
     validated_articles: list[dict[str, Any]] = []
     for art in raw_articles:
         title = _strip_html(art.get("title") or "")
@@ -375,27 +402,26 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         if not title:
             continue
 
-        # Validasi umur & kesesuaian dengan rentang siklus aktif 24 jam (07.00 - 07.00 WIB)
+        # Validasi umur 48 jam agar berita susulan lintas hari (setelah cut-off 07.00 WIB) tidak terbuang
         pub_dt = parse_published_datetime(published_at)
         if pub_dt is not None:
-            if not is_recent_article(published_at, now=now, max_age_hours=24.0):
-                continue
-            if cycle_start and pub_dt < cycle_start:
+            if not is_recent_article(published_at, now=now, max_age_hours=48.0):
                 continue
             if cycle_end and pub_dt > cycle_end:
                 continue
         else:
             pub_dt = now
 
-        # Validasi ketat konten bencana alam Indonesia untuk artikel non-seismik
+        # Validasi konten bencana (alam bawaan + kategori dinamis dari Master Kategori)
         if not is_seismic:
             ok, _reason = is_relevant_disaster_article(
                 title,
                 summary,
                 url=url,
                 published_at=published_at,
-                max_age_hours=24.0,
+                max_age_hours=48.0,
                 now=now,
+                custom_categories=categories,
             )
             if not ok:
                 continue
@@ -411,7 +437,6 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
 
         loc_match = _resolve_location(art, combined_text, matcher)
         if not loc_match:
-            # Tolak berita yang tidak teridentifikasi lokasinya di wilayah Indonesia (hindari fallback palsu DKI Jakarta)
             continue
 
         portal = (art.get("source_name") or "Media Online").strip()
@@ -433,6 +458,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         validated_articles.append(enriched)
 
     if not validated_articles:
+        _record_sync_metadata(trigger_source, f"0 kejadian baru (dari {len(raw_articles)} kandidat)")
         return {
             "status": "empty",
             "added_events": 0,
@@ -441,7 +467,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             "filtered_valid": 0,
             "errors": errors,
             "message": (
-                f"Dari {len(raw_articles)} kandidat sumber terbuka, tidak ada kejadian bencana alam "
+                f"Dari {len(raw_articles)} kandidat sumber terbuka, tidak ada kejadian bencana "
                 "Indonesia baru yang memenuhi kriteria validasi."
             ),
         }
@@ -453,7 +479,14 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
     clusters = [_promote_best_cluster_lead(c) for c in clusters]
     clusters = _interleave_clusters(clusters)
 
-    existing_events = KejadianBencanaRepo.list_by_cycle(cycle["_id"])
+    # Deduplikasi lintas siklus (72 jam terakhir = siklus aktif + 1-2 siklus sebelumnya)
+    existing_events = KejadianBencanaRepo.list_recent_events(hours=72)
+    existing_ids_seen = {ev["_id"] for ev in existing_events}
+    for ev in KejadianBencanaRepo.list_by_cycle(cycle["_id"]):
+        if ev["_id"] not in existing_ids_seen:
+            existing_events.append(ev)
+            existing_ids_seen.add(ev["_id"])
+
     wilayah_all = MasterWilayahRepo.list_all()
     wilayah_id_set = {w["_id"] for w in wilayah_all}
 
@@ -469,8 +502,10 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         if b.get("judul")
     }
 
+    id_pattern = PengaturanRepo.get_by_key("format_kode_kejadian", "BNPB-{YYYY}{MM}{DD}-{SEQ3}")
     added_events = 0
     merged_articles = 0
+    cross_day_updates = 0
 
     for cluster in clusters:
         if added_events >= max_new_events:
@@ -495,6 +530,9 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
 
         combined_text = lead.get("_raw_text") or f"{lead_title} {lead_summary}"
         lead_prov_code = lead["_prov_code"]
+        lead_kab_norm = (loc_match.get("kab_kota") or "").strip().lower()
+        lead_kec_norm = (loc_match.get("kecamatan") or "").strip().lower()
+        lead_level = loc_match.get("matched_level", "PROVINSI")
         lead_mag = lead.get("magnitude")
         is_quake_cat = "gempa" in (matched_cat.get("nama_kategori") or "").lower()
 
@@ -507,8 +545,17 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             ev_wil = ev.get("wilayah") or {}
             ev_wil_code = (ev_wil.get("id_wilayah") or "").strip()
             ev_prov_code = ev_wil_code.split(".")[0] if ev_wil_code else ""
-            same_loc = ev_wil.get("_id") == wilayah_id or (
-                bool(lead_prov_code) and lead_prov_code == ev_prov_code
+            ev_kab_norm = (ev.get("kab_kota_text") or (ev_wil.get("nama_wilayah") if ev_wil.get("level") == "KAB_KOTA" else "") or "").strip().lower()
+            ev_kec_norm = (ev.get("kecamatan_text") or (ev_wil.get("nama_wilayah") if ev_wil.get("level") == "KECAMATAN" else "") or "").strip().lower()
+
+            same_exact_subloc = (
+                (ev_wil.get("_id") == wilayah_id and lead_level in ("KAB_KOTA", "KECAMATAN"))
+                or (bool(lead_kab_norm) and bool(ev_kab_norm) and lead_kab_norm == ev_kab_norm)
+            )
+            same_exact_kec = bool(lead_kec_norm) and bool(ev_kec_norm) and lead_kec_norm == ev_kec_norm
+            different_known_kab = bool(lead_kab_norm) and bool(ev_kab_norm) and lead_kab_norm != ev_kab_norm
+            same_loc = same_exact_subloc or (
+                not different_known_kab and bool(lead_prov_code) and lead_prov_code == ev_prov_code
             )
 
             # Khusus kejadian gempa (BMKG/USGS maupun berita media): gabungkan jika provinsi & magnitudo sama
@@ -523,7 +570,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
                     lead_mag is not None
                     and ev_mag is not None
                     and abs(float(lead_mag) - float(ev_mag)) <= 0.3
-                    and (ev_dt is None or abs((pub_dt - ev_dt).total_seconds()) <= 21600)
+                    and (ev_dt is None or abs((pub_dt - ev_dt).total_seconds()) <= 43200)
                 ):
                     matched_existing = ev
                     best_score = 0.90
@@ -532,7 +579,15 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
                     continue
 
             score = pairwise_similarity(combined_text, ev_text)
-            if (score >= threshold_1 and same_cat) or (score >= threshold_2 and same_cat and same_loc):
+            # Jika kategori & Kab/Kota (atau Kecamatan) persis sama dalam jendela 72 jam,
+            # media berbeda sering menulis redaksi berbeda sehingga ambang TF-IDF 2-dokumen lebih longgar.
+            subloc_threshold = min(threshold_2, 0.25 if same_exact_kec else 0.35)
+            is_match = (
+                (score >= threshold_1 and same_cat)
+                or (score >= threshold_2 and same_cat and same_loc)
+                or (score >= subloc_threshold and same_cat and same_exact_subloc)
+            )
+            if is_match:
                 if score > best_score:
                     best_score = score
                     matched_existing = ev
@@ -548,13 +603,30 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
                 similarity_score=round(best_score, 4),
                 is_master_source=False,
             )
+            # Jika berita susulan menempel ke kejadian dari siklus sebelumnya, tandai ada_update_baru
+            matched_cycle_id = (matched_existing.get("siklus") or {}).get("_id", "")
+            if matched_cycle_id and matched_cycle_id != cycle["_id"]:
+                KejadianBencanaRepo.update_event(
+                    matched_existing["_id"],
+                    {
+                        "ada_update_baru": True,
+                        "last_article_added_at": now.isoformat(),
+                    },
+                )
+                cross_day_updates += 1
             if lead_url:
                 existing_urls.add(lead_url.lower())
             existing_titles.add(lead_title_key)
             merged_articles += 1
             continue
 
-        kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(cycle["kode_siklus"])
+        kat_code = re.sub(r"[^A-Za-z0-9]+", "", (matched_cat.get("nama_kategori") or "GEN").upper())[:4]
+        kode_kejadian = KejadianBencanaRepo.next_kode_kejadian(
+            cycle["kode_siklus"],
+            wilayah_code=loc_match.get("id_wilayah") or "",
+            kategori_code=kat_code,
+            pattern=id_pattern,
+        )
         aid_info = detect_aid_issue(combined_text)
         is_isu_bantuan = (
             bool(aid_info.get("is_issue") or aid_info.get("is_aid_issue"))
@@ -563,6 +635,19 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         )
 
         init_korban, init_kerusakan = extract_initial_impacts(combined_text)
+        init_korban = dict(init_korban or {})
+        init_kerusakan = dict(init_kerusakan or {})
+        init_korban["status_pelaporan"] = (
+            "TERDATA"
+            if any(int(init_korban.get(k) or 0) > 0 for k in ("meninggal", "luka_berat", "luka_ringan", "hilang", "mengungsi"))
+            else "DALAM_PENDATAAN"
+        )
+        init_kerusakan["status_pelaporan"] = (
+            "TERDATA"
+            if any(int(init_kerusakan.get(k) or 0) > 0 for k in ("rumah_rb", "rumah_rs", "rumah_rr", "rumah_terendam", "fasum"))
+            or float(init_kerusakan.get("luas_ha") or 0) > 0
+            else "DALAM_PENDATAAN"
+        )
 
         ev_doc = KejadianBencanaRepo.create_event(
             kode_kejadian=kode_kejadian,
@@ -573,10 +658,10 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             waktu_kejadian_text=pub_dt.strftime("%d/%m/%Y %H:%M WIB"),
             kab_kota_text=loc_match.get("kab_kota") or None,
             kecamatan_text=loc_match.get("kecamatan") or None,
-            dampak_korban=init_korban or None,
-            dampak_kerusakan=init_kerusakan or None,
-            upaya="Menunggu konfirmasi dan penanganan awal BPBD setempat.",
-            kondisi_mutakhir="Hasil penarikan otomatis multi-sumber; menunggu verifikasi meja piket.",
+            dampak_korban=init_korban,
+            dampak_kerusakan=init_kerusakan,
+            upaya="",
+            kondisi_mutakhir="",
             status_verifikasi="PENDING",
             is_manual_entry=False,
             is_isu_bantuan=is_isu_bantuan,
@@ -602,6 +687,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         existing_events.append(
             {
                 "_id": ev_doc["_id"],
+                "siklus": {"_id": cycle["_id"]},
                 "kategori": matched_cat,
                 "wilayah": {"_id": wilayah_id, "id_wilayah": loc_match.get("id_wilayah", "")},
                 "waktu_kejadian_riil": pub_dt.isoformat(),
@@ -611,17 +697,24 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         )
         added_events += 1
 
+    short_summary = f"{added_events} kejadian baru, {merged_articles} berita susulan"
+    if cross_day_updates:
+        short_summary += f" ({cross_day_updates} update lintas hari)"
+    _record_sync_metadata(trigger_source, short_summary)
+
     return {
         "status": "success",
         "added_events": added_events,
         "merged_articles": merged_articles,
+        "cross_day_updates": cross_day_updates,
         "fetched_raw": len(raw_articles),
         "filtered_valid": len(validated_articles),
         "errors": errors,
         "message": (
-            f"Sinkronisasi selesai: {len(validated_articles)} berita bencana alam Indonesia tervalidasi "
+            f"Sinkronisasi selesai: {len(validated_articles)} berita bencana Indonesia tervalidasi "
             f"(dari {len(raw_articles)} kandidat); {added_events} kejadian baru ditambahkan, "
-            f"{merged_articles} berita susulan digabungkan."
+            f"{merged_articles} berita susulan digabungkan"
+            + (f" ({cross_day_updates} memperbarui kejadian siklus sebelumnya)." if cross_day_updates else ".")
         ),
     }
 

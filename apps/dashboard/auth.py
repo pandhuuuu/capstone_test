@@ -30,6 +30,7 @@ def get_current_user(request) -> Optional[dict]:
     user = request.session.get(SESSION_KEY)
     if not isinstance(user, dict) or not user.get("_id"):
         return None
+    user["id"] = user["_id"]
     user["role_label"] = ROLE_LABELS.get(user.get("role", ""), user.get("role", ""))
     user["shift_label"] = SHIFT_LABELS.get(user.get("shift", "PAGI"), user.get("shift", "PAGI"))
     return user
@@ -64,9 +65,6 @@ def has_role(user: Optional[dict], allowed_roles: tuple[str, ...]) -> bool:
     if not user:
         return False
     role = user.get("role")
-    # Generalisasi Use Case: Administrator mewarisi seluruh kapabilitas petugas
-    if role == ROLE_ADMIN:
-        return True
     return role in allowed_roles
 
 

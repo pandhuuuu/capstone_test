@@ -241,10 +241,69 @@ def extract_initial_impacts(text: str) -> tuple[dict, dict]:
     return korban, kerusakan
 
 
+# Konteks lokasi / objek / dampak untuk kategori Non-Alam (misal Kebakaran Pemukiman)
+# agar berita kriminal/kiasan tidak ikut lolos meski memuat kata kunci kategori kustom.
+NON_ALAM_CONTEXT_PATTERN = re.compile(
+    r"\b(?:rumah|warga|pemukiman|permukiman|perumahan|kios|pasar|gudang|ruko|pabrik|"
+    r"bangunan|sekolah|gedung|kapal|pesawat|kereta|mengungsi|pengungsi|dievakuasi|evakuasi|"
+    r"tewas|meninggal|luka|korban|hangus|ludes|terbakar|terdampak|bpbd|bnpb|damkar|pemadam)\b",
+    re.IGNORECASE,
+)
+
+
 def has_natural_disaster_signal(text: str) -> bool:
     if not text:
         return False
     return any(p.search(text) for p in NATURAL_DISASTER_PATTERNS)
+
+
+def has_custom_category_signal(
+    title: str,
+    summary: str = "",
+    custom_categories: Optional[list[dict]] = None,
+) -> bool:
+    """
+    Mencocokkan judul berita terhadap kata kunci kategori aktif dari Master Kategori
+    (Sanity CMS), termasuk kategori Non-Alam buatan Admin seperti 'Kebakaran Pemukiman'.
+    Untuk kategori NON_ALAM, mewajibkan konteks objek/dampak nyata agar berita non-bencana tersaring.
+    """
+    if not title or not custom_categories:
+        return False
+
+    title_low = strip_html(title).lower()
+    combined_low = f"{title_low} {strip_html(summary).lower()}".strip()
+    if not title_low:
+        return False
+
+    for cat in custom_categories:
+        nama = (cat.get("nama_kategori") or "").strip().lower()
+        kelompok = (cat.get("kelompok_bencana") or "HIDROMETEOROLOGI").strip().upper()
+        raw_kws = [str(k).strip().lower() for k in (cat.get("kata_kunci") or []) if str(k).strip()]
+        terms = list(dict.fromkeys(([nama] if nama else []) + raw_kws))
+
+        matched = False
+        for term in terms:
+            if len(term) < 3:
+                continue
+            if term == "rob":
+                if re.search(r"\b(?:banjir|air|pasang|gelombang)\s+rob\b", title_low):
+                    matched = True
+                    break
+                continue
+            if re.search(r"\b" + re.escape(term) + r"\b", title_low):
+                matched = True
+                break
+
+        if not matched:
+            continue
+
+        if kelompok == "NON_ALAM":
+            if NON_ALAM_CONTEXT_PATTERN.search(combined_low):
+                return True
+        else:
+            return True
+
+    return False
 
 
 def is_foreign_news(title: str, summary: str = "") -> bool:
@@ -347,9 +406,11 @@ def is_relevant_disaster_article(
     *,
     max_age_hours: float = 36.0,
     now: Optional[datetime.datetime] = None,
+    custom_categories: Optional[list[dict]] = None,
 ) -> tuple[bool, str]:
     """
     Validasi menyeluruh untuk artikel berita (RSS Media Nasional & Google News).
+    Mendukung sinyal bencana alam bawaan sekaligus kata kunci dinamis dari Master Kategori.
     Mengembalikan (is_valid, reason).
     """
     clean_title = strip_html(title)
@@ -375,9 +436,11 @@ def is_relevant_disaster_article(
     if any(p.search(clean_title) for p in HARD_NOISE_TITLE_PATTERNS):
         return False, "Konten non-kejadian (tips/sejarah/kriminal/opini)"
 
-    # 5. Judul wajib memuat sinyal bencana alam spesifik
-    if not has_natural_disaster_signal(clean_title):
-        return False, "Judul tidak memuat indikator bencana alam"
+    # 5. Judul wajib memuat sinyal bencana alam spesifik atau kata kunci kategori aktif (Master Kategori)
+    has_nat = has_natural_disaster_signal(clean_title)
+    has_custom = False if has_nat else has_custom_category_signal(clean_title, clean_summary, custom_categories)
+    if not has_nat and not has_custom:
+        return False, "Judul tidak memuat indikator bencana atau kata kunci kategori aktif"
 
     # 6. Tolak artikel kesiapsiagaan / peringatan dini / sosialisasi semata tanpa kejadian aktual
     combined = f"{clean_title} {clean_summary}"

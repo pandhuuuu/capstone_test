@@ -4,7 +4,12 @@
 
 {% block workspace_header_left %}
   <h1 class="workspace-title">Meja Piket Verifikasi Bencana</h1>
-  <p class="workspace-sub">{{ current_cycle.range_display }}</p>
+  <p class="workspace-sub">
+    {{ current_cycle.range_display }}
+    {% if last_sync and last_sync.last_sync_display %}
+      &nbsp;|&nbsp; Sinkron terakhir: <strong class="mono">{{ last_sync.last_sync_display }}</strong>
+    {% endif %}
+  </p>
 {% endblock %}
 
 {% block workspace_header_right %}
@@ -108,7 +113,7 @@
           </div>
         </div>
         {% if can_verify and not current_cycle.is_locked %}
-        <button type="button" class="btn btn-sm btn-primary" onclick="openVerificationModal('{{ ev.kode_kejadian }}')">
+        <button type="button" class="btn btn-sm btn-success" onclick="openVerificationModal('{{ ev.kode_kejadian }}')">
           Verifikasi
         </button>
         {% else %}
@@ -216,6 +221,9 @@
             {% if ev.is_manual_entry %}
             <span class="status-tag neutral" style="margin-top:0.3rem;">Entri Manual</span>
             {% endif %}
+            {% if ev.ada_update_baru %}
+            <span class="status-tag sop-harian" style="margin-top:0.3rem;">Update Berita</span>
+            {% endif %}
           </td>
           <td data-label="Kategori & Wilayah" style="min-width:185px;">
             <span class="cat-tag">
@@ -278,7 +286,7 @@
               {% if can_verify %}
               <button
                 type="button"
-                class="btn btn-sm btn-primary"
+                class="btn btn-sm btn-success"
                 onclick="openVerificationModal('{{ ev.kode_kejadian }}')"
                 {% if current_cycle.is_locked %}disabled{% endif %}
               >
@@ -286,6 +294,25 @@
               </button>
               {% endif %}
               <a class="btn btn-sm" href="{% url 'event_detail' ev.kode_kejadian %}">Detail &amp; Audit</a>
+              {% if can_verify %}
+              <form
+                method="post"
+                action="{% url 'delete_event' ev.kode_kejadian %}"
+                style="margin:0;"
+                onsubmit="return confirm('Hapus permanen kejadian {{ ev.kode_kejadian|escapejs }} beserta berita dan riwayat auditnya?');"
+              >
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button
+                  type="submit"
+                  class="btn btn-sm btn-danger"
+                  style="width:100%;"
+                  {% if current_cycle.is_locked %}disabled{% endif %}
+                >
+                  Hapus
+                </button>
+              </form>
+              {% endif %}
             </div>
           </td>
         </tr>

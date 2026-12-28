@@ -25,15 +25,6 @@
       </select>
     </form>
   </div>
-  <button type="button" class="btn btn-wa" onclick="exportLiveReport('wa')">
-    Salin Format WA
-  </button>
-  <button type="button" class="btn btn-pdf" onclick="exportLiveReport('pdf')">
-    Unduh PDF (.pdf)
-  </button>
-  <button type="button" class="btn btn-info" onclick="exportLiveReport('docx')">
-    Unduh Word (.docx)
-  </button>
 {% endblock %}
 
 {% block content %}
@@ -44,79 +35,35 @@
   <span>Rumah terdampak: <strong class="mono">{{ stats.total_rumah }}</strong> unit</span>
 </div>
 
-<!-- BLOK 1: PENYARINGAN KRITERIA LAPORAN (SOP RESMI BNPB) -->
-<div class="sop-preset-bar" role="navigation" aria-label="Filter cepat standar SOP BNPB">
-  <span class="sop-preset-label">Standar SOP BNPB:</span>
-  <a class="tab-btn {% if criteria.sop_mode == 'semua' or not criteria.sop_mode %}is-active{% endif %}"
-     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=semua">
-    <span>Semua Kejadian</span>
-    <span class="tab-count">{{ sop_counts.semua }}</span>
-  </a>
-  <a class="tab-btn {% if criteria.sop_mode == 'laporan_harian' %}is-active{% endif %}"
-     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=laporan_harian">
-    <span>Ambang Laporan Harian</span>
-    <span class="tab-count">{{ sop_counts.laporan_harian }}</span>
-  </a>
-  <a class="tab-btn {% if criteria.sop_mode == 'laporan_menonjol' %}is-active{% endif %}"
-     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=laporan_menonjol">
-    <span>Laporan Menonjol (Lapjol)</span>
-    <span class="tab-count">{{ sop_counts.laporan_menonjol }}</span>
-  </a>
-  <a class="tab-btn {% if criteria.sop_mode == 'gateway' %}is-active{% endif %}"
-     href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&sop_mode=gateway">
-    <span>Kriteria Gateway</span>
-    <span class="tab-count">{{ sop_counts.gateway }}</span>
-  </a>
-</div>
-
-<details class="criteria-drawer" {% if criteria.kategori_ids or criteria.provinsi_nama or criteria.minimal_korban or criteria.minimal_rumah_rusak or criteria.hanya_isu_bantuan or not criteria.hanya_terverifikasi %}open{% endif %}>
+<!-- BLOK 1: FILTER & KRITERIA SOP BNPB (TERTUTUP DEFAULT AGAR FOKUS KE EDITOR A4) -->
+<details class="criteria-drawer" {% if criteria.sop_mode and criteria.sop_mode != 'semua' or criteria.kategori_ids or criteria.provinsi_nama or criteria.minimal_korban or criteria.minimal_rumah_rusak or criteria.hanya_isu_bantuan or not criteria.hanya_terverifikasi %}open{% endif %}>
   <summary>
-    <span>1. Kriteria Penyaringan &amp; Panduan Ambang Batas Resmi BNPB</span>
+    <span>1. Filter &amp; Kriteria SOP BNPB</span>
     <span class="form-hint">
-      SOP: {% if criteria.sop_mode == 'laporan_harian' %}Laporan Harian{% elif criteria.sop_mode == 'laporan_menonjol' %}Lapjol (Cut-off 18.00){% elif criteria.sop_mode == 'gateway' %}Gateway{% else %}Semua{% endif %}
+      SOP: {% if criteria.sop_mode == 'laporan_harian' %}Laporan Harian{% elif criteria.sop_mode == 'laporan_menonjol' %}Lapjol{% elif criteria.sop_mode == 'gateway' %}Gateway{% else %}Semua{% endif %}
       | {% if criteria.hanya_terverifikasi %}Hanya Terverifikasi{% else %}Semua Status{% endif %}
       {% if criteria.provinsi_nama %} | Prov: {{ criteria.provinsi_nama }}{% endif %}
-      (klik untuk rincian &amp; panduan SOP)
     </span>
   </summary>
   <div class="panel-body">
-    <div class="sop-guide-grid" aria-label="Ringkasan ambang batas resmi BNPB">
-      <div class="sop-guide-card">
-        <strong>Ambang Batas Laporan Harian</strong>
-        <ul>
-          <li>MD &ge; 1, Hilang &ge; 1, Luka Berat &ge; 1, atau Luka &ge; 5 jiwa</li>
-          <li>Terdampak / Mengungsi &ge; 50 jiwa (&ge; 13 KK)</li>
-          <li>Rumah / Fasum rusak &ge; 5 unit, atau Lahan &ge; 1 Ha</li>
-          <li><em>Pengecualian:</em> Bantuan nasional, atensi pimpinan, Gempa M &gt; 5 / berdampak, Tsunami, Erupsi, Konflik Sosial</li>
-        </ul>
-      </div>
-      <div class="sop-guide-card">
-        <strong>Laporan Menonjol (Lapjol &mdash; Cut-off 18.00 WIB)</strong>
-        <ul>
-          <li>Banjir/Kekeringan: &ge; 200 jiwa (50 KK), &ge; 10 Ha, atau ada MD/Hilang/LB</li>
-          <li>Longsor/Cuaca/Abrasi: &ge; 80 jiwa (20 KK), &ge; 10 unit rusak, atau ada MD/Hilang/LB</li>
-          <li>Karhutla: &ge; 2 Ha atau 6 prov prioritas (Riau, Jambi, Sumsel, Kalbar, Kalteng, Kalsel)</li>
-        </ul>
-      </div>
-      <div class="sop-guide-card">
-        <strong>Kriteria Gateway &amp; Catatan Penulisan</strong>
-        <ul>
-          <li>Gateway: &ge; 1 korban MD, &ge; 100 orang terdampak, atau &ge; 10 rumah RB</li>
-          <li>Update data terbaru ditandai <strong style="color:#1D4ED8;">warna biru</strong></li>
-          <li>Penetapan Status tulis jenis &amp; TMT (contoh: <em>Tanggap Darurat TMT 1/05/2025 s.d 7/05/2025</em>)</li>
-        </ul>
-      </div>
-    </div>
-
-    <form method="get" action="{% url 'report_workspace' %}" style="margin-top:0.85rem;">
+    <form method="get" action="{% url 'report_workspace' %}">
       <input type="hidden" name="cycle" value="{{ current_cycle.kode_siklus }}">
-      <input type="hidden" name="sop_mode" value="{{ criteria.sop_mode|default:'semua' }}">
-      <div class="form-grid">
+      <div class="form-grid-3">
+        <div class="form-group">
+          <label class="form-label" for="critSopMode">Standar SOP BNPB</label>
+          <select id="critSopMode" name="sop_mode" class="field-select">
+            <option value="semua" {% if criteria.sop_mode == 'semua' or not criteria.sop_mode %}selected{% endif %}>Semua Kejadian ({{ sop_counts.semua }})</option>
+            <option value="laporan_harian" {% if criteria.sop_mode == 'laporan_harian' %}selected{% endif %}>Ambang Laporan Harian ({{ sop_counts.laporan_harian }})</option>
+            <option value="laporan_menonjol" {% if criteria.sop_mode == 'laporan_menonjol' %}selected{% endif %}>Laporan Menonjol / Lapjol ({{ sop_counts.laporan_menonjol }})</option>
+            <option value="gateway" {% if criteria.sop_mode == 'gateway' %}selected{% endif %}>Kriteria Gateway ({{ sop_counts.gateway }})</option>
+          </select>
+        </div>
+
         <div class="form-group">
           <label class="form-label" for="critStatus">Status Kejadian</label>
           <select id="critStatus" name="hanya_terverifikasi" class="field-select">
-            <option value="1" {% if criteria.hanya_terverifikasi %}selected{% endif %}>Hanya Terverifikasi Resmi (Standar Lapsit)</option>
-            <option value="0" {% if not criteria.hanya_terverifikasi %}selected{% endif %}>Sertakan Semua Status (Termasuk Pending)</option>
+            <option value="1" {% if criteria.hanya_terverifikasi %}selected{% endif %}>Hanya Terverifikasi Resmi</option>
+            <option value="0" {% if not criteria.hanya_terverifikasi %}selected{% endif %}>Semua Status (Termasuk Pending)</option>
           </select>
         </div>
 
@@ -129,7 +76,9 @@
             {% endfor %}
           </select>
         </div>
+      </div>
 
+      <div class="form-grid" style="margin-top:0.65rem;">
         <div class="form-group">
           <label class="form-label" for="critMinKorban">Minimal Korban / Pengungsi</label>
           <input id="critMinKorban" type="number" min="0" name="min_korban" value="{{ criteria.minimal_korban|default:0 }}" class="field-input mono">
@@ -141,8 +90,8 @@
         </div>
       </div>
 
-      <div style="margin-top:0.85rem;">
-        <div class="form-label" style="margin-bottom:0.35rem;">Pilih Kategori Bencana (kosongkan untuk menyertakan semua kategori):</div>
+      <div style="margin-top:0.75rem;">
+        <div class="form-label" style="margin-bottom:0.35rem;">Pilih Kategori Bencana (kosongkan untuk semua kategori):</div>
         <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
           {% for cat in categories %}
           <label class="checkbox-row">
@@ -160,8 +109,8 @@
           <span>Prioritaskan hanya kejadian dengan Isu Bantuan Logistik</span>
         </label>
         <div class="action-row">
-          <a class="btn" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}">Reset Kriteria</a>
-          <button type="submit" class="btn btn-navy">Terapkan Penyaringan</button>
+          <a class="btn btn-sm" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}">Reset</a>
+          <button type="submit" class="btn btn-sm btn-navy">Terapkan Filter</button>
         </div>
       </div>
     </form>
@@ -228,8 +177,16 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="petugasPiketReport">Petugas Shift Dit. Koordalops BNPB (1 nama per baris, maks. 5)</label>
-            <textarea id="petugasPiketReport" class="field-textarea" style="min-height:85px;" placeholder="Masukkan nama petugas shift...">{{ default_petugas_piket }}</textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.35rem;">
+              <label class="form-label" for="petugasPiketReport" style="margin:0;">Petugas Shift Dit. Koordalops BNPB (1 nama per baris)</label>
+              <div class="shift-btn-row" role="group" aria-label="Muat petugas berdasarkan shift 8 jam">
+                <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('petugasPiketReport', 'PAGI')">Pagi (07-15)</button>
+                <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('petugasPiketReport', 'SORE')">Sore (15-23)</button>
+                <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('petugasPiketReport', 'MALAM')">Malam (23-07)</button>
+                <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('petugasPiketReport', 'ALL')">Semua 24J</button>
+              </div>
+            </div>
+            <textarea id="petugasPiketReport" name="petugas_piket" class="field-textarea" style="min-height:85px;" placeholder="Masukkan nama petugas shift...">{{ default_petugas_piket }}</textarea>
           </div>
 
           <div>
@@ -251,6 +208,9 @@
                   {% if ev.in_logbook %}
                   <span class="status-tag verified" style="font-size:0.63rem; margin-left:0.2rem;">Dari Logbook</span>
                   {% endif %}
+                  {% if ev.is_prior_update %}
+                  <span class="status-tag pending" style="font-size:0.63rem;">Update Siklus Sebelumnya</span>
+                  {% endif %}
                   {% if ev.sop.lolos_laporan_harian %}
                   <span class="status-tag sop-harian" style="font-size:0.63rem;">Laporan Harian</span>
                   {% endif %}
@@ -268,12 +228,6 @@
               <p class="form-hint" style="margin:0;">Tidak ada kejadian yang memenuhi kriteria penyaringan atau tercatat di Logbook saat ini.</p>
               {% endfor %}
             </div>
-          </div>
-
-          <div class="action-row" style="justify-content:flex-end; flex-wrap:wrap;">
-            <a class="btn" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">Draft Baru</a>
-            <button type="submit" name="submit_action" value="draft" class="btn btn-navy">Simpan Draft</button>
-            <button type="submit" name="submit_action" value="publish" class="btn btn-success">Publish Laporan (Final)</button>
           </div>
         </form>
       </div>
@@ -323,25 +277,38 @@
         <span class="form-hint">Klik langsung teks di kertas A4 untuk mengedit isi laporan sebelum Publish atau Unduh.</span>
       </div>
       <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
-        <button type="button" id="toggleBlueUpdateBtn" class="btn btn-sm" onclick="toggleBlueUpdateMode()" title="Sesuai SOP BNPB: data yang diperbarui ditandai warna biru">
-          Mode Update Biru: OFF
-        </button>
+        <a class="btn btn-sm" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">Draft Baru</a>
+        <button type="submit" form="reportDraftForm" name="submit_action" value="draft" class="btn btn-sm btn-navy">Simpan Draft</button>
+        <button type="submit" form="reportDraftForm" name="submit_action" value="publish" class="btn btn-sm btn-success">Publish</button>
+        <button type="button" class="btn btn-sm btn-wa" onclick="exportLiveReport('wa')">Salin WA</button>
+        <button type="button" class="btn btn-sm btn-pdf" onclick="exportLiveReport('pdf')">PDF</button>
+        <button type="button" class="btn btn-sm btn-info" onclick="exportLiveReport('docx')">DOCX</button>
         <span class="live-edit-badge" id="liveEditStatusBadge">Live Edit Aktif</span>
       </div>
     </div>
     <script id="updatedFieldsJson" type="application/json">{{ updated_fields_json|safe }}</script>
+    <script id="bagianTambahanJson" type="application/json">{{ bagian_tambahan_json|safe }}</script>
+    <script id="shiftOfficersJson" type="application/json">{{ shift_officers_json|safe }}</script>
 
     <article class="a4-sheet is-live-editable is-bnpb-official" id="a4LiveSheet" aria-label="Editor langsung naskah laporan harian resmi BNPB">
-      <!-- KOP SURAT RESMI DIT. KOORDALOPS BNPB -->
-      <div class="doc-kop-official">
+      <!-- KOP SURAT RESMI DIT. KOORDALOPS BNPB (EDIT LANGSUNG TEKS & LOGO) -->
+      <div class="doc-kop-official" id="previewKopBlock" data-logo-url="{{ kop_config.logo_url }}" data-default-logo="{% static 'dashboard/images/logo_bnpb.png' %}">
         <div class="doc-kop-logo-wrap">
-          <img src="{% static 'dashboard/images/logo_bnpb.png' %}" alt="Logo BNPB" width="56" height="56">
-          <div class="doc-kop-bnpb-abbr">BNPB</div>
+          {% if kop_config.logo_url %}
+          <img id="previewKopLogo" src="{{ kop_config.logo_url }}?w=240&fit=max&auto=format" alt="Logo Instansi" width="60" height="60">
+          {% else %}
+          <img id="previewKopLogo" src="{% static 'dashboard/images/logo_bnpb.png' %}" alt="Logo BNPB" width="60" height="60">
+          {% endif %}
+          <div class="kop-logo-actions">
+            <input type="file" id="reportKopLogoInput" accept="image/*" hidden>
+            <button type="button" class="kop-logo-btn" onclick="document.getElementById('reportKopLogoInput').click()">Ganti Logo</button>
+            <button type="button" id="reportKopResetLogoBtn" class="kop-logo-btn" onclick="resetReportKopLogo()" {% if not kop_config.logo_url %}hidden{% endif %}>Reset Logo</button>
+          </div>
         </div>
-        <div class="doc-kop-instansi">BADAN NASIONAL PENANGGULANGAN BENCANA</div>
-        <div class="doc-kop-addr">Gedung Graha BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120</div>
-        <div class="doc-kop-addr">Dit. Koordalops BNPB: 117, Whatsapp: 0812-123-7575</div>
-        <div class="doc-kop-addr">E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id</div>
+        <div id="previewKopInstansi" class="a4-editable doc-kop-instansi" contenteditable="true" spellcheck="false">{{ kop_config.instansi|upper }}</div>
+        <div id="previewKopAlamat" class="a4-editable doc-kop-addr" contenteditable="true" spellcheck="false">{{ kop_config.alamat }}</div>
+        <div id="previewKopKontak" class="a4-editable doc-kop-addr" contenteditable="true" spellcheck="false">{{ kop_config.kontak }}</div>
+        <div id="previewKopEmailWeb" class="a4-editable doc-kop-addr" contenteditable="true" spellcheck="false">{{ kop_config.email_web }}</div>
 
         <div class="doc-main-title-block">
           <div id="previewJudul" class="a4-editable doc-main-title" contenteditable="true" spellcheck="false">{{ default_judul }}</div>
@@ -494,6 +461,11 @@
         {% endif %}
       </div>
       <div class="doc-info-caption">Sumber: Pusat Data Informasi dan Komunikasi Kebencanaan BNPB</div>
+      {% if has_pending_impacts %}
+      <div class="doc-info-caption" style="color:#92400E; margin-top:0.15rem;">
+        Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan.
+      </div>
+      {% endif %}
 
       <!-- BAGIAN H. PETUGAS PIKET -->
       <h4 class="doc-sec-heading" style="margin-top:1.15rem;">

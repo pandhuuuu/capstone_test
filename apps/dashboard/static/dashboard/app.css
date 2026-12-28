@@ -2174,6 +2174,37 @@ dialog.ops-dialog[open] {
   object-fit: contain;
 }
 
+.kop-logo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.kop-logo-btn {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: #F1F5F9;
+  border: 1px dashed #CBD5E1;
+  border-radius: 3px;
+  padding: 0.14rem 0.42rem;
+  cursor: pointer;
+}
+
+.kop-logo-btn:hover {
+  background: #E2E8F0;
+  color: var(--navy);
+  border-color: var(--navy);
+}
+
+@media print {
+  .kop-logo-actions {
+    display: none !important;
+  }
+}
+
 .doc-kop-bnpb-abbr {
   font-size: 0.85rem;
   font-weight: 800;
@@ -2572,4 +2603,159 @@ dialog.ops-dialog[open] {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   V2 ENHANCEMENTS: IMPACT STATUS, PHOTO UPLOAD, SHIFT PICKER, EXTRA SECTIONS
+   ========================================================================== */
+.impact-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.photo-upload-box {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.8rem;
+  background: var(--surface-subtle);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.photo-upload-box.is-dragover {
+  border-color: var(--accent-stripe);
+  background: #FFF7ED;
+}
+
+.photo-upload-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.photo-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.55rem;
+}
+
+.photo-thumb-card {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-thumb-card img {
+  display: block;
+  width: 100%;
+  height: 82px;
+  object-fit: cover;
+}
+
+.photo-thumb-cap {
+  font-size: 0.68rem;
+  padding: 0.2rem 0.35rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-del-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.photo-del-btn:hover {
+  background: #B91C1C;
+}
+
+.doc-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.45rem;
+}
+
+.doc-photo-item {
+  margin: 0;
+  border: 1px solid #CBD5E1;
+  padding: 0.25rem;
+  background: #FFFFFF;
+  text-align: center;
+}
+
+.doc-photo-item img {
+  display: block;
+  width: 100%;
+  max-height: 145px;
+  object-fit: cover;
+}
+
+.doc-photo-item figcaption {
+  font-size: 0.7rem;
+  color: #475569;
+  margin-top: 0.2rem;
+  font-style: italic;
+}
+
+.shift-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.btn-xs {
+  padding: 0.18rem 0.48rem;
+  font-size: 0.7rem;
+  min-height: 26px;
+}
+
+.a4-extra-section {
+  margin-top: 0.9rem;
+  padding-top: 0.45rem;
+  border-top: 1px dashed #CBD5E1;
+}
+
+.a4-extra-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.creds-copy-box {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
 }

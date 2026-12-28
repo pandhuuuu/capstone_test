@@ -34,20 +34,6 @@
     <span class="btn btn-sm" aria-disabled="true">&rsaquo;</span>
     {% endif %}
   </div>
-
-  {% if can_verify %}
-    <a class="btn btn-primary" href="{% url 'verification_queue' %}?cycle={{ current_cycle.kode_siklus }}">
-      Verifikasi Bencana ({{ counts.pending }})
-    </a>
-  {% endif %}
-  {% if can_compose_report %}
-    <a class="btn btn-navy" href="{% url 'logbook_workspace' %}?cycle={{ current_cycle.kode_siklus }}">
-      Penyusunan Logbook
-    </a>
-    <a class="btn btn-primary" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}">
-      Penyusunan Laporan
-    </a>
-  {% endif %}
 {% endblock %}
 
 {% block content %}

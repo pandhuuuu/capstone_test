@@ -189,6 +189,46 @@ class SanityClient:
     def delete(self, doc_id: str) -> dict[str, Any]:
         return self.mutate([{"delete": {"id": doc_id}}])
 
+    def upload_image_asset(
+        self,
+        file_bytes: bytes,
+        filename: str = "dokumentasi.jpg",
+        content_type: str = "image/jpeg",
+    ) -> dict[str, str]:
+        """
+        Mengunggah file gambar langsung ke Sanity Assets API (aman untuk serverless Vercel).
+        Mengembalikan {'asset_id': ..., 'asset_url': ...}.
+        """
+        self._ensure_configured()
+        if not self.token:
+            raise SanityError("SANITY_API_TOKEN wajib diisi untuk mengunggah foto dokumentasi.")
+        if not file_bytes:
+            raise SanityError("File gambar kosong.")
+
+        safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "-", (filename or "dokumentasi.jpg").strip())[:100]
+        url = f"{self._base_url(use_cdn=False)}/assets/images/{self.dataset}"
+        try:
+            resp = self._session.post(
+                url,
+                params={"filename": safe_name},
+                data=file_bytes,
+                headers={"Content-Type": content_type or "image/jpeg"},
+                timeout=max(self.timeout, 30),
+            )
+        except requests.RequestException as exc:
+            raise SanityError(f"Gagal mengunggah gambar ke Sanity Assets: {exc}") from exc
+
+        if not resp.ok:
+            raise SanityError(self._extract_error_message(resp), status_code=resp.status_code)
+
+        body = resp.json()
+        doc = body.get("document") or {}
+        asset_url = doc.get("url") or ""
+        asset_id = doc.get("_id") or ""
+        if not asset_url:
+            raise SanityError("Sanity tidak mengembalikan URL aset gambar.")
+        return {"asset_id": asset_id, "asset_url": asset_url}
+
     def ping(self) -> dict[str, Any]:
         """Verifikasi konektivitas & hitung dokumen per tipe di dataset."""
         counts = self.query(
