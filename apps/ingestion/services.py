@@ -19,7 +19,7 @@ from apps.analytics.disaster_filter import (
     strip_html,
 )
 from apps.analytics.issue_tagger import detect_aid_issue
-from apps.analytics.kemendagri_matcher import KemendagriMatcher
+from apps.analytics.kemendagri_matcher import KemendagriMatcher, get_kemendagri_matcher
 from apps.ingestion.adapters import (
     BMKGAdapter,
     GoogleNewsAdapter,
@@ -111,12 +111,33 @@ def _resolve_location(
     matcher: KemendagriMatcher,
 ) -> dict[str, Any] | None:
     """
-    Mencocokkan wilayah Indonesia dari teks berita, hint domain pemda resmi,
+    Mencocokkan wilayah Indonesia dari teks berita (memprioritaskan judul agar nama
+    portal pada ringkasan tidak menimpa kabupaten/kota), hint domain pemda resmi,
     atau koordinat seismik BMKG/USGS (khusus gempa di perairan Indonesia).
     Mengembalikan None jika tidak terbukti terjadi di Indonesia.
     """
-    loc = matcher.match_hierarchy_from_text(combined_text)
+    title = _strip_html(article.get("title") or "")
+    loc = matcher.match_hierarchy_from_text(title) if title else None
+    if not loc or loc.get("matched_level") == "PROVINSI":
+        loc_full = matcher.match_hierarchy_from_text(combined_text)
+        if loc_full and (
+            not loc
+            or loc_full.get("matched_level") in ("KECAMATAN", "KAB_KOTA")
+        ):
+            loc = loc_full
+
     if loc:
+        if not loc.get("kecamatan"):
+            extra_kec = matcher.extract_kecamatan_from_text(
+                combined_text,
+                kab_kota_name=loc.get("kab_kota") or "",
+                provinsi_name=loc.get("provinsi") or "",
+            )
+            if extra_kec:
+                loc = dict(loc)
+                loc["kecamatan"] = extra_kec
+                if loc.get("kab_kota"):
+                    loc["hierarchy"] = f"{loc['provinsi']} > {loc['kab_kota']} > {extra_kec}"
         return loc
 
     source_blob = f"{article.get('source_name', '')} {article.get('url', '')}".lower()
@@ -337,7 +358,7 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
         }
 
     categories = KategoriBencanaRepo.list_all()
-    matcher = KemendagriMatcher()
+    matcher = get_kemendagri_matcher()
     now = now_wib()
     cycle_start = cycle.get("waktu_buka_dt") or parse_published_datetime(cycle.get("waktu_buka") or "")
     cycle_end = cycle.get("waktu_tutup_dt") or parse_published_datetime(cycle.get("waktu_tutup") or "")
@@ -550,6 +571,8 @@ def run_live_ingestion_to_sanity(max_new_events: int = 8) -> dict[str, Any]:
             kategori_id=matched_cat["_id"],
             waktu_kejadian_riil=pub_dt.isoformat(),
             waktu_kejadian_text=pub_dt.strftime("%d/%m/%Y %H:%M WIB"),
+            kab_kota_text=loc_match.get("kab_kota") or None,
+            kecamatan_text=loc_match.get("kecamatan") or None,
             dampak_korban=init_korban or None,
             dampak_kerusakan=init_kerusakan or None,
             upaya="Menunggu konfirmasi dan penanganan awal BPBD setempat.",

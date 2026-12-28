@@ -48,21 +48,25 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="m_kab">Kabupaten / Kota</label>
-            <select id="m_kab" name="kab_kota_id" class="field-select">
-              <option value="">-- Pilih Kab/Kota --</option>
-              {% for k in kab_kotas %}
-              <option value="{{ k.id }}" data-parent="{{ k.parent.id|default:'' }}">{{ k.nama_wilayah }}</option>
-              {% endfor %}
-            </select>
+            <input
+              id="m_kab"
+              type="text"
+              name="kab_kota_text"
+              class="field-input"
+              placeholder="Contoh: Kabupaten Bandung / Kota Batam"
+              autocomplete="off"
+            >
           </div>
           <div class="form-group">
-            <label class="form-label" for="m_kec">Kecamatan</label>
-            <select id="m_kec" name="kecamatan_id" class="field-select">
-              <option value="">-- Pilih Kecamatan --</option>
-              {% for kc in kecamatans %}
-              <option value="{{ kc.id }}" data-parent="{{ kc.parent.id|default:'' }}">{{ kc.nama_wilayah }}</option>
-              {% endfor %}
-            </select>
+            <label class="form-label" for="m_kec">Kecamatan (Opsional)</label>
+            <input
+              id="m_kec"
+              type="text"
+              name="kecamatan_text"
+              class="field-input"
+              placeholder="Contoh: Dayeuhkolot"
+              autocomplete="off"
+            >
           </div>
         </div>
 
