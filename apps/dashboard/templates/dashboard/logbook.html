@@ -20,13 +20,6 @@
       </select>
     </form>
   </div>
-  <a class="btn" href="{% url 'logbook_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">+ Logbook Baru</a>
-  <button type="button" class="btn btn-pdf" onclick="exportLiveLogbook('pdf')">
-    Unduh Logbook PDF (.pdf)
-  </button>
-  <button type="button" class="btn btn-info" onclick="exportLiveLogbook('docx')">
-    Unduh Logbook Word (.docx)
-  </button>
 {% endblock %}
 
 {% block content %}
@@ -99,7 +92,15 @@
 
       <div class="form-grid">
         <div class="form-group">
-          <label class="form-label" for="lbPetugas">Daftar Petugas Piket Pusdalops (1 nama per baris, maks. 5)</label>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.35rem;">
+            <label class="form-label" for="lbPetugas" style="margin:0;">Daftar Petugas Piket Pusdalops (1 nama per baris)</label>
+            <div class="shift-btn-row" role="group" aria-label="Muat petugas berdasarkan shift">
+              <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('lbPetugas', 'PAGI')">Pagi (07-15)</button>
+              <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('lbPetugas', 'SORE')">Sore (15-23)</button>
+              <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('lbPetugas', 'MALAM')">Malam (23-07)</button>
+              <button type="button" class="btn btn-xs" onclick="loadShiftOfficers('lbPetugas', 'ALL')">Semua 24J</button>
+            </div>
+          </div>
           <textarea id="lbPetugas" name="petugas_piket" class="field-textarea" style="min-height:95px;">{{ default_petugas }}</textarea>
         </div>
         <div class="form-group">
@@ -143,8 +144,11 @@
         <h2 id="lbTableHeading" class="panel-title">3. Lembar Resmi Catatan Harian / Log Book (Edit Langsung)</h2>
         <p class="panel-sub">Tampilan menyerupai dokumen resmi Pusdalops BNPB. Klik langsung pada sel tabel untuk menyunting sebelum disimpan, dipublikasikan, atau diunduh ke DOCX/PDF.</p>
       </div>
-      <div class="action-row">
+      <div class="action-row" style="flex-wrap:wrap;">
+        <a class="btn btn-sm" href="{% url 'logbook_workspace' %}?cycle={{ current_cycle.kode_siklus }}&new=1">+ Logbook Baru</a>
         <button type="button" class="btn btn-sm" onclick="addManualLogbookRow()">+ Tambah Baris Manual</button>
+        <button type="button" class="btn btn-sm btn-pdf" onclick="exportLiveLogbook('pdf')">PDF</button>
+        <button type="button" class="btn btn-sm btn-info" onclick="exportLiveLogbook('docx')">DOCX</button>
         <button type="submit" name="submit_action" value="draft" class="btn btn-sm btn-navy">Simpan Draft</button>
         <button type="submit" name="submit_action" value="publish" class="btn btn-sm btn-success">Publish Logbook</button>
       </div>
@@ -240,4 +244,5 @@
 
 <script id="logbookEventTemplatesJson" type="application/json">{{ event_templates_json|safe }}</script>
 <script id="logbookInitialEntriesJson" type="application/json">{{ entries_json|safe }}</script>
+<script id="shiftOfficersJson" type="application/json">{{ shift_officers_json|safe }}</script>
 {% endblock %}

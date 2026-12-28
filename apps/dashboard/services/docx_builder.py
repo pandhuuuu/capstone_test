@@ -2,6 +2,7 @@
 import io
 from pathlib import Path
 
+import requests
 from django.conf import settings
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
@@ -9,6 +10,29 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement, parse_xml
 from docx.oxml.ns import nsdecls, qn
 from docx.shared import Cm, Inches, Pt, RGBColor
+
+from apps.sanity_client.repositories import (
+    DEFAULT_KOP_CONFIG,
+    format_kerusakan_text,
+    format_korban_text,
+    has_pending_impact_data,
+    sanitize_operational_text,
+)
+
+
+def _fetch_image_bytes(url: str, *, width: int = 800, timeout: int = 4) -> io.BytesIO | None:
+    if not url:
+        return None
+    try:
+        target = url
+        if "cdn.sanity.io" in url and "?" not in url:
+            target = f"{url}?w={width}&fit=max&fm=jpg&q=80"
+        resp = requests.get(target, timeout=timeout)
+        if resp.status_code == 200 and resp.content and len(resp.content) <= 5 * 1024 * 1024:
+            return io.BytesIO(resp.content)
+    except Exception:
+        return None
+    return None
 
 
 def _get_logo_path() -> Path:
@@ -67,6 +91,7 @@ def build_sitrep_docx(
     narasi_draft: str = "",
     disusun_oleh: str = "",
     custom_payload: dict | None = None,
+    kop_config: dict | None = None,
 ) -> io.BytesIO:
     """
     Menghasilkan dokumen resmi Microsoft Word (.docx) sesuai template resmi
@@ -80,30 +105,43 @@ def build_sitrep_docx(
         s.right_margin = Inches(0.85)
 
     custom = custom_payload or {}
+    kop = {**DEFAULT_KOP_CONFIG, **(kop_config or {})}
     tanggal_laporan = (custom.get("tanggal_laporan") or "").strip() or _get(current_cycle, "range_display", "-")
     heading_title = (judul_laporan or "LAPORAN HARIAN").strip()
 
-    # KOP SURAT RESMI DIT. KOORDALOPS BNPB
+    # KOP SURAT RESMI DIT. KOORDALOPS BNPB (Terkonfigurasi dari Pengaturan Admin)
+    logo_stream = _fetch_image_bytes(kop.get("logo_url", ""), width=300, timeout=4)
     logo_path = _get_logo_path()
-    if logo_path.exists():
+    if logo_stream is not None:
+        p_logo = doc.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_after = Pt(1)
+        try:
+            p_logo.add_run().add_picture(logo_stream, width=Inches(0.62))
+        except Exception:
+            if logo_path.exists():
+                p_logo.add_run().add_picture(str(logo_path), width=Inches(0.62))
+    elif logo_path.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_logo.paragraph_format.space_after = Pt(1)
         p_logo.add_run().add_picture(str(logo_path), width=Inches(0.62))
 
-    p_bnpb = doc.add_paragraph()
-    p_bnpb.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_bnpb.paragraph_format.space_after = Pt(2)
-    r_bnpb = p_bnpb.add_run("BNPB")
-    r_bnpb.font.name = "Arial"
-    r_bnpb.font.size = Pt(10)
-    r_bnpb.font.bold = True
-    r_bnpb.font.color.rgb = RGBColor(27, 42, 89)
+    singkatan_txt = (kop.get("singkatan") or "").strip()
+    if singkatan_txt and (kop.get("logo_url") or singkatan_txt.upper() != "BNPB"):
+        p_bnpb = doc.add_paragraph()
+        p_bnpb.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_bnpb.paragraph_format.space_after = Pt(2)
+        r_bnpb = p_bnpb.add_run(singkatan_txt)
+        r_bnpb.font.name = "Arial"
+        r_bnpb.font.size = Pt(10)
+        r_bnpb.font.bold = True
+        r_bnpb.font.color.rgb = RGBColor(27, 42, 89)
 
     p_kop = doc.add_paragraph()
     p_kop.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_kop.paragraph_format.space_after = Pt(2)
-    r_kop = p_kop.add_run("BADAN NASIONAL PENANGGULANGAN BENCANA")
+    r_kop = p_kop.add_run(kop["instansi"].upper())
     r_kop.font.name = "Arial"
     r_kop.font.size = Pt(11)
     r_kop.font.bold = True
@@ -112,11 +150,7 @@ def build_sitrep_docx(
     p_addr = doc.add_paragraph()
     p_addr.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_addr.paragraph_format.space_after = Pt(8)
-    r_addr = p_addr.add_run(
-        "Gedung Graha BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120\n"
-        "Dit. Koordalops BNPB: 117, Whatsapp: 0812-123-7575\n"
-        "E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id"
-    )
+    r_addr = p_addr.add_run(f"{kop['alamat']}\n{kop['kontak']}\n{kop['email_web']}")
     r_addr.font.name = "Arial"
     r_addr.font.size = Pt(8.5)
 
@@ -198,33 +232,13 @@ def build_sitrep_docx(
             berita_list = _get(ev, "berita_list") or []
             sources = sorted({b.get("nama_portal", "") for b in berita_list if b.get("nama_portal")})
             sources_str = ", ".join(sources) if sources else "Pusdalops BPBD"
+
+            korban_text = ov.get("dampak_korban") or format_korban_text(ev, bullet="•")
+            kerusakan_text = ov.get("kerusakan") or format_kerusakan_text(ev, bullet="•")
+            clean_upaya = sanitize_operational_text(_get(ev, "upaya"))
+            clean_kondisi = sanitize_operational_text(_get(ev, "kondisi_mutakhir"))
             links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
-
-            korban_parts = []
-            if int(_get(ev, "korban_meninggal", 0)) > 0:
-                korban_parts.append(f"• {_get(ev, 'korban_meninggal')} Jiwa Meninggal Dunia")
-            if int(_get(ev, "korban_luka", 0)) > 0:
-                korban_parts.append(f"• {_get(ev, 'korban_luka')} Jiwa Luka-Luka")
-            if int(_get(ev, "korban_hilang", 0)) > 0:
-                korban_parts.append(f"• {_get(ev, 'korban_hilang')} Jiwa Hilang")
-            if int(_get(ev, "korban_mengungsi", 0)) > 0:
-                korban_parts.append(f"• {_get(ev, 'korban_mengungsi')} Jiwa Mengungsi")
-            korban_text = ov.get("dampak_korban") or ("\n".join(korban_parts) if korban_parts else "• Nihil")
-
-            kerusakan_parts = []
-            if int(_get(ev, "rumah_rusak_berat", 0)) > 0:
-                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_berat')} unit rumah rusak berat (RB)")
-            if int(_get(ev, "rumah_rusak_sedang", 0)) > 0:
-                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_sedang')} unit rumah rusak sedang (RS)")
-            if int(_get(ev, "rumah_rusak_ringan", 0)) > 0:
-                kerusakan_parts.append(f"• {_get(ev, 'rumah_rusak_ringan')} unit rumah rusak ringan (RR)")
-            if int(_get(ev, "rumah_terendam", 0)) > 0:
-                kerusakan_parts.append(f"• {_get(ev, 'rumah_terendam')} unit rumah terendam")
-            if int(_get(ev, "fasum", 0)) > 0:
-                kerusakan_parts.append(f"• {_get(ev, 'fasum')} unit fasilitas umum terdampak")
-            if float(_get(ev, "luas_ha", 0)) > 0:
-                kerusakan_parts.append(f"• ± {_get(ev, 'luas_ha')} Ha lahan terdampak")
-            kerusakan_text = ov.get("kerusakan") or ("\n".join(kerusakan_parts) if kerusakan_parts else "• Dalam pendataan")
+            dok_label_val = ov.get("dokumentasi") or (links[0] if links else "Dokumentasi lapangan melalui BPBD setempat")
 
             attrs = [
                 ("update", "Update", ov.get("update") or ov.get("waktu") or _get(ev, "waktu_kejadian_text") or tanggal_laporan, False),
@@ -232,11 +246,11 @@ def build_sitrep_docx(
                 ("lokasi", "Lokasi", ov.get("lokasi") or wilayah, False),
                 ("dampak_korban", "Korban Jiwa", korban_text, True),
                 ("kerusakan", "Kerugian Materiil", kerusakan_text, True),
-                ("upaya", "Upaya", ov.get("upaya") or _get(ev, "upaya") or "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait.", True),
+                ("upaya", "Upaya", ov.get("upaya") or (f"• {clean_upaya}" if clean_upaya else "• BPBD setempat melakukan kaji cepat dan berkoordinasi dengan instansi terkait."), True),
                 ("status", "Status", ov.get("status") or "• Penetapan Status: Dalam pemantauan.", True),
                 ("unsur", "Unsur yang terlibat", ov.get("unsur") or "• BPBD, TNI, Polri, Relawan, dan Masyarakat.", True),
-                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "• Situasi kondusif dalam pemantauan.", True),
-                ("dokumentasi", "Dokumentasi", ov.get("dokumentasi") or (", ".join(links) if links else "Link"), False),
+                ("kondisi_mutakhir", "Kondisi Mutakhir", ov.get("kondisi_mutakhir") or (f"• {clean_kondisi}" if clean_kondisi else "• Situasi kondusif dalam pemantauan."), True),
+                ("dokumentasi", "Dokumentasi", dok_label_val, False),
             ]
 
             for field_key, label, val, is_multiline in attrs:
@@ -267,7 +281,7 @@ def build_sitrep_docx(
                     r_val = p_line.add_run(val_str)
                     r_val.font.name = "Arial"
                     r_val.font.size = Pt(9.2)
-                    if label == "Dokumentasi":
+                    if label == "Dokumentasi" and (val_str.startswith("http://") or val_str.startswith("https://")):
                         r_val.font.bold = True
                         r_val.font.underline = True
                         r_val.font.color.rgb = RGBColor(29, 78, 216)
@@ -344,13 +358,52 @@ def build_sitrep_docx(
     p_cap = doc.add_paragraph()
     p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_cap.paragraph_format.space_before = Pt(3)
-    p_cap.paragraph_format.space_after = Pt(8)
+    p_cap.paragraph_format.space_after = Pt(4)
     r_cap = p_cap.add_run("Sumber: Pusat Data Informasi dan Komunikasi Kebencanaan BNPB")
     r_cap.font.name = "Arial"
     r_cap.font.size = Pt(8.5)
     r_cap.font.italic = True
 
-    # BAGIAN H. PETUGAS PIKET (10 BARIS RESMI DIT. KOORDALOPS BNPB)
+    if has_pending_impact_data(verified_events):
+        p_pend = doc.add_paragraph()
+        p_pend.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_pend.paragraph_format.space_before = Pt(0)
+        p_pend.paragraph_format.space_after = Pt(8)
+        r_pend = p_pend.add_run("Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan.")
+        r_pend.font.name = "Arial"
+        r_pend.font.size = Pt(8.2)
+        r_pend.font.italic = True
+        r_pend.font.color.rgb = RGBColor(146, 64, 14)
+
+    # BAGIAN TAMBAHAN DINAMIS (C, D, E, ...)
+    for sec in custom.get("bagian_tambahan") or []:
+        if not isinstance(sec, dict):
+            continue
+        kode_b = (sec.get("kode_bagian") or "").strip()
+        judul_b = (sec.get("judul") or "").strip()
+        isi_b = (sec.get("isi") or "").strip()
+        if not judul_b and not isi_b:
+            continue
+        heading_txt = f"{kode_b}. {judul_b}" if kode_b else judul_b
+        p_ext_h = doc.add_paragraph()
+        p_ext_h.paragraph_format.space_before = Pt(8)
+        p_ext_h.paragraph_format.space_after = Pt(4)
+        r_eh = p_ext_h.add_run(heading_txt)
+        r_eh.font.name = "Arial"
+        r_eh.font.size = Pt(10.5)
+        r_eh.font.bold = True
+
+        if isi_b:
+            for ln in isi_b.splitlines():
+                p_ext_p = doc.add_paragraph()
+                p_ext_p.paragraph_format.left_indent = Inches(0.2)
+                p_ext_p.paragraph_format.space_before = Pt(1)
+                p_ext_p.paragraph_format.space_after = Pt(2)
+                r_ep = p_ext_p.add_run(ln)
+                r_ep.font.name = "Arial"
+                r_ep.font.size = Pt(9.2)
+
+    # BAGIAN H. PETUGAS PIKET (DINAMIS SESUAI JUMLAH PETUGAS SHIFT, MINIMAL 5 BARIS)
     p_sec_h = doc.add_paragraph()
     p_sec_h.paragraph_format.space_before = Pt(8)
     p_sec_h.paragraph_format.space_after = Pt(5)
@@ -364,7 +417,8 @@ def build_sitrep_docx(
     if not officers and disusun_oleh:
         officers = [disusun_oleh]
 
-    t_piket = doc.add_table(rows=7, cols=2)
+    piket_row_count = max(5, len(officers))
+    t_piket = doc.add_table(rows=piket_row_count + 2, cols=2)
     t_piket.style = "Table Grid"
     t_piket.alignment = WD_TABLE_ALIGNMENT.LEFT
 
@@ -392,8 +446,7 @@ def build_sitrep_docx(
         r.font.size = Pt(9)
         r.font.bold = True
 
-    # Rows 2..6: Always 5 numbered rows (1..5)
-    for idx in range(5):
+    for idx in range(piket_row_count):
         row = t_piket.rows[idx + 2]
         c0, c1 = row.cells[0], row.cells[1]
         c0.width = Cm(1.4)

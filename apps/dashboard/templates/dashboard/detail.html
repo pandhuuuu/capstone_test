@@ -12,7 +12,7 @@
   {% if can_verify %}
   <button
     type="button"
-    class="btn btn-primary"
+    class="btn btn-success"
     onclick="openVerificationModal('{{ event.kode_kejadian }}')"
     {% if current_cycle.is_locked %}disabled{% endif %}
   >
@@ -68,6 +68,16 @@
             <dd style="margin:0.2rem 0 0; color:var(--ink);">{{ event.dampak_korban.lokasi_pengungsi }}</dd>
           </div>
           {% endif %}
+          <div>
+            <dt class="form-label">Status Kepastian Dampak</dt>
+            <dd style="margin:0.2rem 0 0; color:var(--ink);">
+              Korban Jiwa: <span class="status-tag neutral">{{ event.korban_status }}</span>
+              {% if event.korban_sebagian_pendataan %}<span class="form-hint">(sebagian masih dalam pendataan)</span>{% endif %}
+              &nbsp;|&nbsp;
+              Kerusakan Fisik: <span class="status-tag neutral">{{ event.kerusakan_status }}</span>
+              {% if event.kerusakan_sebagian_pendataan %}<span class="form-hint">(sebagian masih dalam pendataan)</span>{% endif %}
+            </dd>
+          </div>
           <div>
             <dt class="form-label">Upaya Penanganan TRC / BPBD</dt>
             <dd style="margin:0.2rem 0 0; color:var(--ink);">{{ event.upaya|default:"Belum tercatat." }}</dd>

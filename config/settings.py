@@ -129,6 +129,9 @@ SANITY_DATASET = os.environ.get("SANITY_DATASET", "production")
 SANITY_API_VERSION = os.environ.get("SANITY_API_VERSION", "2025-01-01")
 SANITY_API_TOKEN = os.environ.get("SANITY_API_TOKEN", "")
 
+# Secret otorisasi penarikan otomatis berkala (/api/cron/sync/)
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

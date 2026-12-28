@@ -1,4 +1,5 @@
 # apps/ingestion/adapters/google_news.py
+import re
 import urllib.parse
 import feedparser
 
@@ -44,10 +45,78 @@ class GoogleNewsAdapter(BaseScraperAdapter):
         ),
     ]
 
-    def __init__(self, query=None, limit_per_cluster=15, max_age_hours: float = 36.0):
+    def __init__(
+        self,
+        query=None,
+        limit_per_cluster=15,
+        max_age_hours: float = 36.0,
+        custom_categories: list[dict] | None = None,
+    ):
         self.custom_query = query
         self.limit_per_cluster = limit_per_cluster
         self.max_age_hours = max_age_hours
+        self.custom_categories = custom_categories or []
+
+    def _build_dynamic_category_clusters(self) -> list[tuple[str, str]]:
+        """
+        Membangun maks. 2 klaster query dinamis dari kategori aktif di Master Kategori
+        yang kata kuncinya belum tercakup pada 4 klaster bawaan (misal Kebakaran Pemukiman, Kekeringan).
+        """
+        if not self.custom_categories:
+            return []
+
+        # Ekstrak frasa ter-quote persis di DEFAULT_CLUSTERS agar kata pendek seperti
+        # "kebakaran" tidak salah dianggap sudah tercakup oleh "kebakaran hutan".
+        default_phrases = {
+            m.strip().lower()
+            for _, q in self.DEFAULT_CLUSTERS
+            for m in re.findall(r'"([^"]+)"', q)
+            if m.strip()
+        }
+
+        # Prioritaskan kategori NON_ALAM terlebih dahulu agar kategori buatan admin seperti
+        # "Kebakaran Pemukiman" selalu mendapat slot query dinamis.
+        ordered_cats = sorted(
+            self.custom_categories,
+            key=lambda c: 0 if (c.get("kelompok_bencana") or "").upper() == "NON_ALAM" else 1,
+        )
+
+        uncovered_terms: list[str] = []
+        seen: set[str] = set()
+
+        for cat in ordered_cats:
+            cat_name = (cat.get("nama_kategori") or "").strip()
+            candidates = ([cat_name] if cat_name else []) + [
+                str(k).strip() for k in (cat.get("kata_kunci") or []) if str(k).strip()
+            ]
+            # Lewati kategori yang nama atau kata kuncinya sudah cocok persis di 4 klaster bawaan
+            if any(t.lower() in default_phrases for t in candidates if t):
+                continue
+            cat_terms_new = []
+            for term in candidates:
+                low = term.lower()
+                if len(low) < 4 or low in seen:
+                    continue
+                seen.add(low)
+                cat_terms_new.append(term)
+            # Ambil maks 3 kata kunci representatif per kategori baru agar query ringkas
+            uncovered_terms.extend(cat_terms_new[:3])
+
+        if not uncovered_terms:
+            return []
+
+        clusters: list[tuple[str, str]] = []
+        chunk_size = 5
+        for idx in range(0, min(len(uncovered_terms), chunk_size * 2), chunk_size):
+            chunk = uncovered_terms[idx : idx + chunk_size]
+            or_clause = " OR ".join(f'"{t}"' for t in chunk)
+            query = (
+                f"({or_clause}) "
+                "(rumah OR warga OR hangus OR mengungsi OR rusak OR terdampak OR BPBD OR Damkar) "
+                "-tips -peringatan -konser -salurkan -sembako when:1d"
+            )
+            clusters.append((f"Kategori Kustom #{(idx // chunk_size) + 1}", query))
+        return clusters
 
     def _build_url(self, q: str) -> str:
         encoded_query = urllib.parse.quote_plus(q)
@@ -61,7 +130,7 @@ class GoogleNewsAdapter(BaseScraperAdapter):
         if self.custom_query:
             query_list = [("Kustom", self.custom_query)]
         else:
-            query_list = self.DEFAULT_CLUSTERS
+            query_list = list(self.DEFAULT_CLUSTERS) + self._build_dynamic_category_clusters()
 
         scan_limit = max(self.limit_per_cluster * 3, 25)
 
@@ -96,6 +165,7 @@ class GoogleNewsAdapter(BaseScraperAdapter):
                         url=raw_link,
                         published_at=published_at,
                         max_age_hours=self.max_age_hours,
+                        custom_categories=self.custom_categories,
                     )
                     if not is_valid:
                         continue

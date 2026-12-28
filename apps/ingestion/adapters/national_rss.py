@@ -37,11 +37,19 @@ class NationalMediaRSSAdapter(BaseScraperAdapter):
         "abrasi", "kekeringan", "tanggul jebol",
     ]
 
-    def __init__(self, feeds=None, keywords=None, limit_per_feed: int = 8, max_age_hours: float = 36.0):
+    def __init__(
+        self,
+        feeds=None,
+        keywords=None,
+        limit_per_feed: int = 8,
+        max_age_hours: float = 36.0,
+        custom_categories: list[dict] | None = None,
+    ):
         self.feeds = feeds or self.DEFAULT_FEEDS
         self.keywords = [k.lower() for k in (keywords or self.DEFAULT_KEYWORDS)]
         self.limit_per_feed = limit_per_feed
         self.max_age_hours = max_age_hours
+        self.custom_categories = custom_categories or []
         self.headers = {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -91,6 +99,7 @@ class NationalMediaRSSAdapter(BaseScraperAdapter):
                         url=link,
                         published_at=published_at,
                         max_age_hours=self.max_age_hours,
+                        custom_categories=self.custom_categories,
                     )
                     if not is_valid:
                         continue

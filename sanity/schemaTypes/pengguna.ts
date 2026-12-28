@@ -30,6 +30,12 @@ export const pengguna = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: 'password_display',
+      title: 'Kata Sandi Tampil (Referensi Admin)',
+      type: 'string',
+      description: 'Disimpan untuk memudahkan Administrator menginformasikan kredensial awal ke petugas.',
+    }),
+    defineField({
       name: 'role',
       title: 'Peran (Role)',
       type: 'string',

@@ -12,17 +12,13 @@
   <h1 class="workspace-title">
     {% if active_section == 'cycles' %}Administrasi &mdash; Siklus 24 Jam
     {% elif active_section == 'users' %}Administrasi &mdash; Akun &amp; Peran
-    {% elif active_section == 'settings' %}Administrasi &mdash; Pengaturan Sistem
     {% elif active_section == 'categories' %}Administrasi &mdash; Master Kategori
     {% else %}Administrasi &mdash; Ringkasan &amp; Log Audit{% endif %}
   </h1>
-  <p class="workspace-sub">Siklus 24 jam, hak akses 3 aktor, pengaturan sistem, dan master kategori</p>
+  <p class="workspace-sub">Siklus 24 jam, hak akses 3 aktor, dan master kategori</p>
 {% endblock %}
 
-{% block workspace_header_right %}
-  <a class="btn" href="{% url 'index' %}">Buka Pemantauan</a>
-  <a class="btn" href="{% url 'report_workspace' %}">Buka Penyusunan Laporan</a>
-{% endblock %}
+{% block workspace_header_right %}{% endblock %}
 
 {% block content %}
 <div class="summary-bar" aria-label="Ringkasan kendali administrator">
@@ -183,10 +179,11 @@
         <thead>
           <tr>
             <th scope="col">Petugas</th>
+            <th scope="col">Username &amp; Sandi</th>
             <th scope="col">Peran</th>
             <th scope="col">Shift</th>
             <th scope="col">Status</th>
-            <th scope="col">Edit</th>
+            <th scope="col">Aksi</th>
           </tr>
         </thead>
         <tbody>
@@ -194,7 +191,13 @@
           <tr>
             <td data-label="Petugas">
               <strong>{{ u.nama }}</strong>
-              <div class="mono form-hint">@{{ u.username }}{% if u.email %} | {{ u.email }}{% endif %}</div>
+              {% if u.email %}<div class="form-hint">{{ u.email }}</div>{% endif %}
+            </td>
+            <td data-label="Username &amp; Sandi">
+              <div class="mono" style="font-size:0.8rem;">User: <strong>{{ u.username }}</strong></div>
+              <div class="mono" style="font-size:0.78rem; color:var(--ink-muted);">
+                Sandi: {% if u.password_display %}<strong style="color:var(--ink);">{{ u.password_display }}</strong>{% else %}<em style="font-family:var(--font-sans);">Belum tercatat (isi via Ubah)</em>{% endif %}
+              </div>
             </td>
             <td data-label="Peran"><span class="status-tag neutral">{{ u.role_label }}</span></td>
             <td data-label="Shift">{{ u.shift }}</td>
@@ -205,14 +208,38 @@
               <span class="status-tag hoax">Nonaktif</span>
               {% endif %}
             </td>
-            <td data-label="Edit">
-              <button
-                type="button"
-                class="btn btn-sm btn-info"
-                onclick="fillUserForm('{{ u.id }}', '{{ u.nama|escapejs }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.role }}', '{{ u.no_hp|escapejs }}', '{{ u.shift }}', {% if u.is_active %}true{% else %}false{% endif %})"
-              >
-                Ubah
-              </button>
+            <td data-label="Aksi" style="white-space:nowrap;">
+              <div style="display:flex; gap:0.35rem; flex-wrap:wrap;">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-info"
+                  onclick="fillUserForm('{{ u.id }}', '{{ u.nama|escapejs }}', '{{ u.username|escapejs }}', '{{ u.email|escapejs }}', '{{ u.role }}', '{{ u.no_hp|escapejs }}', '{{ u.shift }}', {% if u.is_active %}true{% else %}false{% endif %})"
+                >
+                  Ubah
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-wa"
+                  onclick="copyUserCredsRow('{{ u.nama|escapejs }}', '{{ u.username|escapejs }}', '{{ u.password_display|default:""|escapejs }}', '{{ u.role_label|escapejs }}', '{{ u.shift_label|escapejs }}', '{{ login_url|escapejs }}')"
+                >
+                  Salin WA
+                </button>
+                <form
+                  method="post"
+                  action="{% url 'admin_delete_user' u.id %}"
+                  style="display:inline; margin:0;"
+                  onsubmit="return confirm('Hapus permanen akun {{ u.nama|escapejs }} (@{{ u.username|escapejs }})? Tindakan ini tidak dapat dibatalkan.');"
+                >
+                  {% csrf_token %}
+                  <button
+                    type="submit"
+                    class="btn btn-sm btn-danger"
+                    {% if current_user and u.id == current_user.id %}disabled title="Tidak dapat menghapus akun yang sedang login"{% endif %}
+                  >
+                    Hapus
+                  </button>
+                </form>
+              </div>
             </td>
           </tr>
           {% endfor %}
@@ -280,69 +307,6 @@
           <button type="button" class="btn" onclick="resetUserForm()">Form Baru</button>
           <button type="submit" class="btn btn-primary">Simpan Akun</button>
         </div>
-      </form>
-    </div>
-  </section>
-</div>
-{% endif %}
-
-{% if active_section == 'settings' %}
-<div class="workspace-split-admin">
-  <section class="panel">
-    <div class="panel-head">
-      <h2 class="panel-title">Parameter Pengaturan Sistem ({{ settings_list|length }})</h2>
-    </div>
-    <div class="panel-body" style="display:flex; flex-direction:column; gap:0.75rem;">
-      {% for s in settings_list %}
-      <form method="post" action="{% url 'admin_save_setting' %}" style="border:1px solid var(--border); padding:0.85rem; border-radius:var(--radius-sm); background:var(--surface-subtle); display:flex; flex-direction:column; gap:0.5rem;">
-        {% csrf_token %}
-        <input type="hidden" name="kunci_pengaturan" value="{{ s.kunci_pengaturan }}">
-        <input type="hidden" name="kategori_pengaturan" value="{{ s.kategori_pengaturan }}">
-        <input type="hidden" name="deskripsi" value="{{ s.deskripsi }}">
-        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.35rem;">
-          <strong class="mono">{{ s.kunci_pengaturan }}</strong>
-          <span class="status-tag neutral">{{ s.kategori_pengaturan }}</span>
-        </div>
-        <div class="form-hint">{{ s.deskripsi }}</div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <label for="set-{{ forloop.counter }}" class="sr-only">Nilai {{ s.kunci_pengaturan }}</label>
-          <input id="set-{{ forloop.counter }}" type="text" name="nilai_pengaturan" value="{{ s.nilai_pengaturan }}" class="field-input mono" style="flex:1 1 220px;">
-          <button type="submit" class="btn btn-primary">Perbarui</button>
-        </div>
-      </form>
-      {% endfor %}
-    </div>
-  </section>
-
-  <section class="panel panel-accent-top sticky-rail">
-    <div class="panel-head">
-      <h2 class="panel-title">Tambah Parameter Pengaturan</h2>
-    </div>
-    <div class="panel-body">
-      <form method="post" action="{% url 'admin_save_setting' %}" style="display:flex; flex-direction:column; gap:0.75rem;">
-        {% csrf_token %}
-        <div class="form-group">
-          <label class="form-label" for="new_key">Kunci Pengaturan</label>
-          <input id="new_key" type="text" name="kunci_pengaturan" class="field-input mono" placeholder="contoh: interval_scraping_menit" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="new_val">Nilai</label>
-          <input id="new_val" type="text" name="nilai_pengaturan" class="field-input mono" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="new_kat">Kategori</label>
-          <select id="new_kat" name="kategori_pengaturan" class="field-select">
-            <option value="SIKLUS">SIKLUS</option>
-            <option value="KRITERIA_LAPORAN">KRITERIA_LAPORAN</option>
-            <option value="SCRAPING">SCRAPING</option>
-            <option value="UMUM">UMUM</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="new_desc">Deskripsi</label>
-          <textarea id="new_desc" name="deskripsi" class="field-textarea"></textarea>
-        </div>
-        <button type="submit" class="btn btn-primary">Simpan Parameter</button>
       </form>
     </div>
   </section>
@@ -439,6 +403,31 @@
     document.getElementById("u_id").value = "";
     document.getElementById("u_username").readOnly = false;
     document.getElementById("userFormHeading").textContent = "Tambah / Ubah Akun Petugas";
+  }
+  async function copyUserCredsRow(nama, username, password, roleLabel, shiftLabel, loginUrl) {
+    const lines = [
+      `Halo ${nama}, berikut info akun Pusdalops-PB BNPB Anda:`,
+      `- Tautan Login: ${loginUrl}`,
+      `- Peran: ${roleLabel}`,
+      `- Shift: ${shiftLabel}`,
+      `- Username: ${username}`,
+    ];
+    if (password) {
+      lines.push(`- Kata Sandi: ${password}`);
+    } else {
+      lines.push(`- Kata Sandi: (gunakan sandi Anda saat ini / hubungi Admin untuk reset)`);
+    }
+    const text = lines.join("\n");
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(`Info akun @${username} siap tempel ke WhatsApp berhasil disalin.`);
+      } else {
+        window.prompt("Salin info akun di bawah:", text);
+      }
+    } catch {
+      window.prompt("Salin info akun di bawah:", text);
+    }
   }
   function openUnlockDialog(cycleId, kode) {
     document.getElementById("unlockCycleId").value = cycleId;

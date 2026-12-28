@@ -1,4 +1,11 @@
 # apps/dashboard/services/wa_formatter.py
+from apps.sanity_client.repositories import (
+    DEFAULT_KOP_CONFIG,
+    format_kerusakan_text,
+    format_korban_text,
+    has_pending_impact_data,
+    sanitize_operational_text,
+)
 
 
 def _get(obj, key, default=""):
@@ -12,15 +19,17 @@ def format_wa_sitrep(
     current_cycle: dict,
     narasi_draft: str = "",
     custom_payload: dict | None = None,
+    kop_config: dict | None = None,
 ) -> str:
     """
     Menghasilkan ringkasan teks Laporan Harian Dit. Koordalops BNPB
     yang siap disiarkan ke WhatsApp Pimpinan dan Posko Pusdalops BNPB.
     """
     custom = custom_payload or {}
+    kop = {**DEFAULT_KOP_CONFIG, **(kop_config or {})}
     tanggal_laporan = (custom.get("tanggal_laporan") or "").strip() or str(_get(current_cycle, "range_display", "-"))
     lines = [
-        "*BADAN NASIONAL PENANGGULANGAN BENCANA*",
+        f"*{kop['instansi'].upper()}*",
         "*LAPORAN HARIAN DIT. KOORDALOPS BNPB*",
         f"*{tanggal_laporan}*",
         "----------------------------------------",
@@ -44,7 +53,7 @@ def format_wa_sitrep(
             ov = custom_events.get(ev_id) or {}
             lead = _get(ev, "lead_article") or {}
             jenis = _get(ev, "jenis_bencana", "Bencana")
-            rumpun = str(_get(ev, "rumpun_bencana", "")).upper()
+            rumpun = str(_get(ev, "rumpun_bencana") or _get(ev, "kelompok_bencana") or "").upper()
             prefix = "Bencana Non Alam" if ("NON" in rumpun or "SOSIAL" in rumpun) else "Bencana Alam"
             wilayah = _get(ev, "wilayah_hierarchy") or "Wilayah Indonesia"
 
@@ -53,22 +62,18 @@ def format_wa_sitrep(
             kronologi = ov.get("kronologi") or _get(lead, "isi_ringkas") or _get(lead, "judul") or "-"
             lokasi = ov.get("lokasi") or wilayah
 
-            korban = []
-            if int(_get(ev, "korban_meninggal", 0)) > 0:
-                korban.append(f"{_get(ev, 'korban_meninggal')} Jiwa MD")
-            if int(_get(ev, "korban_luka", 0)) > 0:
-                korban.append(f"{_get(ev, 'korban_luka')} Jiwa Luka")
-            if int(_get(ev, "korban_hilang", 0)) > 0:
-                korban.append(f"{_get(ev, 'korban_hilang')} Jiwa Hilang")
-            if int(_get(ev, "korban_mengungsi", 0)) > 0:
-                korban.append(f"{_get(ev, 'korban_mengungsi')} Jiwa Mengungsi")
-            dampak_str = ov.get("dampak_korban") or (", ".join(korban) if korban else "Nihil")
-            kerusakan_str = ov.get("kerusakan") or "Dalam pendataan"
-            upaya_str = ov.get("upaya") or _get(ev, "upaya") or "Dalam koordinasi BPBD setempat."
+            dampak_str = ov.get("dampak_korban") or format_korban_text(ev, bullet="-").replace("\n", "; ")
+            kerusakan_str = ov.get("kerusakan") or format_kerusakan_text(ev, bullet="-").replace("\n", "; ")
+            clean_upaya = sanitize_operational_text(_get(ev, "upaya"))
+            clean_kondisi = sanitize_operational_text(_get(ev, "kondisi_mutakhir"))
+            upaya_str = ov.get("upaya") or clean_upaya or "Dalam koordinasi BPBD setempat."
             status_str = ov.get("status") or "Dalam pemantauan Pusdalops BNPB / BPBD."
             unsur_str = ov.get("unsur") or "BPBD, TNI, Polri, Relawan, dan Masyarakat."
-            kondisi_str = ov.get("kondisi_mutakhir") or _get(ev, "kondisi_mutakhir") or "Situasi kondusif."
-            dok_str = ov.get("dokumentasi") or "-"
+            kondisi_str = ov.get("kondisi_mutakhir") or clean_kondisi or "Situasi kondusif."
+
+            berita_list = _get(ev, "berita_list") or []
+            links = [b.get("url_artikel", "") for b in berita_list if b.get("url_artikel")][:2]
+            dok_str = ov.get("dokumentasi") or (links[0] if links else "Dokumentasi lapangan melalui BPBD setempat")
             sumber_str = ov.get("sumber") or f"Pusdalops BPBD ({_get(ev, 'kode_kejadian')})"
 
             lines.append(f"*{idx}. {title}*")
@@ -85,10 +90,28 @@ def format_wa_sitrep(
             lines.append(f"*Sumber:* {sumber_str}")
             lines.append("")
 
+        if has_pending_impact_data(verified_events):
+            lines.append("_Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan._")
+            lines.append("")
+
+    for sec in custom.get("bagian_tambahan") or []:
+        if not isinstance(sec, dict):
+            continue
+        kode_b = (sec.get("kode_bagian") or "").strip()
+        judul_b = (sec.get("judul") or "").strip()
+        isi_b = (sec.get("isi") or "").strip()
+        if not judul_b and not isi_b:
+            continue
+        heading_txt = f"{kode_b}. {judul_b}" if kode_b else judul_b
+        lines.append(f"*{heading_txt}*")
+        if isi_b:
+            lines.append(isi_b)
+        lines.append("")
+
     piket_raw = (custom.get("petugas_piket") or "").strip()
     if piket_raw:
         lines.append(f"*H. Petugas Piket ({tanggal_laporan}):*")
-        for i, name in enumerate([n.strip() for n in piket_raw.splitlines() if n.strip()][:5], 1):
+        for i, name in enumerate([n.strip() for n in piket_raw.splitlines() if n.strip()], 1):
             lines.append(f"{i}. {name}")
         lines.append("")
 
@@ -98,5 +121,5 @@ def format_wa_sitrep(
         lines.append("")
 
     lines.append("----------------------------------------")
-    lines.append("Dit. Koordalops BNPB: 117 | WA: 0812-123-7575 | pusdalops@bnpb.go.id")
+    lines.append(f"{kop['kontak']} | {kop['email_web']}")
     return "\n".join(lines)

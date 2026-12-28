@@ -13,7 +13,11 @@
     <div class="dialog-body">
       <fieldset class="dialog-section">
         <legend>Identitas &amp; Lokasi Kejadian</legend>
-        <div class="form-grid">
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label" for="m_kode">Kode Bencana (Opsional)</label>
+            <input id="m_kode" type="text" name="kode_kejadian" class="field-input mono" placeholder="Otomatis jika dikosongkan">
+          </div>
           <div class="form-group">
             <label class="form-label" for="m_kategori">Kategori Bencana</label>
             <select id="m_kategori" name="kategori_id" class="field-select" required autofocus>
@@ -84,6 +88,24 @@
 
       <fieldset class="dialog-section">
         <legend>Dampak Awal &amp; Penanganan</legend>
+        <div class="form-grid" style="margin-bottom:0.55rem;">
+          <div class="form-group">
+            <label class="form-label" for="m_korban_status">Status Data Korban</label>
+            <select id="m_korban_status" name="korban_status" class="field-select">
+              <option value="DALAM_PENDATAAN" selected>Masih Dalam Pendataan</option>
+              <option value="NIHIL">Nihil Pasti</option>
+              <option value="TERDATA">Ada Angka (Terdata)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="m_kerusakan_status">Status Data Kerusakan</label>
+            <select id="m_kerusakan_status" name="kerusakan_status" class="field-select">
+              <option value="DALAM_PENDATAAN" selected>Masih Dalam Pendataan</option>
+              <option value="NIHIL">Nihil Pasti</option>
+              <option value="TERDATA">Ada Angka (Terdata)</option>
+            </select>
+          </div>
+        </div>
         <div class="form-grid">
           <div class="form-group">
             <label class="form-label" for="m_md">Meninggal</label>
@@ -109,11 +131,11 @@
         <div class="form-grid" style="margin-top:0.65rem;">
           <div class="form-group">
             <label class="form-label" for="m_upaya">Upaya Penanganan</label>
-            <textarea id="m_upaya" name="upaya" class="field-textarea"></textarea>
+            <textarea id="m_upaya" name="upaya" class="field-textarea" placeholder="Contoh: TRC BPBD melakukan asesmen cepat di lokasi."></textarea>
           </div>
           <div class="form-group">
             <label class="form-label" for="m_kondisi">Kondisi Mutakhir</label>
-            <textarea id="m_kondisi" name="kondisi_mutakhir" class="field-textarea"></textarea>
+            <textarea id="m_kondisi" name="kondisi_mutakhir" class="field-textarea" placeholder="Contoh: Situasi dalam pemantauan Pusdalops BPBD setempat."></textarea>
           </div>
         </div>
         <label class="checkbox-row" style="margin-top:0.45rem;">

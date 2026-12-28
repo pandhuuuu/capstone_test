@@ -12,6 +12,8 @@ from .client import get_sanity_client, keyed_ref, make_id, ref
 WIB = zoneinfo.ZoneInfo("Asia/Jakarta")
 
 DEFAULT_DAMPAK_KORBAN = {
+    "status_pelaporan": "",
+    "sebagian_dalam_pendataan": False,
     "meninggal": 0,
     "luka_berat": 0,
     "luka_ringan": 0,
@@ -21,6 +23,8 @@ DEFAULT_DAMPAK_KORBAN = {
 }
 
 DEFAULT_DAMPAK_KERUSAKAN = {
+    "status_pelaporan": "",
+    "sebagian_dalam_pendataan": False,
     "rumah_rb": 0,
     "rumah_rs": 0,
     "rumah_rr": 0,
@@ -29,6 +33,132 @@ DEFAULT_DAMPAK_KERUSAKAN = {
     "luas_ha": 0,
     "sarpras_keterangan": "",
 }
+
+DEFAULT_KOP_CONFIG = {
+    "singkatan": "",
+    "instansi": "BADAN NASIONAL PENANGGULANGAN BENCANA",
+    "alamat": "Gedung Graha BNPB Jl. Pramuka Kav. 38 Jakarta Timur 13120",
+    "kontak": "Dit. Koordalops BNPB: 117, Whatsapp: 0812-123-7575",
+    "email_web": "E-mail: pusdalops@bnpb.go.id, WEBSITE: www.bnpb.go.id",
+    "logo_url": "",
+}
+
+_SYSTEM_PLACEHOLDER_PATTERNS = (
+    re.compile(r"hasil\s+penarikan\s+otomatis\s+multi-sumber", re.IGNORECASE),
+    re.compile(r"menunggu\s+verifikasi\s+meja\s+piket", re.IGNORECASE),
+    re.compile(r"menunggu\s+konfirmasi\s+dan\s+penanganan\s+awal\s+bpbd\s+setempat", re.IGNORECASE),
+)
+
+
+def is_system_placeholder_text(text: Optional[str]) -> bool:
+    raw = (text or "").strip()
+    if not raw:
+        return True
+    return any(p.search(raw) for p in _SYSTEM_PLACEHOLDER_PATTERNS)
+
+
+def sanitize_operational_text(text: Optional[str], default: str = "") -> str:
+    """Membersihkan teks placeholder internal sistem agar tidak bocor ke dokumen resmi."""
+    raw = (text or "").strip()
+    if not raw or is_system_placeholder_text(raw):
+        return default
+    return raw
+
+
+def resolve_impact_status(
+    block: dict[str, Any],
+    *,
+    has_numbers: bool,
+    default_when_zero: str = "DALAM_PENDATAAN",
+) -> str:
+    """Menentukan status kepastian dampak: TERDATA, NIHIL, atau DALAM_PENDATAAN."""
+    if has_numbers:
+        return "TERDATA"
+    raw = str(block.get("status_pelaporan") or "").strip().upper()
+    if raw in ("NIHIL", "DALAM_PENDATAAN"):
+        return raw
+    if raw == "TERDATA":
+        return "NIHIL"
+    return default_when_zero
+
+
+def format_korban_text(ev: dict[str, Any], *, bullet: str = "•") -> str:
+    parts: list[str] = []
+    md = int(ev.get("korban_meninggal") or 0)
+    lb = int(ev.get("korban_luka_berat") or 0)
+    lr = int(ev.get("korban_luka_ringan") or 0)
+    luka = int(ev.get("korban_luka") or (lb + lr))
+    hl = int(ev.get("korban_hilang") or 0)
+    mg = int(ev.get("korban_mengungsi") or 0)
+
+    if md > 0:
+        parts.append(f"{bullet} {md} Jiwa Meninggal Dunia")
+    if luka > 0:
+        if lb > 0 and lr > 0:
+            parts.append(f"{bullet} {luka} Jiwa Luka-Luka ({lb} Luka Berat, {lr} Luka Ringan)")
+        elif lb > 0:
+            parts.append(f"{bullet} {lb} Jiwa Luka Berat")
+        else:
+            parts.append(f"{bullet} {luka} Jiwa Luka-Luka")
+    if hl > 0:
+        parts.append(f"{bullet} {hl} Jiwa Hilang")
+    if mg > 0:
+        parts.append(f"{bullet} {mg} Jiwa Mengungsi")
+
+    if parts:
+        if ev.get("korban_sebagian_pendataan"):
+            parts.append(f"{bullet} Sebagian data korban masih dalam pendataan")
+        return "\n".join(parts)
+
+    status = ev.get("korban_status") or "DALAM_PENDATAAN"
+    if status == "NIHIL":
+        return f"{bullet} Nihil"
+    return f"{bullet} Dalam pendataan"
+
+
+def format_kerusakan_text(ev: dict[str, Any], *, bullet: str = "•") -> str:
+    parts: list[str] = []
+    rb = int(ev.get("rumah_rusak_berat") or 0)
+    rs = int(ev.get("rumah_rusak_sedang") or 0)
+    rr = int(ev.get("rumah_rusak_ringan") or 0)
+    tr = int(ev.get("rumah_terendam") or 0)
+    fasum = int(ev.get("fasum") or 0)
+    luas = float(ev.get("luas_ha") or 0)
+
+    if rb > 0:
+        parts.append(f"{bullet} {rb} unit rumah rusak berat (RB)")
+    if rs > 0:
+        parts.append(f"{bullet} {rs} unit rumah rusak sedang (RS)")
+    if rr > 0:
+        parts.append(f"{bullet} {rr} unit rumah rusak ringan (RR)")
+    if tr > 0:
+        parts.append(f"{bullet} {tr} unit rumah terendam")
+    if fasum > 0:
+        parts.append(f"{bullet} {fasum} unit fasilitas umum terdampak")
+    if luas > 0:
+        parts.append(f"{bullet} ± {luas:g} Ha lahan terdampak")
+
+    if parts:
+        if ev.get("kerusakan_sebagian_pendataan"):
+            parts.append(f"{bullet} Sebagian dampak kerusakan masih dalam pendataan")
+        return "\n".join(parts)
+
+    status = ev.get("kerusakan_status") or "DALAM_PENDATAAN"
+    if status == "NIHIL":
+        return f"{bullet} Nihil"
+    return f"{bullet} Dalam pendataan"
+
+
+def has_pending_impact_data(events: list[dict[str, Any]]) -> bool:
+    for ev in events or []:
+        if (
+            ev.get("korban_status") == "DALAM_PENDATAAN"
+            or ev.get("kerusakan_status") == "DALAM_PENDATAAN"
+            or ev.get("korban_sebagian_pendataan")
+            or ev.get("kerusakan_sebagian_pendataan")
+        ):
+            return True
+    return False
 
 
 def now_wib() -> datetime.datetime:
@@ -185,6 +315,31 @@ def enrich_event(ev: dict[str, Any]) -> dict[str, Any]:
     ev["fasum"] = int(kerusakan.get("fasum") or 0)
     ev["luas_ha"] = float(kerusakan.get("luas_ha") or 0)
 
+    has_korban_num = (
+        ev["korban_meninggal"] + ev["korban_luka"] + ev["korban_hilang"] + ev["korban_mengungsi"]
+    ) > 0
+    has_kerusakan_num = (
+        ev["rumah_rusak_berat"]
+        + ev["rumah_rusak_sedang"]
+        + ev["rumah_rusak_ringan"]
+        + ev["rumah_terendam"]
+        + ev["fasum"]
+    ) > 0 or ev["luas_ha"] > 0
+
+    default_korban_zero = "DALAM_PENDATAAN" if ev.get("status_verifikasi") == "PENDING" else "NIHIL"
+    ev["korban_status"] = resolve_impact_status(
+        korban, has_numbers=has_korban_num, default_when_zero=default_korban_zero
+    )
+    ev["kerusakan_status"] = resolve_impact_status(
+        kerusakan, has_numbers=has_kerusakan_num, default_when_zero="DALAM_PENDATAAN"
+    )
+    ev["korban_sebagian_pendataan"] = bool(korban.get("sebagian_dalam_pendataan"))
+    ev["kerusakan_sebagian_pendataan"] = bool(kerusakan.get("sebagian_dalam_pendataan"))
+    korban["status_pelaporan"] = ev["korban_status"]
+    korban["sebagian_dalam_pendataan"] = ev["korban_sebagian_pendataan"]
+    kerusakan["status_pelaporan"] = ev["kerusakan_status"]
+    kerusakan["sebagian_dalam_pendataan"] = ev["kerusakan_sebagian_pendataan"]
+
     wilayah = ev.get("wilayah") or {}
     wil_parts = extract_wilayah_parts(
         wilayah,
@@ -204,6 +359,10 @@ def enrich_event(ev: dict[str, Any]) -> dict[str, Any]:
     ev["jenis_bencana"] = kategori.get("nama_kategori") or ev.get("jenis_bencana") or "Lainnya"
     ev["kategori_warna"] = kategori.get("warna_grafik") or "#475569"
     ev["kelompok_bencana"] = kategori.get("kelompok_bencana") or "HIDROMETEOROLOGI"
+    ev["rumpun_bencana"] = ev["kelompok_bencana"]
+
+    ev["ada_update_baru"] = bool(ev.get("ada_update_baru"))
+    ev["last_article_added_dt"] = parse_iso_wib(ev.get("last_article_added_at"))
 
     ev["waktu_riil_dt"] = parse_iso_wib(ev.get("waktu_kejadian_riil"))
 
@@ -234,6 +393,7 @@ class PenggunaRepo:
         nama,
         username,
         email,
+        password_display,
         role,
         no_hp,
         shift,
@@ -300,6 +460,7 @@ class PenggunaRepo:
             "username": username.strip().lower(),
             "email": email.strip(),
             "password": make_password(password),
+            "password_display": password,
             "role": role,
             "no_hp": no_hp.strip(),
             "shift": shift,
@@ -337,8 +498,45 @@ class PenggunaRepo:
             fields["is_active"] = bool(is_active)
         if new_password:
             fields["password"] = make_password(new_password)
+            fields["password_display"] = new_password
         if fields:
             get_sanity_client().patch(doc_id, set_fields=fields)
+
+    @classmethod
+    def delete_user(cls, doc_id: str) -> None:
+        """
+        Menghapus dokumen pengguna beserta pelepasan seluruh strong reference di Sanity
+        (kejadianBencana, siklusLaporan, pengaturanSistem, laporanHarian, logbookHarian, logAuditVerifikasi)
+        secara atomik agar tidak gagal karena 409 reference constraint.
+        """
+        client = get_sanity_client()
+        refs = (
+            client.query(
+                """{
+                    "kejadian_ids": *[_type == "kejadianBencana" && created_by._ref == $id]._id,
+                    "siklus_ids": *[_type == "siklusLaporan" && locked_by._ref == $id]._id,
+                    "pengaturan_ids": *[_type == "pengaturanSistem" && updated_by._ref == $id]._id,
+                    "laporan_ids": *[_type == "laporanHarian" && disusun_oleh._ref == $id]._id,
+                    "logbook_ids": *[_type == "logbookHarian" && disusun_oleh._ref == $id]._id,
+                    "audit_ids": *[_type == "logAuditVerifikasi" && pengguna._ref == $id]._id
+                }""",
+                {"id": doc_id},
+            )
+            or {}
+        )
+        mutations: list[dict[str, Any]] = []
+        for field_key, attr_name in (
+            ("kejadian_ids", "created_by"),
+            ("siklus_ids", "locked_by"),
+            ("pengaturan_ids", "updated_by"),
+            ("laporan_ids", "disusun_oleh"),
+            ("logbook_ids", "disusun_oleh"),
+            ("audit_ids", "pengguna"),
+        ):
+            for ref_doc_id in refs.get(field_key) or []:
+                mutations.append({"patch": {"id": ref_doc_id, "unset": [attr_name]}})
+        mutations.append({"delete": {"id": doc_id}})
+        client.mutate(mutations)
 
 
 # ==============================================================================
@@ -383,10 +581,10 @@ class PengaturanRepo:
         nilai_pengaturan: str,
         kategori_pengaturan: str,
         deskripsi: str,
-        admin_user_id: str,
+        admin_user_id: Optional[str] = None,
     ) -> dict[str, Any]:
         doc_id = make_id("setting", kunci_pengaturan)
-        doc = {
+        doc: dict[str, Any] = {
             "_id": doc_id,
             "_type": "pengaturanSistem",
             "kunci_pengaturan": kunci_pengaturan.strip(),
@@ -394,10 +592,46 @@ class PengaturanRepo:
             "kategori_pengaturan": kategori_pengaturan,
             "deskripsi": deskripsi.strip(),
             "updated_at": now_wib().isoformat(),
-            "updated_by": ref(admin_user_id),
         }
+        if admin_user_id:
+            doc["updated_by"] = ref(admin_user_id)
         get_sanity_client().create_or_replace(doc)
         return doc
+
+    @classmethod
+    def get_map(cls, keys: list[str]) -> dict[str, str]:
+        rows = (
+            get_sanity_client().query(
+                '*[_type == "pengaturanSistem" && kunci_pengaturan in $keys]{kunci_pengaturan, nilai_pengaturan}',
+                {"keys": keys},
+            )
+            or []
+        )
+        return {r["kunci_pengaturan"]: str(r.get("nilai_pengaturan") or "") for r in rows if r.get("kunci_pengaturan")}
+
+    @classmethod
+    def get_kop_config(cls) -> dict[str, str]:
+        keys = ["kop_singkatan", "kop_instansi", "kop_alamat", "kop_kontak", "kop_email_web", "kop_logo_url"]
+        stored = cls.get_map(keys)
+        return {
+            "singkatan": stored.get("kop_singkatan") or DEFAULT_KOP_CONFIG["singkatan"],
+            "instansi": stored.get("kop_instansi") or DEFAULT_KOP_CONFIG["instansi"],
+            "alamat": stored.get("kop_alamat") or DEFAULT_KOP_CONFIG["alamat"],
+            "kontak": stored.get("kop_kontak") or DEFAULT_KOP_CONFIG["kontak"],
+            "email_web": stored.get("kop_email_web") or DEFAULT_KOP_CONFIG["email_web"],
+            "logo_url": stored.get("kop_logo_url") or DEFAULT_KOP_CONFIG["logo_url"],
+        }
+
+    @classmethod
+    def get_last_sync_info(cls) -> dict[str, Any]:
+        stored = cls.get_map(["last_sync_at", "last_sync_summary"])
+        dt = parse_iso_wib(stored.get("last_sync_at"))
+        return {
+            "last_sync_at": stored.get("last_sync_at", ""),
+            "last_sync_dt": dt,
+            "last_sync_display": dt.strftime("%d/%m/%Y %H:%M WIB") if dt else "",
+            "last_sync_summary": stored.get("last_sync_summary", ""),
+        }
 
 
 # ==============================================================================
@@ -793,6 +1027,8 @@ class KejadianBencanaRepo:
         dampak_kerusakan,
         upaya,
         kondisi_mutakhir,
+        ada_update_baru,
+        last_article_added_at,
         status_verifikasi,
         is_manual_entry,
         is_isu_bantuan,
@@ -854,9 +1090,80 @@ class KejadianBencanaRepo:
         return enrich_event(row) if row else None
 
     @classmethod
-    def next_kode_kejadian(cls, kode_siklus: str) -> str:
-        date_part = kode_siklus.replace("SIKLUS-", "")
-        prefix = f"BNPB-{date_part}-"
+    def list_recent_events(cls, hours: int = 72) -> list[dict[str, Any]]:
+        cutoff = (now_wib() - datetime.timedelta(hours=hours)).isoformat()
+        rows = (
+            get_sanity_client().query(
+                f'*[_type == "kejadianBencana" && waktu_kejadian_riil >= $cutoff] | order(waktu_kejadian_riil desc) {cls.PROJECTION}',
+                {"cutoff": cutoff},
+            )
+            or []
+        )
+        return [enrich_event(r) for r in rows]
+
+    @classmethod
+    def list_updated_prior_events(cls, exclude_cycle_id: str, hours: int = 72) -> list[dict[str, Any]]:
+        cutoff = (now_wib() - datetime.timedelta(hours=hours)).isoformat()
+        rows = (
+            get_sanity_client().query(
+                f'*[_type == "kejadianBencana" && siklus._ref != $cycleId && ada_update_baru == true && waktu_kejadian_riil >= $cutoff] | order(last_article_added_at desc) {cls.PROJECTION}',
+                {"cycleId": exclude_cycle_id, "cutoff": cutoff},
+            )
+            or []
+        )
+        return [enrich_event(r) for r in rows]
+
+    @classmethod
+    def exists_kode_kejadian(cls, kode_kejadian: str, exclude_id: str = "") -> bool:
+        code = (kode_kejadian or "").strip()
+        if not code:
+            return False
+        hit = get_sanity_client().query(
+            '*[_type == "kejadianBencana" && kode_kejadian == $code && _id != $excludeId][0]._id',
+            {"code": code, "excludeId": exclude_id or ""},
+        )
+        return bool(hit)
+
+    @classmethod
+    def next_kode_kejadian(
+        cls,
+        kode_siklus: str,
+        *,
+        wilayah_code: str = "",
+        kategori_code: str = "",
+        pattern: Optional[str] = None,
+    ) -> str:
+        """
+        Menghasilkan kode kejadian baru berdasarkan pola terkonfigurasi di pengaturanSistem
+        (default: BNPB-{YYYY}{MM}{DD}-{SEQ3}) dengan perhitungan max_seq + 1 agar anti-tabrakan.
+        Placeholder didukung: {YYYY}, {YY}, {MM}, {DD}, {KODE_WILAYAH}, {KODE_KATEGORI}, {SEQ3}, {SEQ4}.
+        """
+        date_part = re.sub(r"[^0-9]", "", kode_siklus or "")
+        if len(date_part) < 8:
+            date_part = now_wib().strftime("%Y%m%d")
+        yyyy, mm, dd = date_part[:4], date_part[4:6], date_part[6:8]
+
+        fmt = (pattern or PengaturanRepo.get_by_key("format_kode_kejadian", "") or "BNPB-{YYYY}{MM}{DD}-{SEQ3}").strip()
+        if "{SEQ" not in fmt:
+            fmt = f"{fmt}-{{SEQ3}}"
+
+        wil_clean = re.sub(r"[^A-Za-z0-9]+", "", (wilayah_code or "00").upper()) or "00"
+        kat_clean = re.sub(r"[^A-Za-z0-9]+", "", (kategori_code or "GEN").upper())[:6] or "GEN"
+
+        rendered = (
+            fmt.replace("{YYYY}", yyyy)
+            .replace("{YY}", yyyy[2:])
+            .replace("{MM}", mm)
+            .replace("{DD}", dd)
+            .replace("{KODE_WILAYAH}", wil_clean)
+            .replace("{KODE_KATEGORI}", kat_clean)
+        )
+
+        seq_match = re.search(r"\{SEQ(\d)?\}", rendered)
+        seq_width = int(seq_match.group(1) or 3) if seq_match else 3
+        prefix = rendered[: seq_match.start()] if seq_match else f"{rendered}-"
+        suffix = rendered[seq_match.end() :] if seq_match else ""
+
         existing_codes = (
             get_sanity_client().query(
                 '*[_type == "kejadianBencana" && string::startsWith(kode_kejadian, $prefix)].kode_kejadian',
@@ -866,10 +1173,18 @@ class KejadianBencanaRepo:
         )
         max_seq = 0
         for code in existing_codes:
-            tail = str(code or "").replace(prefix, "", 1)
-            if tail.isdigit():
-                max_seq = max(max_seq, int(tail))
-        return f"{prefix}{max_seq + 1:03d}"
+            s = str(code or "")
+            if not s.startswith(prefix):
+                continue
+            tail = s[len(prefix) :]
+            if suffix and tail.endswith(suffix):
+                tail = tail[: -len(suffix)]
+            m_num = re.search(r"(\d+)$", tail)
+            if m_num:
+                max_seq = max(max_seq, int(m_num.group(1)))
+
+        seq_str = f"{max_seq + 1:0{seq_width}d}"
+        return f"{prefix}{seq_str}{suffix}"
 
     @classmethod
     def create_event(
@@ -887,13 +1202,15 @@ class KejadianBencanaRepo:
         dampak_kerusakan: Optional[dict[str, Any]] = None,
         upaya: str = "",
         kondisi_mutakhir: str = "",
+        ada_update_baru: bool = False,
         status_verifikasi: str = "PENDING",
         is_manual_entry: bool = False,
         is_isu_bantuan: bool = False,
         created_by_id: Optional[str] = None,
         doc_id: Optional[str] = None,
     ) -> dict[str, Any]:
-        target_id = doc_id or make_id("kejadian", kode_kejadian)
+        # Gunakan _id berbasis UUID secara default agar perubahan kode_kejadian tidak menimpa dokumen lain
+        target_id = doc_id or make_id("kejadian")
         doc: dict[str, Any] = {
             "_id": target_id,
             "_type": "kejadianBencana",
@@ -907,6 +1224,7 @@ class KejadianBencanaRepo:
             "dampak_kerusakan": {**DEFAULT_DAMPAK_KERUSAKAN, **(dampak_kerusakan or {})},
             "upaya": upaya,
             "kondisi_mutakhir": kondisi_mutakhir,
+            "ada_update_baru": bool(ada_update_baru),
             "status_verifikasi": status_verifikasi,
             "is_manual_entry": is_manual_entry,
             "is_isu_bantuan": is_isu_bantuan,
@@ -926,7 +1244,40 @@ class KejadianBencanaRepo:
 
     @classmethod
     def delete_event(cls, event_id: str) -> None:
-        get_sanity_client().delete(event_id)
+        """
+        Menghapus kejadianBencana beserta beritaBencana & logAuditVerifikasi turunannya,
+        serta mencabut referensi kejadian tersebut dari daftar_kejadian pada laporanHarian & logbookHarian
+        dalam satu transaksi atomik Sanity.
+        """
+        client = get_sanity_client()
+        refs = (
+            client.query(
+                """{
+                    "berita_ids": *[_type == "beritaBencana" && kejadian._ref == $id]._id,
+                    "audit_ids": *[_type == "logAuditVerifikasi" && kejadian._ref == $id]._id,
+                    "laporan_docs": *[_type == "laporanHarian" && references($id)]{_id, daftar_kejadian},
+                    "logbook_docs": *[_type == "logbookHarian" && references($id)]{_id, daftar_kejadian}
+                }""",
+                {"id": event_id},
+            )
+            or {}
+        )
+        mutations: list[dict[str, Any]] = []
+        for bid in refs.get("berita_ids") or []:
+            mutations.append({"delete": {"id": bid}})
+        for aid in refs.get("audit_ids") or []:
+            mutations.append({"delete": {"id": aid}})
+        for doc_list_key in ("laporan_docs", "logbook_docs"):
+            for ref_doc in refs.get(doc_list_key) or []:
+                filtered_refs = [
+                    r for r in (ref_doc.get("daftar_kejadian") or [])
+                    if isinstance(r, dict) and r.get("_ref") != event_id
+                ]
+                mutations.append(
+                    {"patch": {"id": ref_doc["_id"], "set": {"daftar_kejadian": filtered_refs}}}
+                )
+        mutations.append({"delete": {"id": event_id}})
+        client.mutate(mutations)
 
     @classmethod
     def compute_dashboard_charts(
@@ -1185,6 +1536,7 @@ class LaporanHarianRepo:
         kriteria_penyaringan,
         narasi_draft,
         isi_laporan_custom,
+        bagian_tambahan,
         status_laporan,
         file_docx_url,
         file_pdf_url,
@@ -1274,6 +1626,7 @@ class LaporanHarianRepo:
         kriteria_penyaringan: dict[str, Any],
         narasi_draft: str,
         isi_laporan_custom: str = "",
+        bagian_tambahan: Optional[list[dict[str, Any]]] = None,
         status_laporan: str = "DRAFT",
         file_docx_url: str = "",
         file_pdf_url: str = "",
@@ -1291,6 +1644,7 @@ class LaporanHarianRepo:
             "kriteria_penyaringan": kriteria_penyaringan,
             "narasi_draft": narasi_draft,
             "isi_laporan_custom": isi_laporan_custom or "",
+            "bagian_tambahan": bagian_tambahan or [],
             "status_laporan": status_laporan,
             "file_docx_url": file_docx_url,
             "file_pdf_url": file_pdf_url,

@@ -65,6 +65,21 @@ export const laporanHarian = defineType({
       rows: 8,
     }),
     defineField({
+      name: 'bagian_tambahan',
+      title: 'Bagian Tambahan Laporan (C, D, E, ...)',
+      type: 'array',
+      of: [
+        {
+          type: 'object',
+          fields: [
+            defineField({ name: 'kode_bagian', title: 'Kode Bagian (C, D, ...)', type: 'string' }),
+            defineField({ name: 'judul', title: 'Judul Bagian', type: 'string' }),
+            defineField({ name: 'isi', title: 'Isi Bagian', type: 'text', rows: 4 }),
+          ],
+        },
+      ],
+    }),
+    defineField({
       name: 'status_laporan',
       title: 'Status Laporan',
       type: 'string',
