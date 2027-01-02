@@ -50,25 +50,51 @@
           </div>
           <div class="form-group">
             <label class="form-label" for="v_kab">Kabupaten / Kota</label>
-            <input
-              id="v_kab"
-              type="text"
-              name="kab_kota_text"
-              class="field-input"
-              placeholder="Contoh: Kabupaten Bandung / Kota Batam"
-              autocomplete="off"
-            >
+            <div class="wilayah-combobox" data-wilayah-level="kab_kota" data-prov-id="v_prov" data-kab-id="v_kab" data-kec-id="v_kec">
+              <div class="wilayah-combobox-control">
+                <input
+                  id="v_kab"
+                  type="text"
+                  name="kab_kota_text"
+                  class="field-input wilayah-combobox-input"
+                  placeholder="Pilih atau ketik cari Kab/Kota..."
+                  autocomplete="new-password"
+                  autocorrect="off"
+                  spellcheck="false"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="v_kab_listbox"
+                >
+                <button type="button" class="wilayah-combobox-toggle" tabindex="-1" aria-label="Buka daftar Kabupaten/Kota">&#9662;</button>
+              </div>
+              <input type="hidden" id="v_kab_kode" name="kab_kota_kode" value="">
+              <ul id="v_kab_listbox" class="wilayah-combobox-list" role="listbox" hidden></ul>
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="v_kec">Kecamatan (Opsional)</label>
-            <input
-              id="v_kec"
-              type="text"
-              name="kecamatan_text"
-              class="field-input"
-              placeholder="Contoh: Dayeuhkolot / Serasan"
-              autocomplete="off"
-            >
+            <div class="wilayah-combobox" data-wilayah-level="kecamatan" data-prov-id="v_prov" data-kab-id="v_kab" data-kec-id="v_kec">
+              <div class="wilayah-combobox-control">
+                <input
+                  id="v_kec"
+                  type="text"
+                  name="kecamatan_text"
+                  class="field-input wilayah-combobox-input"
+                  placeholder="Pilih atau ketik cari Kecamatan..."
+                  autocomplete="new-password"
+                  autocorrect="off"
+                  spellcheck="false"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="v_kec_listbox"
+                >
+                <button type="button" class="wilayah-combobox-toggle" tabindex="-1" aria-label="Buka daftar Kecamatan">&#9662;</button>
+              </div>
+              <input type="hidden" id="v_kec_kode" name="kecamatan_kode" value="">
+              <ul id="v_kec_listbox" class="wilayah-combobox-list" role="listbox" hidden></ul>
+            </div>
           </div>
         </div>
         <div id="verifLocationHint" class="form-hint" style="margin-top:0.4rem;" hidden></div>

@@ -29,102 +29,20 @@
 
 {% block content %}
 <div class="summary-bar" aria-label="Ringkasan kesiapan laporan">
-  <span>Siap dimuat: <strong class="mono">{{ stats.total_kejadian }}</strong> kejadian (<strong class="mono">{{ logbook_events_count }}</strong> dari Logbook)</span>
+  <span>Otomatis dari Logbook: <strong class="mono">{{ stats.total_kejadian }}</strong> kejadian</span>
   <span>Meninggal / Luka / Hilang: <strong class="mono">{{ stats.total_meninggal }} / {{ stats.total_luka }} / {{ stats.total_hilang }}</strong></span>
   <span>Pengungsi: <strong class="mono">{{ stats.total_mengungsi }}</strong> jiwa</span>
   <span>Rumah terdampak: <strong class="mono">{{ stats.total_rumah }}</strong> unit</span>
 </div>
 
-<!-- BLOK 1: FILTER & KRITERIA SOP BNPB (TERTUTUP DEFAULT AGAR FOKUS KE EDITOR A4) -->
-<details class="criteria-drawer" {% if criteria.sop_mode and criteria.sop_mode != 'semua' or criteria.kategori_ids or criteria.provinsi_nama or criteria.minimal_korban or criteria.minimal_rumah_rusak or criteria.hanya_isu_bantuan or not criteria.hanya_terverifikasi %}open{% endif %}>
-  <summary>
-    <span>1. Filter &amp; Kriteria SOP BNPB</span>
-    <span class="form-hint">
-      SOP: {% if criteria.sop_mode == 'laporan_harian' %}Laporan Harian{% elif criteria.sop_mode == 'laporan_menonjol' %}Lapjol{% elif criteria.sop_mode == 'gateway' %}Gateway{% else %}Semua{% endif %}
-      | {% if criteria.hanya_terverifikasi %}Hanya Terverifikasi{% else %}Semua Status{% endif %}
-      {% if criteria.provinsi_nama %} | Prov: {{ criteria.provinsi_nama }}{% endif %}
-    </span>
-  </summary>
-  <div class="panel-body">
-    <form method="get" action="{% url 'report_workspace' %}">
-      <input type="hidden" name="cycle" value="{{ current_cycle.kode_siklus }}">
-      <div class="form-grid-3">
-        <div class="form-group">
-          <label class="form-label" for="critSopMode">Standar SOP BNPB</label>
-          <select id="critSopMode" name="sop_mode" class="field-select">
-            <option value="semua" {% if criteria.sop_mode == 'semua' or not criteria.sop_mode %}selected{% endif %}>Semua Kejadian ({{ sop_counts.semua }})</option>
-            <option value="laporan_harian" {% if criteria.sop_mode == 'laporan_harian' %}selected{% endif %}>Ambang Laporan Harian ({{ sop_counts.laporan_harian }})</option>
-            <option value="laporan_menonjol" {% if criteria.sop_mode == 'laporan_menonjol' %}selected{% endif %}>Laporan Menonjol / Lapjol ({{ sop_counts.laporan_menonjol }})</option>
-            <option value="gateway" {% if criteria.sop_mode == 'gateway' %}selected{% endif %}>Kriteria Gateway ({{ sop_counts.gateway }})</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="critStatus">Status Kejadian</label>
-          <select id="critStatus" name="hanya_terverifikasi" class="field-select">
-            <option value="1" {% if criteria.hanya_terverifikasi %}selected{% endif %}>Hanya Terverifikasi Resmi</option>
-            <option value="0" {% if not criteria.hanya_terverifikasi %}selected{% endif %}>Semua Status (Termasuk Pending)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="critProv">Filter Provinsi</label>
-          <select id="critProv" name="provinsi" class="field-select">
-            <option value="">Seluruh Provinsi</option>
-            {% for p in provinces %}
-            <option value="{{ p.nama_wilayah }}" {% if criteria.provinsi_nama == p.nama_wilayah %}selected{% endif %}>{{ p.nama_wilayah }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <div class="form-grid" style="margin-top:0.65rem;">
-        <div class="form-group">
-          <label class="form-label" for="critMinKorban">Minimal Korban / Pengungsi</label>
-          <input id="critMinKorban" type="number" min="0" name="min_korban" value="{{ criteria.minimal_korban|default:0 }}" class="field-input mono">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="critMinRumah">Minimal Rumah Terdampak</label>
-          <input id="critMinRumah" type="number" min="0" name="min_rumah" value="{{ criteria.minimal_rumah_rusak|default:0 }}" class="field-input mono">
-        </div>
-      </div>
-
-      <div style="margin-top:0.75rem;">
-        <div class="form-label" style="margin-bottom:0.35rem;">Pilih Kategori Bencana (kosongkan untuk semua kategori):</div>
-        <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
-          {% for cat in categories %}
-          <label class="checkbox-row">
-            <input type="checkbox" name="kategori" value="{{ cat.id }}" {% if cat.id in criteria.kategori_ids %}checked{% endif %}>
-            <span class="swatch" style="background:{{ cat.warna_grafik }};"></span>
-            <span>{{ cat.nama_kategori }}</span>
-          </label>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div style="margin-top:0.75rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
-        <label class="checkbox-row">
-          <input type="checkbox" name="hanya_isu_bantuan" value="1" {% if criteria.hanya_isu_bantuan %}checked{% endif %}>
-          <span>Prioritaskan hanya kejadian dengan Isu Bantuan Logistik</span>
-        </label>
-        <div class="action-row">
-          <a class="btn btn-sm" href="{% url 'report_workspace' %}?cycle={{ current_cycle.kode_siklus }}">Reset</a>
-          <button type="submit" class="btn btn-sm btn-navy">Terapkan Filter</button>
-        </div>
-      </div>
-    </form>
-  </div>
-</details>
-
-<!-- BLOK 2 & 3: EDITOR DRAFT + LIVE EDITABLE A4 OFFICIAL DOCUMENT -->
+<!-- BLOK 1 & 2: EDITOR DRAFT + LIVE EDITABLE A4 OFFICIAL DOCUMENT -->
 <div class="workspace-split">
   <div>
     <section class="panel panel-accent-top" aria-labelledby="draftFormHeading">
       <div class="panel-head">
         <div>
-          <h2 id="draftFormHeading" class="panel-title">2. Kontrol Draft &amp; Daftar Kejadian</h2>
-          <p class="panel-sub">Sunting metadata di sini atau klik langsung isi naskah A4 di kanan sebelum publish/unduh.</p>
+          <h2 id="draftFormHeading" class="panel-title">1. Kontrol Draft &amp; Metadata Laporan</h2>
+          <p class="panel-sub">Seluruh kejadian di Logbook otomatis masuk ke naskah A4 di kanan. Sunting metadata di sini atau klik langsung isi naskah A4 sebelum publish/unduh.</p>
         </div>
         {% if active_draft %}
         <span class="status-tag {% if active_draft.status_laporan == 'FINAL' %}verified{% else %}pending{% endif %}">
@@ -140,16 +58,8 @@
           <input type="hidden" name="draft_id" value="{{ active_draft.id }}">
           {% endif %}
           <input type="hidden" id="isiLaporanCustomInput" name="isi_laporan_custom" value="{{ custom_payload_json }}">
-          <input type="hidden" name="kriteria_sop_mode" value="{{ criteria.sop_mode|default:'semua' }}">
-          <input type="hidden" name="hanya_terverifikasi" value="{% if criteria.hanya_terverifikasi %}1{% else %}0{% endif %}">
-          <input type="hidden" name="kriteria_provinsi" value="{{ criteria.provinsi_nama }}">
-          <input type="hidden" name="kriteria_min_korban" value="{{ criteria.minimal_korban|default:0 }}">
-          <input type="hidden" name="kriteria_min_rumah" value="{{ criteria.minimal_rumah_rusak|default:0 }}">
-          {% if criteria.hanya_isu_bantuan %}
-          <input type="hidden" name="kriteria_isu_bantuan" value="1">
-          {% endif %}
-          {% for kid in criteria.kategori_ids %}
-          <input type="hidden" name="kriteria_kategori" value="{{ kid }}">
+          {% for ev in filtered_events %}
+          <input type="hidden" name="kejadian_ids" value="{{ ev.id }}">
           {% endfor %}
 
           <div class="form-grid">
@@ -189,45 +99,14 @@
             <textarea id="petugasPiketReport" name="petugas_piket" class="field-textarea" style="min-height:85px;" placeholder="Masukkan nama petugas shift...">{{ default_petugas_piket }}</textarea>
           </div>
 
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.4rem;">
-              <span class="form-label">Kejadian yang Dimuat dalam Naskah ({{ filtered_events|length }} tersedia)</span>
-              <div style="display:flex; align-items:center; gap:0.45rem;">
-                {% if logbook_events_count %}
-                <button type="button" class="btn btn-sm btn-info" onclick="selectAllLogbookEvents()">Muat Semua dari Logbook ({{ logbook_events_count }})</button>
-                {% endif %}
-                <span class="mono form-hint" id="selectedEventCounter">{{ filtered_events|length }} dipilih</span>
+          <div class="alert-banner is-info" style="margin:0;">
+            <div>
+              <strong>Sumber Data Otomatis dari Logbook</strong>
+              <div class="form-hint" style="margin-top:0.15rem;">
+                Seluruh <strong class="mono">{{ filtered_events|length }}</strong> kejadian yang tercatat pada Logbook siklus <strong class="mono">{{ current_cycle.kode_siklus }}</strong> otomatis masuk ke naskah laporan. Untuk menambah atau menghapus kejadian, kelola melalui halaman Logbook.
               </div>
             </div>
-            <div style="display:flex; flex-direction:column; gap:0.45rem; max-height:240px; overflow-y:auto; border:1px solid var(--border); padding:0.65rem; border-radius:var(--radius-sm); background:var(--surface-subtle);">
-              {% for ev in filtered_events %}
-              <label style="display:flex; align-items:flex-start; gap:0.5rem; padding:0.5rem; background:#FFFFFF; border:1px solid var(--border); border-radius:3px; cursor:pointer;">
-                <input type="checkbox" name="kejadian_ids" value="{{ ev.id }}" data-from-logbook="{% if ev.in_logbook %}1{% else %}0{% endif %}" {% if ev.id in selected_event_ids %}checked{% endif %} style="margin-top:0.2rem;">
-                <span style="font-size:0.8rem;">
-                  <strong class="mono">{{ ev.kode_kejadian }}</strong> | {{ ev.jenis_bencana }} | {{ ev.wilayah_hierarchy }}
-                  {% if ev.in_logbook %}
-                  <span class="status-tag verified" style="font-size:0.63rem; margin-left:0.2rem;">Dari Logbook</span>
-                  {% endif %}
-                  {% if ev.is_prior_update %}
-                  <span class="status-tag pending" style="font-size:0.63rem;">Update Siklus Sebelumnya</span>
-                  {% endif %}
-                  {% if ev.sop.lolos_laporan_harian %}
-                  <span class="status-tag sop-harian" style="font-size:0.63rem;">Laporan Harian</span>
-                  {% endif %}
-                  {% if ev.sop.lolos_laporan_menonjol %}
-                  <span class="status-tag sop-lapjol" style="font-size:0.63rem;">Lapjol</span>
-                  {% endif %}
-                  {% if ev.sop.lolos_gateway %}
-                  <span class="status-tag sop-gateway" style="font-size:0.63rem;">Gateway</span>
-                  {% endif %}
-                  <br>
-                  <span class="form-hint">{{ ev.sop.ringkasan_alasan }}</span>
-                </span>
-              </label>
-              {% empty %}
-              <p class="form-hint" style="margin:0;">Tidak ada kejadian yang memenuhi kriteria penyaringan atau tercatat di Logbook saat ini.</p>
-              {% endfor %}
-            </div>
+            <a class="btn btn-sm" href="{% url 'logbook_workspace' %}?cycle={{ current_cycle.kode_siklus }}">Kelola Logbook</a>
           </div>
         </form>
       </div>
@@ -235,7 +114,7 @@
 
     <section class="chart-card" style="margin-bottom:1.25rem;">
       <h2>Distribusi Kategori Kejadian pada Laporan Ini</h2>
-      <p class="chart-desc">Komposisi jenis bencana yang lolos kriteria pelaporan pada {{ current_cycle.kode_siklus }}.</p>
+      <p class="chart-desc">Komposisi jenis bencana dari Logbook yang dimuat pada {{ current_cycle.kode_siklus }}.</p>
       <div class="chart-canvas-wrap is-compact">
         <canvas id="chartByCategory" role="img" aria-label="Grafik kategori kejadian pada laporan"></canvas>
       </div>
@@ -273,7 +152,7 @@
   <div class="sticky-rail">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.5rem;">
       <div>
-        <h2 class="panel-title">3. Editor Langsung Naskah Dinas (Live Edit A4)</h2>
+        <h2 class="panel-title">2. Editor Langsung Naskah Dinas (Live Edit A4)</h2>
         <span class="form-hint">Klik langsung teks di kertas A4 untuk mengedit isi laporan sebelum Publish atau Unduh.</span>
       </div>
       <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
@@ -411,7 +290,7 @@
       {% endfor %}
 
       <p id="previewEmptyNote" class="form-hint" {% if filtered_events %}hidden{% endif %} style="margin:0 0 1rem; font-family:var(--font-sans);">
-        Belum ada kejadian yang dicentang untuk dimuat ke dalam naskah laporan.
+        Belum ada kejadian yang tercatat di Logbook untuk siklus ini.
       </p>
 
       <!-- BAGIAN B. INFOGRAFIS BENCANA INDONESIA -->
@@ -466,6 +345,26 @@
         Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan.
       </div>
       {% endif %}
+
+      <div class="doc-info-narasi-wrap">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.2rem;">
+          <div class="doc-info-narasi-label" style="margin:0;">Penjelasan Infografis:</div>
+          <button
+            type="button"
+            class="btn btn-xs a4-no-print"
+            onclick="resetInfografisNarrative()"
+            title="Buat ulang narasi otomatis berdasarkan data infografis terkini"
+          >Perbarui Otomatis</button>
+        </div>
+        <div
+          id="previewNarasiInfografis"
+          class="a4-editable a4-editable-block doc-info-narasi"
+          contenteditable="true"
+          data-auto-text="{{ auto_narasi_infografis }}"
+          data-is-manual="{% if is_custom_narasi_infografis %}1{% else %}0{% endif %}"
+          data-placeholder="Klik di sini untuk menambahkan atau menyunting narasi penjelasan infografis bencana..."
+        >{{ default_narasi_infografis }}</div>
+      </div>
 
       <!-- BAGIAN H. PETUGAS PIKET -->
       <h4 class="doc-sec-heading" style="margin-top:1.15rem;">

@@ -308,12 +308,15 @@ def clean_news_text_for_location(text: str) -> str:
 
 
 class KemendagriMatcher:
-    def __init__(self, master_data_path=None):
+    def __init__(self, master_data_path=None, kecamatan_data_path=None):
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         if master_data_path is None:
-            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
             full_path = os.path.join(base_dir, "data", "kemendagri_indonesia.json")
             sample_path = os.path.join(base_dir, "data", "kemendagri_sample.json")
             master_data_path = full_path if os.path.exists(full_path) else sample_path
+
+        if kecamatan_data_path is None:
+            kecamatan_data_path = os.path.join(base_dir, "data", "kemendagri_kecamatan.json")
 
         self.master_data = []
         if os.path.exists(master_data_path):
@@ -327,6 +330,8 @@ class KemendagriMatcher:
         self.provinsis = {}
         self.provinsis_by_code = {}
         self.kab_rows_by_prov = {}
+        self.kab_by_code = {}
+        self.unique_kab_rows_by_prov = {}
 
         for row in self.master_data:
             kec_nama = row.get("kecamatan_nama", "").strip().lower()
@@ -334,12 +339,22 @@ class KemendagriMatcher:
                 self.kecamatans[kec_nama] = row
 
             prov_kode = (row.get("provinsi_kode") or "").strip()
+            kab_kode = (row.get("kab_kota_kode") or "").strip()
             kab_nama = row.get("kab_kota_nama", "").strip().lower()
             if kab_nama:
                 self.kab_kotas[kab_nama] = row
                 self.kab_kotas_compact[_normalize_key(kab_nama)] = row
                 if prov_kode:
                     self.kab_rows_by_prov.setdefault(prov_kode, []).append(row)
+                if kab_kode and (kab_kode not in self.kab_by_code or not kec_nama):
+                    self.kab_by_code[kab_kode] = {
+                        "provinsi_kode": prov_kode,
+                        "provinsi_nama": (row.get("provinsi_nama") or "").strip(),
+                        "kab_kota_kode": kab_kode,
+                        "kab_kota_nama": (row.get("kab_kota_nama") or "").strip(),
+                        "kecamatan_kode": "",
+                        "kecamatan_nama": "",
+                    }
                 clean_kab = re.sub(r"^(kabupaten|kota|kab\.?)\s+", "", kab_nama).strip()
                 if clean_kab and len(clean_kab) >= 4:
                     if clean_kab in AMBIGUOUS_BARE_KABS:
@@ -355,6 +370,35 @@ class KemendagriMatcher:
                 self.provinsis[prov_nama] = row
             if prov_kode and prov_kode not in self.provinsis_by_code:
                 self.provinsis_by_code[prov_kode] = row
+
+        for kab_row in self.kab_by_code.values():
+            pk = kab_row["provinsi_kode"]
+            if pk:
+                self.unique_kab_rows_by_prov.setdefault(pk, []).append(kab_row)
+        for pk in self.unique_kab_rows_by_prov:
+            self.unique_kab_rows_by_prov[pk].sort(
+                key=lambda r: (r["kab_kota_nama"], r["kab_kota_kode"])
+            )
+
+        self.kecamatan_by_kab_kota = {}
+        self.kecamatan_by_code = {}
+        if kecamatan_data_path and os.path.exists(kecamatan_data_path):
+            with open(kecamatan_data_path, "r", encoding="utf-8") as f:
+                raw_kec_map = json.load(f)
+            if isinstance(raw_kec_map, dict):
+                for kab_kode, kec_list in raw_kec_map.items():
+                    if not isinstance(kec_list, list):
+                        continue
+                    cleaned_list = []
+                    for item in kec_list:
+                        k_kode = (item.get("kode") or "").strip()
+                        k_nama = (item.get("nama") or "").strip()
+                        if k_kode and k_nama:
+                            entry = {"kode": k_kode, "nama": k_nama}
+                            cleaned_list.append(entry)
+                            self.kecamatan_by_code[k_kode] = (kab_kode, entry)
+                    cleaned_list.sort(key=lambda x: (x["nama"], x["kode"]))
+                    self.kecamatan_by_kab_kota[kab_kode] = cleaned_list
 
     def _resolve_kab_row(self, kab_target: str):
         kab_key = kab_target.lower().strip()
@@ -530,6 +574,34 @@ class KemendagriMatcher:
         # Fallback: cocokkan daftar kecamatan resmi Kemendagri yang tersedia
         text_clean = self._sanitize_text(cleaned)
         if text_clean:
+            # 2a. Jika Kab/Kota diketahui, cek daftar kecamatan resmi milik Kab/Kota tersebut saja (5-40 item)
+            if clean_kab and self.kecamatan_by_kab_kota:
+                prov_code_hint = ""
+                if clean_prov and clean_prov in self.provinsis:
+                    prov_code_hint = (self.provinsis[clean_prov].get("provinsi_kode") or "").strip()
+                kab_code_hint = self.find_kab_kota_code(prov_code_hint, kab_kota_name)
+                official_kecs = self.kecamatan_by_kab_kota.get(kab_code_hint, []) if kab_code_hint else []
+                if official_kecs:
+                    for item in sorted(official_kecs, key=lambda x: len(x["nama"]), reverse=True):
+                        kec_lower = item["nama"].lower().strip()
+                        kec_match_key = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", kec_lower)).strip()
+                        if len(kec_match_key) < 4:
+                            continue
+                        if (
+                            kec_match_key in _KEC_STOPWORDS
+                            or kec_match_key in _DIRECTION_WORDS
+                            or kec_match_key in AMBIGUOUS_BARE_KABS
+                        ):
+                            continue
+                        if kec_match_key == clean_kab or kec_match_key in kab_tokens:
+                            continue
+                        if clean_prov and (kec_match_key == clean_prov or kec_match_key in prov_tokens):
+                            continue
+                        pattern = r"\b" + re.escape(kec_match_key) + r"\b"
+                        if re.search(pattern, text_clean):
+                            return item["nama"]
+
+            # 2b. Fallback daftar kecamatan master prioritas (jika tidak ada Kab/Kota atau belum ketemu)
             for kec_name, data in sorted(self.kecamatans.items(), key=lambda x: len(x[0]), reverse=True):
                 if len(kec_name) < 4:
                     continue
@@ -823,6 +895,116 @@ class KemendagriMatcher:
 
         return result
 
+    def list_kab_kota_by_prov(self, provinsi_code: str) -> list[dict]:
+        """Mengembalikan daftar Kabupaten/Kota resmi dalam provinsi tertentu, terurut alfabetis."""
+        prov_code = (provinsi_code or "").strip().removeprefix("wilayah-").strip()
+        if not prov_code:
+            return []
+        rows = self.unique_kab_rows_by_prov.get(prov_code, [])
+        return [
+            {
+                "kode": row["kab_kota_kode"],
+                "nama": row["kab_kota_nama"],
+                "provinsi_kode": row["provinsi_kode"],
+                "provinsi_nama": row["provinsi_nama"],
+            }
+            for row in rows
+        ]
+
+    def list_kecamatan_by_kab_kota(self, kab_kota_kode: str) -> list[dict]:
+        """Mengembalikan daftar Kecamatan resmi dalam Kabupaten/Kota tertentu, terurut alfabetis."""
+        kab_code = (kab_kota_kode or "").strip().removeprefix("wilayah-").strip()
+        if not kab_code:
+            return []
+        kecs = self.kecamatan_by_kab_kota.get(kab_code, [])
+        kab_row = self.kab_by_code.get(kab_code) or {}
+        prov_kode = kab_row.get("provinsi_kode") or (kab_code.split(".")[0] if "." in kab_code else "")
+        prov_nama = kab_row.get("provinsi_nama") or (
+            (self.provinsis_by_code.get(prov_kode) or {}).get("provinsi_nama", "")
+        )
+        kab_nama = kab_row.get("kab_kota_nama", "")
+        return [
+            {
+                "kode": item["kode"],
+                "nama": item["nama"],
+                "kab_kota_kode": kab_code,
+                "kab_kota_nama": kab_nama,
+                "provinsi_kode": prov_kode,
+                "provinsi_nama": prov_nama,
+            }
+            for item in kecs
+        ]
+
+    def _match_kab_row(self, provinsi_code: str = "", kab_kota_text: str = ""):
+        """Mencocokkan teks/kode Kabupaten/Kota ke baris kanonik Kemendagri."""
+        prov_code = (provinsi_code or "").strip().removeprefix("wilayah-").strip()
+        kab_raw = (kab_kota_text or "").strip()
+        if not kab_raw:
+            return None
+
+        # 1. Cek apakah input sudah berupa kab_kota_kode resmi (misal '32.04' atau 'wilayah-32.04')
+        code_cand = kab_raw.removeprefix("wilayah-").strip()
+        if code_cand in self.kab_by_code:
+            row = self.kab_by_code[code_cand]
+            if not prov_code or row["provinsi_kode"] == prov_code:
+                return row
+
+        candidate_rows = (
+            self.unique_kab_rows_by_prov.get(prov_code, [])
+            if prov_code
+            else list(self.kab_by_code.values())
+        )
+        if not candidate_rows:
+            return None
+
+        kab_norm = self._sanitize_text(kab_raw)
+        if not kab_norm:
+            return None
+        kab_norm_std = re.sub(r"^(kabupaten|kota)\s+(?:administrasi|adm)\s+", r"\1 ", kab_norm).strip()
+        kab_clean = re.sub(r"^(?:kabupaten|kota)(?:\s+(?:administrasi|adm))?\s+", "", kab_norm).strip()
+        kab_compact = _normalize_key(kab_norm_std)
+        kab_clean_compact = _normalize_key(kab_clean)
+        wants_kab = kab_norm.startswith("kabupaten ")
+        wants_kota = kab_norm.startswith("kota ")
+
+        # a. Cocok persis nama lengkap ('kabupaten bandung' / 'kota bandung')
+        for row in candidate_rows:
+            rk = (row.get("kab_kota_nama") or "").strip().lower()
+            if rk and rk in (kab_norm, kab_norm_std):
+                return row
+
+        # b. Cocok nama bersih tanpa prefiks, hormati prefiks kabupaten/kota bila ditulis
+        best_clean = None
+        for row in candidate_rows:
+            rk = (row.get("kab_kota_nama") or "").strip().lower()
+            rk_clean = re.sub(r"^(?:kabupaten|kota)(?:\s+(?:administrasi|adm))?\s+", "", rk).strip()
+            if not rk_clean:
+                continue
+            if rk_clean == kab_clean or _normalize_key(rk_clean) in (kab_compact, kab_clean_compact):
+                if wants_kab and rk.startswith("kabupaten "):
+                    return row
+                if wants_kota and rk.startswith("kota "):
+                    return row
+                if best_clean is None:
+                    best_clean = row
+        if best_clean is not None:
+            return best_clean
+
+        # c. Cocokkan alias / singkatan (misal 'sitaro', 'tangsel', 'jakpus', 'inhil')
+        for alias_key in (kab_norm, kab_norm_std, kab_clean):
+            target = LANDMARK_TO_KAB.get(alias_key)
+            if target:
+                row = self._resolve_kab_row(target)
+                if row and (not prov_code or row.get("provinsi_kode") == prov_code):
+                    return self.kab_by_code.get(row.get("kab_kota_kode", ""), row)
+
+        return None
+
+    def find_kab_kota_code(self, provinsi_code: str, kab_kota_text: str) -> str:
+        """Menemukan kab_kota_kode resmi (format 'XX.YY') dari provinsi_code dan teks Kab/Kota."""
+        matched_row = self._match_kab_row(provinsi_code=provinsi_code, kab_kota_text=kab_kota_text)
+        return matched_row["kab_kota_kode"] if matched_row else ""
+
     def resolve_manual_wilayah(
         self,
         *,
@@ -831,90 +1013,117 @@ class KemendagriMatcher:
         kecamatan_text: str = "",
     ):
         """
-        Memetakan input teks manual (Provinsi + Kabupaten/Kota + Kecamatan) ke dokumen
+        Memetakan input teks/kode manual (Provinsi + Kabupaten/Kota + Kecamatan) ke dokumen
         masterWilayah Kemendagri yang paling spesifik bila cocok, tanpa melompat provinsi
         ketika pengguna sudah memilih provinsi tertentu.
         """
-        prov_code = (provinsi_code or "").strip()
+        prov_code = (provinsi_code or "").strip().removeprefix("wilayah-").strip()
         kab_raw = (kab_kota_text or "").strip()
         kec_raw = (kecamatan_text or "").strip()
 
-        candidate_rows = self.kab_rows_by_prov.get(prov_code, []) if prov_code else self.master_data
+        matched_kab_row = self._match_kab_row(provinsi_code=prov_code, kab_kota_text=kab_raw) if kab_raw else None
 
-        # 1. Coba cocokkan Kecamatan resmi Kemendagri (bila input merupakan 1 kecamatan tunggal yang ada di master)
+        def _build_kec_resolved(kab_r: dict, kec_kode: str, kec_nama: str) -> dict:
+            full_row = {
+                "provinsi_kode": kab_r["provinsi_kode"],
+                "provinsi_nama": kab_r["provinsi_nama"],
+                "kab_kota_kode": kab_r["kab_kota_kode"],
+                "kab_kota_nama": kab_r["kab_kota_nama"],
+                "kecamatan_kode": kec_kode,
+                "kecamatan_nama": kec_nama,
+            }
+            return {
+                "matched_level": "KECAMATAN",
+                "id_wilayah": kec_kode,
+                "provinsi": full_row["provinsi_nama"],
+                "kab_kota": full_row["kab_kota_nama"],
+                "kecamatan": kec_nama,
+                "row": full_row,
+            }
+
+        # 1. Coba cocokkan Kecamatan resmi Kemendagri (dari 7.200+ daftar resmi)
         if kec_raw:
-            kec_norm = re.sub(r"^(?:kecamatan|kec\.?)\s+", "", kec_raw.lower()).strip()
-            for row in candidate_rows:
-                row_kec = (row.get("kecamatan_nama") or "").strip().lower()
-                if not row_kec or row_kec != kec_norm:
-                    continue
-                if kab_raw:
-                    kab_norm = self._sanitize_text(kab_raw)
-                    row_kab = (row.get("kab_kota_nama") or "").strip().lower()
-                    row_kab_clean = re.sub(r"^(kabupaten|kota)\s+", "", row_kab).strip()
-                    if kab_norm not in (row_kab, row_kab_clean) and _normalize_key(kab_norm) != _normalize_key(row_kab_clean):
+            kec_code_cand = kec_raw.removeprefix("wilayah-").strip()
+            kec_norm = re.sub(
+                r"^(?:kecamatan|kec\.?|distrik|kapanewon|kemantren)\s+",
+                "",
+                kec_raw.lower(),
+            ).strip()
+            kec_compact = _normalize_key(kec_norm)
+
+            if self.kecamatan_by_kab_kota:
+                # 1a. Kab/Kota diketahui -> cari di daftar kecamatan Kab/Kota tersebut saja (O(5..40))
+                if matched_kab_row:
+                    kab_code = matched_kab_row["kab_kota_kode"]
+                    for item in self.kecamatan_by_kab_kota.get(kab_code, []):
+                        if (
+                            item["kode"] == kec_code_cand
+                            or item["nama"].lower() == kec_norm
+                            or (kec_compact and _normalize_key(item["nama"]) == kec_compact)
+                        ):
+                            return _build_kec_resolved(matched_kab_row, item["kode"], item["nama"])
+
+                # 1b. Kab/Kota kosong -> cek kode kecamatan langsung atau nama unik dalam provinsi/nasional
+                elif not kab_raw:
+                    if kec_code_cand in self.kecamatan_by_code:
+                        k_kab_code, item = self.kecamatan_by_code[kec_code_cand]
+                        kab_r = self.kab_by_code.get(k_kab_code)
+                        if kab_r and (not prov_code or kab_r["provinsi_kode"] == prov_code):
+                            return _build_kec_resolved(kab_r, item["kode"], item["nama"])
+
+                    scope_kabs = (
+                        self.unique_kab_rows_by_prov.get(prov_code, [])
+                        if prov_code
+                        else list(self.kab_by_code.values())
+                    )
+                    matches = []
+                    for kab_r in scope_kabs:
+                        for item in self.kecamatan_by_kab_kota.get(kab_r["kab_kota_kode"], []):
+                            if item["nama"].lower() == kec_norm or (
+                                kec_compact and _normalize_key(item["nama"]) == kec_compact
+                            ):
+                                matches.append((kab_r, item))
+                                break
+                        if len(matches) > 1:
+                            break
+                    if len(matches) == 1:
+                        kab_r, item = matches[0]
+                        return _build_kec_resolved(kab_r, item["kode"], item["nama"])
+            else:
+                # Fallback jika file kemendagri_kecamatan.json tidak tersedia (misal custom master_data_path)
+                candidate_rows = self.kab_rows_by_prov.get(prov_code, []) if prov_code else self.master_data
+                for row in candidate_rows:
+                    row_kec = (row.get("kecamatan_nama") or "").strip().lower()
+                    row_kec_clean = re.sub(
+                        r"^(?:kecamatan|kec\.?|distrik|kapanewon|kemantren)\s+", "", row_kec
+                    ).strip()
+                    if not row_kec or (row_kec != kec_norm and row_kec_clean != kec_norm):
                         continue
-                return {
-                    "matched_level": "KECAMATAN",
-                    "id_wilayah": row["kecamatan_kode"],
-                    "provinsi": row["provinsi_nama"],
-                    "kab_kota": row["kab_kota_nama"],
-                    "kecamatan": row["kecamatan_nama"],
-                    "row": row,
-                }
+                    if kab_raw:
+                        kab_norm = self._sanitize_text(kab_raw)
+                        row_kab = (row.get("kab_kota_nama") or "").strip().lower()
+                        row_kab_clean = re.sub(r"^(kabupaten|kota)\s+", "", row_kab).strip()
+                        if kab_norm not in (row_kab, row_kab_clean) and _normalize_key(kab_norm) != _normalize_key(row_kab_clean):
+                            continue
+                    return {
+                        "matched_level": "KECAMATAN",
+                        "id_wilayah": row["kecamatan_kode"],
+                        "provinsi": row["provinsi_nama"],
+                        "kab_kota": row["kab_kota_nama"],
+                        "kecamatan": row["kecamatan_nama"],
+                        "row": row,
+                    }
 
         # 2. Coba cocokkan Kabupaten / Kota Kemendagri (prioritas dalam provinsi terpilih)
-        if kab_raw:
-            kab_norm = self._sanitize_text(kab_raw)
-            kab_clean = re.sub(r"^(kabupaten|kota)\s+", "", kab_norm).strip()
-            kab_compact = _normalize_key(kab_norm)
-            kab_clean_compact = _normalize_key(kab_clean)
-            wants_kab = kab_norm.startswith("kabupaten ")
-            wants_kota = kab_norm.startswith("kota ")
-
-            def _match_in_rows(rows: list[dict]):
-                # a. Cocok persis nama lengkap ('kabupaten bandung' / 'kota bandung')
-                for row in rows:
-                    rk = (row.get("kab_kota_nama") or "").strip().lower()
-                    if rk and rk == kab_norm:
-                        return row
-                # b. Cocok nama bersih tanpa prefiks, hormati prefiks kabupaten/kota bila ditulis
-                best_clean = None
-                for row in rows:
-                    rk = (row.get("kab_kota_nama") or "").strip().lower()
-                    rk_clean = re.sub(r"^(kabupaten|kota)\s+", "", rk).strip()
-                    if not rk_clean:
-                        continue
-                    if rk_clean == kab_clean or _normalize_key(rk_clean) in (kab_compact, kab_clean_compact):
-                        if wants_kab and rk.startswith("kabupaten "):
-                            return row
-                        if wants_kota and rk.startswith("kota "):
-                            return row
-                        if best_clean is None:
-                            best_clean = row
-                return best_clean
-
-            matched_row = _match_in_rows(candidate_rows)
-
-            # c. Cocokkan alias / singkatan (misal 'sitaro', 'tangsel', 'inhil')
-            if not matched_row:
-                for alias_key in (kab_norm, kab_clean):
-                    target = LANDMARK_TO_KAB.get(alias_key)
-                    if target:
-                        row = self._resolve_kab_row(target)
-                        if row and (not prov_code or row.get("provinsi_kode") == prov_code):
-                            matched_row = row
-                            break
-
-            if matched_row:
-                return {
-                    "matched_level": "KAB_KOTA",
-                    "id_wilayah": matched_row["kab_kota_kode"],
-                    "provinsi": matched_row["provinsi_nama"],
-                    "kab_kota": matched_row["kab_kota_nama"],
-                    "kecamatan": None,
-                    "row": matched_row,
-                }
+        if matched_kab_row:
+            return {
+                "matched_level": "KAB_KOTA",
+                "id_wilayah": matched_kab_row["kab_kota_kode"],
+                "provinsi": matched_kab_row["provinsi_nama"],
+                "kab_kota": matched_kab_row["kab_kota_nama"],
+                "kecamatan": None,
+                "row": matched_kab_row,
+            }
 
         # 3. Fallback ke Provinsi terpilih
         if prov_code and prov_code in self.provinsis_by_code:

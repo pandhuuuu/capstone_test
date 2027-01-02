@@ -6,6 +6,7 @@ from xml.sax.saxutils import escape
 import requests
 from django.conf import settings
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
@@ -26,6 +27,8 @@ from apps.sanity_client.repositories import (
     has_pending_impact_data,
     sanitize_operational_text,
 )
+
+from .wa_formatter import build_infografis_narrative
 
 
 def _fetch_pdf_image(url: str, *, width: int = 800, timeout: int = 4) -> io.BytesIO | None:
@@ -362,6 +365,23 @@ def build_sitrep_pdf(
                 st_cap,
             )
         )
+
+    cycle_ctx = {
+        "range_display": tanggal_laporan,
+        "kode_siklus": _get(current_cycle, "kode_siklus", ""),
+    }
+    narasi_infografis = str(custom.get("narasi_infografis") or "").strip()
+    if not narasi_infografis:
+        narasi_infografis = build_infografis_narrative(verified_events, cycle_ctx)
+    if narasi_infografis:
+        st_info_nar = ParagraphStyle(
+            "InfoNarasi",
+            parent=st_body,
+            alignment=TA_JUSTIFY,
+            spaceBefore=3,
+            spaceAfter=6,
+        )
+        story.append(Paragraph(escape(narasi_infografis).replace("\n", "<br/>"), st_info_nar))
 
     # Bagian Tambahan Dinamis (C, D, E, ...)
     for sec in custom.get("bagian_tambahan") or []:

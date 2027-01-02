@@ -2759,3 +2759,124 @@ dialog.ops-dialog[open] {
   word-break: break-word;
   color: var(--ink);
 }
+
+/* ==========================================================================
+   V3 ENHANCEMENTS: SEARCHABLE WILAYAH COMBOBOX & INFOGRAFIS NARRATIVE
+   ========================================================================== */
+.wilayah-combobox {
+  position: relative;
+  width: 100%;
+}
+
+.wilayah-combobox-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.wilayah-combobox-input {
+  padding-right: 2rem;
+}
+
+.wilayah-combobox-toggle {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: calc(100% - 4px);
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  border-radius: var(--radius-sm);
+}
+
+.wilayah-combobox-toggle:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.wilayah-combobox-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 2px);
+  z-index: 45;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 24px rgba(11, 25, 44, 0.16);
+}
+
+.wilayah-combobox-list[hidden] {
+  display: none;
+}
+
+.wilayah-combobox-item {
+  padding: 0.42rem 0.55rem;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.wilayah-combobox-item:hover,
+.wilayah-combobox-item.is-active {
+  background: #EFF6FF;
+  color: var(--navy);
+}
+
+.wilayah-combobox-item.is-selected {
+  background: var(--navy);
+  color: #FFFFFF;
+}
+
+.wilayah-combobox-item-sub {
+  font-size: 0.69rem;
+  color: var(--ink-muted);
+}
+
+.wilayah-combobox-item.is-selected .wilayah-combobox-item-sub {
+  color: #CBD5E1;
+}
+
+.wilayah-combobox-empty {
+  padding: 0.55rem 0.6rem;
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.doc-info-narasi-wrap {
+  margin-top: 0.65rem;
+}
+
+.doc-info-narasi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 0.2rem;
+}
+
+.doc-info-narasi {
+  font-family: Arial, "Segoe UI", sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: justify;
+  white-space: pre-line;
+  color: #000000;
+  min-height: 2.8rem;
+}

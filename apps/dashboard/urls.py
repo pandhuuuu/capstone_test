@@ -20,6 +20,8 @@ urlpatterns = [
     path("event/<str:event_id>/delete/", views.delete_event_view, name="delete_event"),
     path("event/<str:event_id>/status-quick/", views.quick_status_change, name="quick_status_change"),
     path("api/event/<str:event_id>/", views.get_event_json, name="get_event_json"),
+    path("api/wilayah/options/", views.api_wilayah_options, name="api_wilayah_options"),
+    path("verifikasi/export/wa-pending/", views.export_pending_wa, name="export_pending_wa"),
     path("api/sync/", views.sync_now, name="sync_now"),
     path("api/cron/sync/", views.cron_sync_now, name="cron_sync_now"),
 

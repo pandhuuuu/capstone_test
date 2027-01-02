@@ -37,6 +37,16 @@
     {% endif %}
   </div>
 
+  <button
+    type="button"
+    class="btn btn-wa"
+    onclick="openPendingWaDialog('{{ current_cycle.kode_siklus|escapejs }}')"
+    {% if counts.pending == 0 %}disabled{% endif %}
+    title="Tarik rekapitulasi berita belum terverifikasi (Pending) ke format laporan WhatsApp"
+  >
+    Laporan WA Pending ({{ counts.pending }})
+  </button>
+
   {% if can_verify %}
     <button type="button" class="btn btn-navy" onclick="triggerSyncNow(this)" {% if current_cycle.is_locked %}disabled{% endif %}>
       Tarik Data BMKG &amp; Berita
@@ -333,6 +343,33 @@
 {% endblock %}
 
 {% block dialogs %}
+  <dialog id="pendingWaDialog" class="ops-dialog" closedby="any" aria-labelledby="pendingWaHeading">
+    <div class="dialog-head">
+      <div>
+        <h1 id="pendingWaHeading">Rekapitulasi Berita Belum Terverifikasi (Laporan WA)</h1>
+        <div class="form-hint" id="pendingWaMeta" style="color:#CBD5E1; margin-top:0.15rem;">Memuat rekap berita pending...</div>
+      </div>
+      <button type="button" class="dialog-close" onclick="closeOpsDialog('pendingWaDialog')" aria-label="Tutup dialog">X</button>
+    </div>
+    <div class="dialog-body">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem;">
+        <label class="checkbox-row" style="min-height:auto;">
+          <input type="checkbox" id="pendingWaUseFilter" onchange="refreshPendingWaPreview()">
+          <span>Gunakan filter pencarian / provinsi / kategori yang sedang aktif</span>
+        </label>
+        <span class="status-tag pending mono" id="pendingWaCountBadge">0 kejadian</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pendingWaTextArea">Teks Laporan WhatsApp (dapat disunting sebelum disalin)</label>
+        <textarea id="pendingWaTextArea" class="field-textarea mono" style="min-height:320px; font-size:0.78rem; line-height:1.5;" spellcheck="false"></textarea>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" onclick="closeOpsDialog('pendingWaDialog')">Tutup</button>
+      <button type="button" class="btn btn-wa" onclick="copyPendingWaFromDialog()">Salin Teks WA</button>
+    </div>
+  </dialog>
+
   {% if can_verify %}
     {% include 'dashboard/modals/verification_modal.html' %}
     {% include 'dashboard/modals/manual_entry_modal.html' %}

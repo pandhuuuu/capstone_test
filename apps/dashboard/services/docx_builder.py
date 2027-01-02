@@ -19,6 +19,8 @@ from apps.sanity_client.repositories import (
     sanitize_operational_text,
 )
 
+from .wa_formatter import build_infografis_narrative
+
 
 def _fetch_image_bytes(url: str, *, width: int = 800, timeout: int = 4) -> io.BytesIO | None:
     if not url:
@@ -368,12 +370,30 @@ def build_sitrep_docx(
         p_pend = doc.add_paragraph()
         p_pend.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_pend.paragraph_format.space_before = Pt(0)
-        p_pend.paragraph_format.space_after = Pt(8)
+        p_pend.paragraph_format.space_after = Pt(6)
         r_pend = p_pend.add_run("Catatan: Sebagian data dampak pada kejadian tertentu masih dalam proses pendataan.")
         r_pend.font.name = "Arial"
         r_pend.font.size = Pt(8.2)
         r_pend.font.italic = True
         r_pend.font.color.rgb = RGBColor(146, 64, 14)
+
+    cycle_ctx = {
+        "range_display": tanggal_laporan,
+        "kode_siklus": _get(current_cycle, "kode_siklus", ""),
+    }
+    narasi_infografis = str(custom.get("narasi_infografis") or "").strip()
+    if not narasi_infografis:
+        narasi_infografis = build_infografis_narrative(verified_events, cycle_ctx)
+    if narasi_infografis:
+        nar_lines = [ln.strip() for ln in narasi_infografis.splitlines() if ln.strip()]
+        for i_ln, ln in enumerate(nar_lines):
+            p_info_nar = doc.add_paragraph()
+            p_info_nar.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p_info_nar.paragraph_format.space_before = Pt(4 if i_ln == 0 else 2)
+            p_info_nar.paragraph_format.space_after = Pt(8 if i_ln == len(nar_lines) - 1 else 3)
+            r_in = p_info_nar.add_run(ln)
+            r_in.font.name = "Arial"
+            r_in.font.size = Pt(9.5)
 
     # BAGIAN TAMBAHAN DINAMIS (C, D, E, ...)
     for sec in custom.get("bagian_tambahan") or []:
