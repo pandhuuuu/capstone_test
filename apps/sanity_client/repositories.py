@@ -808,11 +808,96 @@ class KategoriBencanaRepo:
             {"id": doc_id},
         )
 
+    # Sinyal kebakaran permukiman/perkotaan vs kebakaran hutan/lahan (Karhutla)
+    _URBAN_FIRE_SIGNAL_RE = re.compile(
+        r"\b(?:damkar|pemadam\s+kebakaran|permukiman|pemukiman|perumahan|rumah|"
+        r"lapak|kios|pasar|ruko|gudang|apartemen|kos|kontrakan|pabrik|toko|warung|"
+        r"bangunan|sekolah|gedung|rt|rw|warga)\b",
+        re.IGNORECASE,
+    )
+    _FOREST_FIRE_SIGNAL_RE = re.compile(
+        r"\b(?:karhutla|hutan|lahan|gambut|kebun|perkebunan|semak|belukar|savana|sabana|"
+        r"manggala\s+agni|hotspot|ilalang)\b",
+        re.IGNORECASE,
+    )
+    _FIRE_EVIDENCE_RE = re.compile(
+        r"\b(?:kebakaran|terbakar|api|hangus(?:kan)?|menghanguskan|ludes|si\s+jago\s+merah|"
+        r"kobaran|memadamkan|padamkan|padam)\b",
+        re.IGNORECASE,
+    )
+    _URBAN_FIRE_EXPLICIT_RE = re.compile(
+        r"\b(?:kebakaran\s+(?:rumah|permukiman|pemukiman|lapak|pasar|kios|ruko|gudang|apartemen|pabrik|bangunan)|"
+        r"(?:rumah|permukiman|pemukiman|lapak|pasar|kios|ruko|gudang|apartemen)\s+(?:padat\s+)?(?:terbakar|hangus|ludes)|"
+        r"(?:hanguskan|menghanguskan|melalap|dilahap\s+api)\s+(?:rumah|permukiman|pemukiman|lapak|pasar|kios|ruko|gudang)|"
+        r"lapak\s+terbakar|permukiman\s+padat|ludes\s+dilahap\s+api|si\s+jago\s+merah)\b",
+        re.IGNORECASE,
+    )
+
+    _URBAN_FIRE_SAFE_FILTER_SYNONYMS = (
+        "kebakaran",
+        "kebakaran rumah",
+        "kebakaran permukiman",
+        "kebakaran pemukiman",
+        "lapak terbakar",
+        "rumah terbakar",
+        "hanguskan permukiman",
+        "hanguskan pemukiman",
+        "hanguskan rumah",
+        "ludes dilahap api",
+        "dilahap api",
+        "si jago merah",
+    )
+
     @classmethod
-    def _keyword_matches(cls, keyword: str, haystack: str) -> bool:
+    def _is_karhutla_category(cls, cat: dict[str, Any]) -> bool:
+        cat_name = (cat.get("nama_kategori") or "").strip().lower()
+        return "karhutla" in cat_name or "kebakaran hutan" in cat_name
+
+    @classmethod
+    def _is_urban_fire_category(cls, cat: dict[str, Any]) -> bool:
+        cat_name = (cat.get("nama_kategori") or "").strip().lower()
+        cat_kelompok = (cat.get("kelompok_bencana") or "").strip().upper()
+        return (
+            "kebakaran" in cat_name
+            and not cls._is_karhutla_category(cat)
+            and (
+                cat_kelompok == "NON_ALAM"
+                or any(w in cat_name for w in ("pemukiman", "permukiman", "rumah", "gedung", "pasar", "perkotaan"))
+            )
+        )
+
+    @classmethod
+    def expand_categories_for_filter(cls, categories: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """
+        Memperkaya salinan kategori dengan sinonim aman (tanpa kata ambigu seperti 'damkar'
+        lepas) agar penyaringan awal tetap meloloskan berita kebakaran permukiman walau
+        daftar kata kunci di Sanity minimal.
+        """
+        expanded: list[dict[str, Any]] = []
+        for cat in categories or []:
+            c_copy = dict(cat)
+            kws = [str(k).strip().lower() for k in (cat.get("kata_kunci") or []) if str(k).strip()]
+            if cls._is_urban_fire_category(cat):
+                kws.extend(cls._URBAN_FIRE_SAFE_FILTER_SYNONYMS)
+            c_copy["kata_kunci"] = list(dict.fromkeys(kws))
+            expanded.append(c_copy)
+        return expanded
+
+    @classmethod
+    def _keyword_matches(
+        cls,
+        keyword: str,
+        haystack: str,
+        *,
+        cat_name: str = "",
+        full_context: str = "",
+    ) -> bool:
         kw = (keyword or "").strip().lower()
         if not kw:
             return False
+        ctx = (full_context or haystack).lower()
+        cat_low = (cat_name or "").strip().lower()
+
         # Cegah false-positive kata 'rob' (misal Robert, Probolinggo)
         if kw == "rob":
             return bool(
@@ -826,6 +911,17 @@ class KategoriBencanaRepo:
         if kw == "tsunami" and re.search(r"\btidak\s+berpotensi\s+tsunami\b", haystack):
             cleaned = re.sub(r"\btidak\s+berpotensi\s+tsunami\b", " ", haystack)
             return bool(re.search(r"\btsunami\b", cleaned))
+
+        # Cegah 'titik api' / 'kebakaran' memicu Karhutla saat konteks jelas kebakaran permukiman/perkotaan
+        is_karhutla_cat = "karhutla" in cat_low or "kebakaran hutan" in cat_low
+        if kw == "titik api" or (kw == "kebakaran" and is_karhutla_cat):
+            if cls._URBAN_FIRE_SIGNAL_RE.search(ctx) and not cls._FOREST_FIRE_SIGNAL_RE.search(ctx):
+                return False
+
+        # Cegah kata umum 'damkar' / 'permukiman padat' memicu kebakaran Non-Alam tanpa bukti api/kebakaran
+        if kw in ("damkar", "permukiman padat") and not cls._FIRE_EVIDENCE_RE.search(ctx):
+            return False
+
         return bool(re.search(r"\b" + re.escape(kw) + r"\b", haystack))
 
     @classmethod
@@ -849,6 +945,9 @@ class KategoriBencanaRepo:
         if not full_haystack.strip():
             return None
 
+        has_forest_signal = bool(cls._FOREST_FIRE_SIGNAL_RE.search(full_haystack))
+        has_explicit_urban_fire = bool(cls._URBAN_FIRE_EXPLICIT_RE.search(full_haystack))
+
         # Prioritas tie-break saat dua kategori skornya sama (dampak utama > pemicu cuaca)
         priority_order = {
             "erupsi gunung api": 6,
@@ -865,22 +964,43 @@ class KategoriBencanaRepo:
 
         for cat in cats:
             cat_name = (cat.get("nama_kategori") or "").strip().lower()
+            is_karhutla_cat = cls._is_karhutla_category(cat)
+            is_urban_fire_cat = cls._is_urban_fire_category(cat)
+
+            # Jika berita jelas tentang hutan/lahan/gambut tanpa sinyal kebakaran struktur urban eksplisit,
+            # kategori kebakaran permukiman (Non-Alam) tidak boleh merebut berita Karhutla.
+            if is_urban_fire_cat and has_forest_signal and not has_explicit_urban_fire:
+                continue
+
             keywords = [k.strip().lower() for k in (cat.get("kata_kunci") or []) if k and k.strip()]
             # Tambahkan sinonim aman yang konsisten per kategori
             if "erupsi" in cat_name:
                 keywords.extend(["lava pijar", "guguran lava", "gunung meletus", "letusan gunung"])
-            elif "karhutla" in cat_name:
+            elif is_karhutla_cat:
                 keywords.extend(["kebakaran lahan", "hutan terbakar"])
             elif "cuaca ekstrem" in cat_name:
                 keywords.extend(["gelombang tinggi", "gelombang pasang", "abrasi", "cuaca buruk"])
+            elif is_urban_fire_cat:
+                keywords.extend(cls._URBAN_FIRE_SAFE_FILTER_SYNONYMS)
+                keywords.extend(["permukiman padat", "damkar"])
 
             terms = list(dict.fromkeys(([cat_name] if cat_name else []) + keywords))
 
             score = 0
             for term in terms:
-                if title_haystack and cls._keyword_matches(term, title_haystack):
+                if title_haystack and cls._keyword_matches(
+                    term,
+                    title_haystack,
+                    cat_name=cat_name,
+                    full_context=full_haystack,
+                ):
                     score += 4
-                elif cls._keyword_matches(term, full_haystack):
+                elif cls._keyword_matches(
+                    term,
+                    full_haystack,
+                    cat_name=cat_name,
+                    full_context=full_haystack,
+                ):
                     score += 1
 
             if score > 0:

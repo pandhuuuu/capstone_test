@@ -1,5 +1,7 @@
 import json
 import re
+import threading
+import time
 import uuid
 from typing import Any, Optional
 
@@ -65,16 +67,90 @@ class SanityClient:
         api_version: Optional[str] = None,
         token: Optional[str] = None,
         timeout: int = 20,
+        idle_reset_seconds: float = 25.0,
     ):
         self.project_id = project_id or getattr(settings, "SANITY_PROJECT_ID", "")
         self.dataset = dataset or getattr(settings, "SANITY_DATASET", "production")
         self.api_version = api_version or getattr(settings, "SANITY_API_VERSION", "2025-01-01")
         self.token = token if token is not None else getattr(settings, "SANITY_API_TOKEN", "")
         self.timeout = timeout
-        self._session = requests.Session()
+        self._idle_reset_seconds = idle_reset_seconds
+        self._local = threading.local()
+
+    def _build_session(self) -> requests.Session:
+        session = requests.Session()
         if self.token:
-            self._session.headers.update({"Authorization": f"Bearer {self.token}"})
-        self._session.headers.update({"Accept": "application/json"})
+            session.headers.update({"Authorization": f"Bearer {self.token}"})
+        session.headers.update({"Accept": "application/json"})
+        return session
+
+    def _reset_session(self) -> None:
+        session: Optional[requests.Session] = getattr(self._local, "session", None)
+        if session is not None:
+            try:
+                session.close()
+            except Exception:
+                pass
+        self._local.session = None
+        self._local.last_used = 0.0
+
+    def _get_session(self) -> requests.Session:
+        now = time.monotonic()
+        session: Optional[requests.Session] = getattr(self._local, "session", None)
+        last_used: float = getattr(self._local, "last_used", 0.0)
+        if session is None or (now - last_used) >= self._idle_reset_seconds:
+            if session is not None:
+                try:
+                    session.close()
+                except Exception:
+                    pass
+            session = self._build_session()
+            self._local.session = session
+        self._local.last_used = now
+        return session
+
+    @property
+    def _session(self) -> requests.Session:
+        return self._get_session()
+
+    def _request(
+        self,
+        method: str,
+        url: str,
+        *,
+        max_retries: int = 2,
+        retry_on_timeout: bool = False,
+        **kwargs: Any,
+    ) -> requests.Response:
+        last_exc: Optional[Exception] = None
+        for attempt in range(max_retries + 1):
+            session = self._get_session()
+            try:
+                resp = session.request(method, url, **kwargs)
+                self._local.last_used = time.monotonic()
+                if (
+                    resp.status_code in (502, 503, 504)
+                    and retry_on_timeout
+                    and attempt < max_retries
+                ):
+                    time.sleep(0.25 * (attempt + 1))
+                    continue
+                return resp
+            except requests.exceptions.ConnectionError as exc:
+                self._reset_session()
+                last_exc = exc
+                if attempt < max_retries:
+                    time.sleep(0.25 * (attempt + 1))
+                    continue
+                raise
+            except requests.exceptions.Timeout as exc:
+                self._reset_session()
+                last_exc = exc
+                if retry_on_timeout and attempt < max_retries:
+                    time.sleep(0.25 * (attempt + 1))
+                    continue
+                raise
+        raise last_exc  # pragma: no cover
 
     @property
     def is_configured(self) -> bool:
@@ -112,14 +188,24 @@ class SanityClient:
             # Gunakan POST jika query sangat panjang agar tidak kena batas URL length
             if len(groq) > 3500:
                 payload = {"query": groq, "params": params or {}}
-                resp = self._session.post(
+                resp = self._request(
+                    "POST",
                     url,
+                    max_retries=2,
+                    retry_on_timeout=True,
                     params={"perspective": perspective},
                     json=payload,
                     timeout=self.timeout,
                 )
             else:
-                resp = self._session.get(url, params=query_params, timeout=self.timeout)
+                resp = self._request(
+                    "GET",
+                    url,
+                    max_retries=2,
+                    retry_on_timeout=True,
+                    params=query_params,
+                    timeout=self.timeout,
+                )
         except requests.RequestException as exc:
             raise SanityError(f"Gagal terhubung ke Sanity API: {exc}") from exc
 
@@ -150,8 +236,11 @@ class SanityClient:
         }
 
         try:
-            resp = self._session.post(
+            resp = self._request(
+                "POST",
                 url,
+                max_retries=1,
+                retry_on_timeout=False,
                 params=params,
                 json={"mutations": mutations},
                 timeout=self.timeout,
@@ -208,8 +297,11 @@ class SanityClient:
         safe_name = re.sub(r"[^a-zA-Z0-9._-]+", "-", (filename or "dokumentasi.jpg").strip())[:100]
         url = f"{self._base_url(use_cdn=False)}/assets/images/{self.dataset}"
         try:
-            resp = self._session.post(
+            resp = self._request(
+                "POST",
                 url,
+                max_retries=1,
+                retry_on_timeout=False,
                 params={"filename": safe_name},
                 data=file_bytes,
                 headers={"Content-Type": content_type or "image/jpeg"},

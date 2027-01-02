@@ -122,39 +122,491 @@ function closeOpsDialog(id) {
   }
 }
 
-/* Cascading Kemendagri Dropdowns (hanya aktif bila elemen anak berbentuk <select>) */
-function filterChildSelect(parentVal, childSelect, preserveCurrent = false) {
-  if (!childSelect || childSelect.tagName !== "SELECT") return;
-  const currentVal = childSelect.value;
-  let currentStillVisible = false;
-  Array.from(childSelect.options).forEach((opt) => {
-    if (!opt.value) {
-      opt.hidden = false;
-      return;
+/* ==========================================================================
+   SEARCHABLE WILAYAH COMBOBOX (KEMENDAGRI / BPS: 38 PROV, 514 KAB/KOTA, 7.278 KEC)
+   ========================================================================== */
+const __wilayahCache = {
+  kabByProv: new Map(),
+  kecByKab: new Map(),
+};
+const __wilayahControllers = {};
+
+async function fetchWilayahKabKota(provVal, query = "") {
+  if (provVal) {
+    if (__wilayahCache.kabByProv.has(provVal)) {
+      return __wilayahCache.kabByProv.get(provVal);
     }
-    const match = !parentVal || opt.dataset.parent === parentVal;
-    opt.hidden = !match;
-    opt.disabled = !match;
-    if (match && opt.value === currentVal) currentStillVisible = true;
-  });
-  if (!preserveCurrent || !currentStillVisible) {
-    if (!currentStillVisible) childSelect.value = "";
+    const params = new URLSearchParams({ level: "kab_kota", provinsi: provVal });
+    const resp = await fetch(`/api/wilayah/options/?${params.toString()}`, {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    const items = Array.isArray(data.items) ? data.items : [];
+    __wilayahCache.kabByProv.set(provVal, items);
+    return items;
   }
+
+  const trimmed = (query || "").trim();
+  if (trimmed.length < 2) return [];
+  const params = new URLSearchParams({ level: "kab_kota", q: trimmed });
+  const resp = await fetch(`/api/wilayah/options/?${params.toString()}`, {
+    headers: { "X-Requested-With": "XMLHttpRequest" },
+  });
+  if (!resp.ok) return [];
+  const data = await resp.json();
+  return Array.isArray(data.items) ? data.items : [];
 }
 
-function initKemendagriCascade(provId, kabId, kecId) {
-  const prov = document.getElementById(provId);
-  const kab = document.getElementById(kabId);
-  const kec = document.getElementById(kecId);
-  if (!prov || !kab || !kec || kab.tagName !== "SELECT" || kec.tagName !== "SELECT") return;
+async function fetchWilayahKecamatan(kabKode, provVal = "", kabText = "") {
+  const cleanKode = (kabKode || "").trim();
+  if (cleanKode && __wilayahCache.kecByKab.has(cleanKode)) {
+    return { kode: cleanKode, items: __wilayahCache.kecByKab.get(cleanKode) };
+  }
+  if (!cleanKode && !(kabText || "").trim()) {
+    return { kode: "", items: [] };
+  }
 
-  prov.addEventListener("change", () => {
-    filterChildSelect(prov.value, kab, false);
-    filterChildSelect(kab.value, kec, false);
+  const params = new URLSearchParams({ level: "kecamatan" });
+  if (cleanKode) params.set("kab_kota", cleanKode);
+  if (provVal) params.set("provinsi", provVal);
+  if (!cleanKode && kabText) params.set("kab_kota_text", kabText.trim());
+
+  const resp = await fetch(`/api/wilayah/options/?${params.toString()}`, {
+    headers: { "X-Requested-With": "XMLHttpRequest" },
   });
-  kab.addEventListener("change", () => {
-    filterChildSelect(kab.value, kec, false);
+  if (!resp.ok) return { kode: cleanKode, items: [] };
+  const data = await resp.json();
+  const resolvedKode = (data.kab_kota_kode || cleanKode || "").trim();
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (resolvedKode) {
+    __wilayahCache.kecByKab.set(resolvedKode, items);
+  }
+  return { kode: resolvedKode, items };
+}
+
+function initWilayahComboboxPair(provId, kabId, kecId) {
+  const provSel = document.getElementById(provId);
+  const kabInput = document.getElementById(kabId);
+  const kecInput = document.getElementById(kecId);
+  const kabKodeInput = document.getElementById(`${kabId}_kode`);
+  const kecKodeInput = document.getElementById(`${kecId}_kode`);
+  const kabListbox = document.getElementById(`${kabId}_listbox`);
+  const kecListbox = document.getElementById(`${kecId}_listbox`);
+  if (!provSel || !kabInput || !kecInput || !kabListbox || !kecListbox) return;
+
+  const kabWrap = kabInput.closest(".wilayah-combobox");
+  const kecWrap = kecInput.closest(".wilayah-combobox");
+  const kabToggle = kabWrap?.querySelector(".wilayah-combobox-toggle");
+  const kecToggle = kecWrap?.querySelector(".wilayah-combobox-toggle");
+
+  let kabOptions = [];
+  let kecOptions = [];
+  let kabFiltered = [];
+  let kecFiltered = [];
+  let kabActiveIdx = -1;
+  let kecActiveIdx = -1;
+  let suppressReset = false;
+  let globalSearchTimer = null;
+
+  const closeList = (inputEl, listEl) => {
+    listEl.hidden = true;
+    inputEl.setAttribute("aria-expanded", "false");
+  };
+
+  const renderList = (listEl, inputEl, items, selectedKode, emptyMsg, activeIdx, onPick, showProvSub = false) => {
+    listEl.innerHTML = "";
+    if (!items.length) {
+      const li = document.createElement("li");
+      li.className = "wilayah-combobox-empty";
+      li.textContent = emptyMsg;
+      listEl.appendChild(li);
+      listEl.hidden = false;
+      inputEl.setAttribute("aria-expanded", "true");
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    items.forEach((item, idx) => {
+      const li = document.createElement("li");
+      li.className = "wilayah-combobox-item";
+      li.setAttribute("role", "option");
+      const isSelected = Boolean(selectedKode && item.kode === selectedKode);
+      if (isSelected) li.classList.add("is-selected");
+      if (idx === activeIdx) li.classList.add("is-active");
+      li.setAttribute("aria-selected", String(isSelected));
+
+      const mainSpan = document.createElement("span");
+      mainSpan.textContent = item.nama;
+      li.appendChild(mainSpan);
+
+      if (showProvSub && item.provinsi_nama) {
+        const subSpan = document.createElement("span");
+        subSpan.className = "wilayah-combobox-item-sub";
+        subSpan.textContent = item.provinsi_nama;
+        li.appendChild(subSpan);
+      }
+
+      li.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        onPick(item);
+      });
+      frag.appendChild(li);
+    });
+    listEl.appendChild(frag);
+    listEl.hidden = false;
+    inputEl.setAttribute("aria-expanded", "true");
+
+    if (activeIdx >= 0 && listEl.children[activeIdx]) {
+      listEl.children[activeIdx].scrollIntoView({ block: "nearest" });
+    }
+  };
+
+  const selectKabItem = async (item) => {
+    const prevKode = kabKodeInput ? kabKodeInput.value : "";
+    kabInput.value = item.nama || "";
+    if (kabKodeInput) kabKodeInput.value = item.kode || "";
+    if (item.provinsi_id && provSel.value !== item.provinsi_id) {
+      suppressReset = true;
+      provSel.value = item.provinsi_id;
+      suppressReset = false;
+      kabOptions = await fetchWilayahKabKota(provSel.value);
+    }
+    closeList(kabInput, kabListbox);
+    if (prevKode !== (item.kode || "")) {
+      kecInput.value = "";
+      if (kecKodeInput) kecKodeInput.value = "";
+    }
+    const res = await fetchWilayahKecamatan(item.kode || "", provSel.value, item.nama || "");
+    kecOptions = res.items;
+  };
+
+  const selectKecItem = (item) => {
+    kecInput.value = item.nama || "";
+    if (kecKodeInput) kecKodeInput.value = item.kode || "";
+    closeList(kecInput, kecListbox);
+  };
+
+  const openKabList = async (showAll = false) => {
+    closeList(kecInput, kecListbox);
+    const provVal = provSel.value;
+    const rawQ = showAll ? "" : (kabInput.value || "").trim();
+    const q = rawQ.toLowerCase();
+
+    if (provVal) {
+      if (!__wilayahCache.kabByProv.has(provVal)) {
+        renderList(kabListbox, kabInput, [], "", "Memuat daftar Kabupaten/Kota...", -1, selectKabItem);
+      }
+      kabOptions = await fetchWilayahKabKota(provVal);
+      kabFiltered = q
+        ? kabOptions.filter(
+            (it) => it.nama.toLowerCase().includes(q) || it.kode.toLowerCase().includes(q)
+          )
+        : kabOptions;
+      kabActiveIdx = kabFiltered.length ? 0 : -1;
+      const emptyMsg = q
+        ? `Tidak ditemukan Kabupaten/Kota cocok dengan "${rawQ}".`
+        : "Belum ada data Kabupaten/Kota untuk provinsi ini.";
+      renderList(
+        kabListbox,
+        kabInput,
+        kabFiltered,
+        kabKodeInput ? kabKodeInput.value : "",
+        emptyMsg,
+        kabActiveIdx,
+        selectKabItem,
+        false
+      );
+      return;
+    }
+
+    if (q.length < 2) {
+      kabFiltered = [];
+      kabActiveIdx = -1;
+      renderList(
+        kabListbox,
+        kabInput,
+        [],
+        "",
+        "Pilih Provinsi terlebih dahulu, atau ketik min. 2 huruf untuk cari Kab/Kota se-Indonesia.",
+        -1,
+        selectKabItem,
+        true
+      );
+      return;
+    }
+
+    renderList(kabListbox, kabInput, [], "", "Mencari Kabupaten/Kota...", -1, selectKabItem, true);
+    kabFiltered = await fetchWilayahKabKota("", rawQ);
+    kabActiveIdx = kabFiltered.length ? 0 : -1;
+    renderList(
+      kabListbox,
+      kabInput,
+      kabFiltered,
+      kabKodeInput ? kabKodeInput.value : "",
+      `Tidak ditemukan Kabupaten/Kota cocok dengan "${rawQ}".`,
+      kabActiveIdx,
+      selectKabItem,
+      true
+    );
+  };
+
+  const openKecList = async (showAll = false) => {
+    closeList(kabInput, kabListbox);
+    let kabKode = kabKodeInput ? kabKodeInput.value.trim() : "";
+    const kabText = (kabInput.value || "").trim();
+    if (!kabKode && kabText && kabOptions.length) {
+      const exact = kabOptions.find((it) => it.nama.toLowerCase() === kabText.toLowerCase());
+      if (exact) {
+        kabKode = exact.kode;
+        if (kabKodeInput) kabKodeInput.value = exact.kode;
+      }
+    }
+
+    if (!kabKode && !kabText) {
+      kecFiltered = [];
+      kecActiveIdx = -1;
+      renderList(
+        kecListbox,
+        kecInput,
+        [],
+        "",
+        "Pilih Kabupaten/Kota terlebih dahulu untuk menampilkan daftar Kecamatan.",
+        -1,
+        selectKecItem
+      );
+      return;
+    }
+
+    if (!kabKode || !__wilayahCache.kecByKab.has(kabKode)) {
+      renderList(kecListbox, kecInput, [], "", "Memuat daftar Kecamatan...", -1, selectKecItem);
+    }
+    const res = await fetchWilayahKecamatan(kabKode, provSel.value, kabText);
+    if (res.kode && kabKodeInput && !kabKodeInput.value) {
+      kabKodeInput.value = res.kode;
+    }
+    kecOptions = res.items;
+
+    const rawQ = showAll ? "" : (kecInput.value || "").trim();
+    const q = rawQ.toLowerCase();
+    kecFiltered = q
+      ? kecOptions.filter(
+          (it) => it.nama.toLowerCase().includes(q) || it.kode.toLowerCase().includes(q)
+        )
+      : kecOptions;
+    kecActiveIdx = kecFiltered.length ? 0 : -1;
+    const emptyMsg = !kecOptions.length
+      ? "Daftar kecamatan belum tersedia untuk Kab/Kota ini (dapat diketik manual)."
+      : `Tidak ditemukan Kecamatan cocok dengan "${rawQ}" (tetap dapat diketik manual).`;
+    renderList(
+      kecListbox,
+      kecInput,
+      kecFiltered,
+      kecKodeInput ? kecKodeInput.value : "",
+      emptyMsg,
+      kecActiveIdx,
+      selectKecItem
+    );
+  };
+
+  provSel.addEventListener("change", async () => {
+    if (suppressReset) return;
+    kabInput.value = "";
+    kecInput.value = "";
+    if (kabKodeInput) kabKodeInput.value = "";
+    if (kecKodeInput) kecKodeInput.value = "";
+    kecOptions = [];
+    closeList(kabInput, kabListbox);
+    closeList(kecInput, kecListbox);
+    if (provSel.value) {
+      kabOptions = await fetchWilayahKabKota(provSel.value);
+    } else {
+      kabOptions = [];
+    }
   });
+
+  kabInput.addEventListener("focus", () => {
+    openKabList(false);
+  });
+  kabInput.addEventListener("click", () => {
+    if (kabListbox.hidden) openKabList(false);
+  });
+  kabInput.addEventListener("input", () => {
+    const val = (kabInput.value || "").trim().toLowerCase();
+    const exact = kabOptions.find((it) => it.nama.toLowerCase() === val);
+    if (kabKodeInput) {
+      const nextKode = exact ? exact.kode : "";
+      if (kabKodeInput.value !== nextKode) {
+        kabKodeInput.value = nextKode;
+        kecInput.value = "";
+        if (kecKodeInput) kecKodeInput.value = "";
+        kecOptions = [];
+      }
+    }
+    if (provSel.value) {
+      openKabList(false);
+    } else {
+      clearTimeout(globalSearchTimer);
+      globalSearchTimer = setTimeout(() => openKabList(false), 140);
+    }
+  });
+  kabInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (kabListbox.hidden) {
+        openKabList(false);
+      } else if (kabFiltered.length) {
+        kabActiveIdx = (kabActiveIdx + 1) % kabFiltered.length;
+        renderList(
+          kabListbox,
+          kabInput,
+          kabFiltered,
+          kabKodeInput ? kabKodeInput.value : "",
+          "",
+          kabActiveIdx,
+          selectKabItem,
+          !provSel.value
+        );
+      }
+    } else if (e.key === "ArrowUp") {
+      if (!kabListbox.hidden && kabFiltered.length) {
+        e.preventDefault();
+        kabActiveIdx = (kabActiveIdx - 1 + kabFiltered.length) % kabFiltered.length;
+        renderList(
+          kabListbox,
+          kabInput,
+          kabFiltered,
+          kabKodeInput ? kabKodeInput.value : "",
+          "",
+          kabActiveIdx,
+          selectKabItem,
+          !provSel.value
+        );
+      }
+    } else if (e.key === "Enter") {
+      if (!kabListbox.hidden && kabActiveIdx >= 0 && kabFiltered[kabActiveIdx]) {
+        e.preventDefault();
+        selectKabItem(kabFiltered[kabActiveIdx]);
+      }
+    } else if (e.key === "Escape") {
+      if (!kabListbox.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeList(kabInput, kabListbox);
+      }
+    }
+  });
+
+  kabToggle?.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    if (!kabListbox.hidden) {
+      closeList(kabInput, kabListbox);
+    } else {
+      kabInput.focus();
+      openKabList(true);
+    }
+  });
+
+  kecInput.addEventListener("focus", () => {
+    openKecList(false);
+  });
+  kecInput.addEventListener("click", () => {
+    if (kecListbox.hidden) openKecList(false);
+  });
+  kecInput.addEventListener("input", () => {
+    const val = (kecInput.value || "").trim().toLowerCase();
+    const exact = kecOptions.find((it) => it.nama.toLowerCase() === val);
+    if (kecKodeInput) kecKodeInput.value = exact ? exact.kode : "";
+    openKecList(false);
+  });
+  kecInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (kecListbox.hidden) {
+        openKecList(false);
+      } else if (kecFiltered.length) {
+        kecActiveIdx = (kecActiveIdx + 1) % kecFiltered.length;
+        renderList(
+          kecListbox,
+          kecInput,
+          kecFiltered,
+          kecKodeInput ? kecKodeInput.value : "",
+          "",
+          kecActiveIdx,
+          selectKecItem
+        );
+      }
+    } else if (e.key === "ArrowUp") {
+      if (!kecListbox.hidden && kecFiltered.length) {
+        e.preventDefault();
+        kecActiveIdx = (kecActiveIdx - 1 + kecFiltered.length) % kecFiltered.length;
+        renderList(
+          kecListbox,
+          kecInput,
+          kecFiltered,
+          kecKodeInput ? kecKodeInput.value : "",
+          "",
+          kecActiveIdx,
+          selectKecItem
+        );
+      }
+    } else if (e.key === "Enter") {
+      if (!kecListbox.hidden && kecActiveIdx >= 0 && kecFiltered[kecActiveIdx]) {
+        e.preventDefault();
+        selectKecItem(kecFiltered[kecActiveIdx]);
+      }
+    } else if (e.key === "Escape") {
+      if (!kecListbox.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeList(kecInput, kecListbox);
+      }
+    }
+  });
+
+  kecToggle?.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    if (!kecListbox.hidden) {
+      closeList(kecInput, kecListbox);
+    } else {
+      kecInput.focus();
+      openKecList(true);
+    }
+  });
+
+  document.addEventListener("mousedown", (e) => {
+    if (kabWrap && !kabWrap.contains(e.target)) closeList(kabInput, kabListbox);
+    if (kecWrap && !kecWrap.contains(e.target)) closeList(kecInput, kecListbox);
+  });
+
+  __wilayahControllers[provId] = {
+    async setValues({ provVal = "", kabNama = "", kabKode = "", kecNama = "", kecKode = "" }) {
+      suppressReset = true;
+      provSel.value = provVal || "";
+      kabInput.value = kabNama || "";
+      if (kabKodeInput) kabKodeInput.value = kabKode || "";
+      kecInput.value = kecNama || "";
+      if (kecKodeInput) kecKodeInput.value = kecKode || "";
+      suppressReset = false;
+      closeList(kabInput, kabListbox);
+      closeList(kecInput, kecListbox);
+
+      if (provSel.value) {
+        kabOptions = await fetchWilayahKabKota(provSel.value);
+      } else {
+        kabOptions = [];
+      }
+      if (kabKode || kabNama) {
+        const res = await fetchWilayahKecamatan(kabKode, provSel.value, kabNama);
+        kecOptions = res.items;
+        if (res.kode && kabKodeInput && !kabKodeInput.value) {
+          kabKodeInput.value = res.kode;
+        }
+      } else {
+        kecOptions = [];
+      }
+    },
+  };
 }
 
 /* Sync Now (Live BMKG + Google News Scraping) */
@@ -255,9 +707,19 @@ async function openVerificationModal(eventId) {
     const provSel = form.querySelector('[name="provinsi_id"]');
     const kabInput = form.querySelector('[name="kab_kota_text"]');
     const kecInput = form.querySelector('[name="kecamatan_text"]');
-    if (provSel) provSel.value = data.wilayah.provinsi_id || "";
-    if (kabInput) kabInput.value = data.wilayah.kab_kota_nama || "";
-    if (kecInput) kecInput.value = data.wilayah.kecamatan_nama || "";
+    if (__wilayahControllers.v_prov) {
+      __wilayahControllers.v_prov.setValues({
+        provVal: data.wilayah.provinsi_id || "",
+        kabNama: data.wilayah.kab_kota_nama || "",
+        kabKode: data.wilayah.kab_kota_kode || "",
+        kecNama: data.wilayah.kecamatan_nama || "",
+        kecKode: data.wilayah.kecamatan_kode || "",
+      });
+    } else {
+      if (provSel) provSel.value = data.wilayah.provinsi_id || "";
+      if (kabInput) kabInput.value = data.wilayah.kab_kota_nama || "";
+      if (kecInput) kecInput.value = data.wilayah.kecamatan_nama || "";
+    }
 
     const locHint = document.getElementById("verifLocationHint");
     if (locHint) {
@@ -451,6 +913,95 @@ async function copyWhatsAppSummary(cycleCode = "", draftId = "") {
   }
 }
 
+/* Rekapitulasi Berita Belum Terverifikasi (Pending) ke Laporan WhatsApp (/verifikasi/) */
+function openPendingWaDialog(cycleCode = "") {
+  const dlg = document.getElementById("pendingWaDialog");
+  if (!dlg) return;
+  dlg.dataset.cycle = cycleCode || "";
+  const useFilterCb = document.getElementById("pendingWaUseFilter");
+  if (useFilterCb) {
+    const hasFilter = Boolean(
+      (document.getElementById("searchInput")?.value || "").trim() ||
+        (document.getElementById("filterProvinsi")?.value || "").trim() ||
+        (document.getElementById("filterKategori")?.value || "").trim()
+    );
+    useFilterCb.checked = false;
+    useFilterCb.disabled = !hasFilter;
+  }
+  openOpsDialog("pendingWaDialog");
+  refreshPendingWaPreview();
+}
+
+async function refreshPendingWaPreview() {
+  const dlg = document.getElementById("pendingWaDialog");
+  const ta = document.getElementById("pendingWaTextArea");
+  const metaEl = document.getElementById("pendingWaMeta");
+  const badgeEl = document.getElementById("pendingWaCountBadge");
+  if (!dlg || !ta) return;
+
+  const params = new URLSearchParams();
+  if (dlg.dataset.cycle) params.set("cycle", dlg.dataset.cycle);
+
+  const useFilterCb = document.getElementById("pendingWaUseFilter");
+  if (useFilterCb && useFilterCb.checked) {
+    params.set("use_filter", "1");
+    const q = (document.getElementById("searchInput")?.value || "").trim();
+    const prov = (document.getElementById("filterProvinsi")?.value || "").trim();
+    const kat = (document.getElementById("filterKategori")?.value || "").trim();
+    if (q) params.set("q", q);
+    if (prov) params.set("provinsi", prov);
+    if (kat) params.set("kategori", kat);
+  }
+
+  ta.value = "Menyusun rekapitulasi berita belum terverifikasi...";
+  if (metaEl) metaEl.textContent = "Menarik data pending dari siklus aktif...";
+
+  try {
+    const resp = await fetch(`/verifikasi/export/wa-pending/?${params.toString()}`, {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    const data = await resp.json();
+    if (!resp.ok || data.status !== "success") {
+      ta.value = "";
+      showToast(data.message || "Gagal memuat rekap berita Pending.", true);
+      return;
+    }
+    ta.value = data.text || "";
+    const count = Number(data.count || 0);
+    if (badgeEl) badgeEl.textContent = `${count} kejadian pending`;
+    if (metaEl) {
+      metaEl.textContent = data.filter_note
+        ? `Siklus ${data.cycle} | Filter: ${data.filter_note}`
+        : `Siklus ${data.cycle} | Seluruh antrean berita belum terverifikasi`;
+    }
+  } catch {
+    ta.value = "";
+    showToast("Terjadi gangguan koneksi saat memuat rekap WA Pending.", true);
+  }
+}
+
+async function copyPendingWaFromDialog() {
+  const ta = document.getElementById("pendingWaTextArea");
+  if (!ta || !ta.value.trim()) {
+    showToast("Teks laporan WhatsApp masih kosong.", true);
+    return;
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(ta.value);
+    } else {
+      ta.focus();
+      ta.select();
+      document.execCommand("copy");
+    }
+    showToast("Rekapitulasi berita Pending format WhatsApp berhasil disalin.");
+  } catch {
+    ta.focus();
+    ta.select();
+    showToast("Tekan Ctrl+C untuk menyalin teks laporan WhatsApp.");
+  }
+}
+
 /* Live Editable A4 Document Preview & Export on /laporan/ */
 /* Bagian Tambahan Laporan (C, D, E, ...) */
 let __reportExtraSections = [];
@@ -572,6 +1123,7 @@ function serializeLiveReportEdits() {
   });
 
   const catatanEl = document.getElementById("previewCatatanPenutup");
+  const narasiInfoEl = document.getElementById("previewNarasiInfografis");
   const tanggalEl = document.getElementById("previewTanggalLaporan");
   const kopBlock = document.getElementById("previewKopBlock");
   const kopInstansiEl = document.getElementById("previewKopInstansi");
@@ -585,6 +1137,17 @@ function serializeLiveReportEdits() {
     if (val) piketLines.push(val);
   });
 
+  const currentNarasiInfo = narasiInfoEl
+    ? (narasiInfoEl.innerText || "").replace(/\r\n/g, "\n").trim()
+    : "";
+  const autoNarasiInfo = narasiInfoEl
+    ? (narasiInfoEl.dataset.autoText || "").replace(/\r\n/g, "\n").trim()
+    : "";
+  const isManualNarasiInfo = Boolean(currentNarasiInfo && currentNarasiInfo !== autoNarasiInfo);
+  if (narasiInfoEl) {
+    narasiInfoEl.dataset.isManual = isManualNarasiInfo ? "1" : "0";
+  }
+
   const payload = {
     kop: {
       instansi: kopInstansiEl ? (kopInstansiEl.innerText || "").replace(/\r\n/g, " ").trim() : "",
@@ -597,11 +1160,23 @@ function serializeLiveReportEdits() {
     petugas_piket: piketLines.join("\n"),
     events: eventsMap,
     updated_fields: updatedFieldsMap,
+    narasi_infografis: isManualNarasiInfo ? currentNarasiInfo : "",
+    narasi_infografis_manual: isManualNarasiInfo,
     bagian_tambahan: __reportExtraSections,
     catatan_penutup: catatanEl ? (catatanEl.innerText || "").replace(/\r\n/g, "\n").trim() : "",
   };
   hiddenInput.value = JSON.stringify(payload);
   return payload;
+}
+
+function resetInfografisNarrative() {
+  const el = document.getElementById("previewNarasiInfografis");
+  if (!el) return;
+  const autoText = (el.dataset.autoText || "").trim();
+  el.textContent = autoText;
+  el.dataset.isManual = "0";
+  serializeLiveReportEdits();
+  showToast("Narasi penjelasan infografis diperbarui otomatis dari data terkini.");
 }
 
 async function uploadReportKopLogo(file) {
@@ -890,28 +1465,6 @@ function initLiveReportPreview() {
     serializeLiveReportEdits();
   });
 
-  const checkboxes = document.querySelectorAll('input[name="kejadian_ids"]');
-  if (checkboxes.length) {
-    const syncEvents = () => {
-      let visibleCount = 0;
-      checkboxes.forEach((cb) => {
-        const block = document.querySelector(`.a4-event-item[data-event-id="${CSS.escape(cb.value)}"]`);
-        if (block) {
-          block.hidden = !cb.checked;
-          if (cb.checked) {
-            visibleCount += 1;
-            const numEl = block.querySelector(".a4-event-num");
-            if (numEl) numEl.textContent = String(visibleCount);
-          }
-        }
-      });
-      if (selectedCounter) selectedCounter.textContent = `${visibleCount} dipilih`;
-      if (prevEmpty) prevEmpty.hidden = visibleCount > 0;
-    };
-    checkboxes.forEach((cb) => cb.addEventListener("change", syncEvents));
-    syncEvents();
-  }
-
   const kopLogoInput = document.getElementById("reportKopLogoInput");
   if (kopLogoInput) {
     kopLogoInput.addEventListener("change", () => {
@@ -922,18 +1475,6 @@ function initLiveReportPreview() {
   }
 
   serializeLiveReportEdits();
-}
-
-function selectAllLogbookEvents() {
-  const checkboxes = document.querySelectorAll('input[name="kejadian_ids"]');
-  let count = 0;
-  checkboxes.forEach((cb) => {
-    const isFromLb = cb.dataset.fromLogbook === "1";
-    cb.checked = isFromLb;
-    if (isFromLb) count += 1;
-    cb.dispatchEvent(new Event("change"));
-  });
-  showToast(`${count} kejadian dari Logbook dimuat ke naskah laporan.`);
 }
 
 /* =========================================================
@@ -1393,8 +1934,8 @@ document.addEventListener("DOMContentLoaded", () => {
   initSidebarDrawer();
   initDialogLightDismiss();
   initCategorizationCharts();
-  initKemendagriCascade("v_prov", "v_kab", "v_kec");
-  initKemendagriCascade("m_prov", "m_kab", "m_kec");
+  initWilayahComboboxPair("v_prov", "v_kab", "v_kec");
+  initWilayahComboboxPair("m_prov", "m_kab", "m_kec");
   initImpactStatusControls();
   initLiveReportPreview();
   initLogbookEditor();
